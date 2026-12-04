@@ -88,14 +88,17 @@ WHERE con.contype = 'f'
   AND tn.nspname NOT IN (${SYSTEM_SCHEMA_LIST})
 ORDER BY fn.nspname, fc.relname, con.conname, k.ord`
 
+// Sem JOIN com INFORMATION_SCHEMA.TABLES: no MariaDB e no MySQL antigo esse JOIN
+// varre o catálogo inteiro e não termina em bancos com milhares de tabelas.
 const MYSQL_TABLES = `SELECT c.TABLE_SCHEMA AS table_schema,
   c.TABLE_NAME AS table_name,
-  t.TABLE_TYPE = 'VIEW' AS is_view,
+  c.TABLE_NAME IN (
+    SELECT v.TABLE_NAME FROM INFORMATION_SCHEMA.VIEWS v
+    WHERE v.TABLE_SCHEMA = DATABASE()
+  ) AS is_view,
   c.COLUMN_NAME AS column_name,
   c.COLUMN_TYPE AS data_type
 FROM INFORMATION_SCHEMA.COLUMNS c
-JOIN INFORMATION_SCHEMA.TABLES t
-  ON t.TABLE_SCHEMA = c.TABLE_SCHEMA AND t.TABLE_NAME = c.TABLE_NAME
 WHERE c.TABLE_SCHEMA = DATABASE()
   AND c.TABLE_SCHEMA NOT IN (${SYSTEM_SCHEMA_LIST})
 ORDER BY c.TABLE_NAME, c.ORDINAL_POSITION`

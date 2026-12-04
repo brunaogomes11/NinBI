@@ -29,6 +29,8 @@ interface Script {
   fail?: Error
   /** Simula o MariaDB, que não tem `max_execution_time`. */
   mariadb?: boolean
+  /** Simula o MySQL 5.6, que não tem nenhuma das duas variáveis de prazo. */
+  mysql56?: boolean
 }
 
 /** Conexão falsa que registra as instruções enviadas e simula o fluxo de linhas. */
@@ -50,7 +52,11 @@ class FakeMysqlConnection implements MysqlConnection {
 
   async query(sql: string): Promise<void> {
     this.log.push(sql)
-    if (sql.includes('max_execution_time') && this.script.mariadb) {
+    const unknown =
+      (sql.includes('max_execution_time') &&
+        (this.script.mariadb || this.script.mysql56)) ||
+      (sql.includes('max_statement_time') && this.script.mysql56)
+    if (unknown) {
       throw Object.assign(new Error('Unknown system variable'), {
         errno: 1193,
       })
@@ -187,6 +193,19 @@ describe('gateway do MySQL', () => {
 
     expect(result.rows).toEqual([[1]])
     expect(connections[0]?.log).toContain('SET SESSION max_statement_time = 8')
+  })
+
+  it('MySQL 5.6 sem variável de prazo lê só com o prazo do gateway', async () => {
+    const { gateway, connections } = gatewayWith({
+      fields: ['id'],
+      rows: [[1]],
+      mysql56: true,
+    })
+
+    const result = await gateway.read(cfg, 'SELECT 1', [], { timeoutMs: 8000 })
+
+    expect(result.rows).toEqual([[1]])
+    expect(connections[0]?.log).toContain('SELECT 1')
   })
 
   it('SQX-10 MySQL aplica o prazo e cancela ao estourar', async () => {

@@ -223,21 +223,23 @@ export class MysqlGateway implements SqlGateway {
         await connection.query("SET SESSION time_zone = '+00:00'")
         await connection.query('START TRANSACTION READ ONLY')
         const milliseconds = Math.max(1, Math.ceil(opts.timeoutMs))
-        try {
-          await connection.query(
-            `SET SESSION max_execution_time = ${milliseconds}`,
-          )
-        } catch (error) {
-          if (
-            (error as { errno?: unknown } | null)?.errno !==
-            UNKNOWN_SYSTEM_VARIABLE
-          ) {
-            throw error
+        // MySQL 5.7+ usa `max_execution_time` (ms); MariaDB, `max_statement_time` (s).
+        // MySQL antigo (5.6) não tem nenhum dos dois: vale só o prazo do gateway.
+        for (const statement of [
+          `SET SESSION max_execution_time = ${milliseconds}`,
+          `SET SESSION max_statement_time = ${milliseconds / 1000}`,
+        ]) {
+          try {
+            await connection.query(statement)
+            break
+          } catch (error) {
+            if (
+              (error as { errno?: unknown } | null)?.errno !==
+              UNKNOWN_SYSTEM_VARIABLE
+            ) {
+              throw error
+            }
           }
-          // MariaDB: o mesmo prazo em segundos.
-          await connection.query(
-            `SET SESSION max_statement_time = ${milliseconds / 1000}`,
-          )
         }
         const result = connection.stream(sql, values.map(plainSqlValue))
         const limit = opts.maxRows ?? Number.POSITIVE_INFINITY
