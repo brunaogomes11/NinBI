@@ -1,6 +1,6 @@
 # MCP Server Specification
 
-**Approved** — pendente
+**Approved** — 2026-12-21 - user: "Aprovar spec" (Q1–Q3 com os padrões propostos)
 
 ## Problem Statement
 
@@ -29,13 +29,14 @@ Hoje só se cria e altera dashboards do NinBI pela interface (ou pelo assistente
 | --- | --- | --- | --- |
 | Transporte | Streamable HTTP em `/mcp`, na API NestJS, no mesmo deploy e porta. | Reaproveita serviços, validações e permissões existentes. | y — usuário |
 | Autenticação | OAuth 2.1 com PKCE; o NinBI é o servidor de autorização e publica os metadados de recurso protegido e de autorização exigidos pela spec MCP. O usuário entra com o login atual do NinBI e confirma o acesso numa tela de consentimento. | Exigência da spec MCP para servidores HTTP com autorização. | y — usuário (OAuth); detalhes no design |
-| Registro do cliente | Aceitar Client ID Metadata Documents e registro dinâmico (RFC 7591), para funcionar com os clientes atuais sem cadastro manual. | Os clientes MCP populares usam um dos dois. | n — Q2 |
-| Identidade e permissões | O token age como o usuário que autorizou, com as permissões do papel dele no momento de cada chamada (Admin, Editor, Viewer). Desativar o usuário ou rebaixar o papel vale na próxima chamada. | Mesmo modelo da interface; nenhuma permissão nova. | n — confirmar na aprovação |
+| Registro do cliente | Aceitar Client ID Metadata Documents e registro dinâmico (RFC 7591), para funcionar com os clientes atuais sem cadastro manual. | Os clientes MCP populares usam um dos dois. | y — Q2 |
+| Identidade e permissões | O token age como o usuário que autorizou, com as permissões do papel dele no momento de cada chamada (Admin, Editor, Viewer). Desativar o usuário ou rebaixar o papel vale na próxima chamada. | Mesmo modelo da interface; nenhuma permissão nova. | y — aprovação da spec |
 | Senha de banco | A ferramenta de criar conexão aceita a senha, com aviso na descrição de que ela passa pelo cliente MCP. A senha é cifrada pelo `CryptoService` e nunca é devolvida. | Escolha do usuário. | y — usuário |
-| Gravação de dashboard | As alterações passam pela mesma gravação inteira com controle de versão da interface (AD-043); versão velha é recusada e a IA precisa ler de novo. | Evita que a IA sobrescreva uma edição feita na interface ao mesmo tempo. | n — confirmar na aprovação |
-| Q1: teste da consulta ao salvar widget | Ao criar ou alterar um widget, o NinBI valida que a consulta é somente leitura e a executa uma vez, devolvendo à IA só os nomes e tipos das colunas ou o erro (nenhuma linha de dado). | Sem isso a IA salva widgets quebrados sem saber; devolver só colunas evita vazar dados ao provedor do cliente. | n — **pergunta aberta** |
-| Q2: registro de clientes | Ver acima. | | n — **pergunta aberta** |
-| Q3: revogar acesso | Em "Configurações", cada usuário vê os aplicativos que autorizou (nome, data, último uso) e revoga qualquer um; o Admin vê e revoga os de todos. | Sem revogação, um token vazado só expira sozinho. | n — **pergunta aberta** |
+| Gravação de dashboard | As alterações passam pela mesma gravação inteira com controle de versão da interface (AD-043); versão velha é recusada e a IA precisa ler de novo. | Evita que a IA sobrescreva uma edição feita na interface ao mesmo tempo. | y — aprovação da spec |
+| Q1: teste da consulta ao salvar widget | Ao criar ou alterar um widget, o NinBI valida que a consulta é somente leitura e a executa uma vez, devolvendo à IA só os nomes e tipos das colunas ou o erro (nenhuma linha de dado). | Sem isso a IA salva widgets quebrados sem saber; devolver só colunas evita vazar dados ao provedor do cliente. | y — aprovação da spec |
+| Q3: revogar acesso | Em "Configurações", cada usuário vê os aplicativos que autorizou (nome, data, último uso) e revoga qualquer um; o Admin vê e revoga os de todos. | Sem revogação, um token vazado só expira sozinho. | y — aprovação da spec |
+
+**Open questions:** none.
 
 ## User Stories
 
@@ -94,6 +95,7 @@ Hoje só se cria e altera dashboards do NinBI pela interface (ou pelo assistente
 7. IF o usuário só pode ver o dashboard ou não o alcança THEN o NinBI SHALL recusar a alteração (e a leitura, no segundo caso) sem revelar se o dashboard existe. [MCPS-23]
 8. WHEN uma alteração feita pelo MCP é gravada THEN a interface SHALL mostrar o dashboard alterado na próxima abertura, e quem estiver editando receberá o conflito de versão ao salvar. [MCPS-24]
 9. WHEN a IA lista as ferramentas THEN as descrições SHALL explicar as visualizações aceitas e o formato do mapeamento de colunas de cada uma, para a IA montar widgets válidos sem tentativa e erro. [MCPS-25]
+10. WHEN a IA cria ou altera a consulta de um widget THEN o NinBI SHALL executá-la uma vez e devolver só os nomes das colunas ou o erro da execução, sem nenhuma linha de dado. [MCPS-26]
 
 **Independent Test** — Pelo cliente MCP, pedir "crie um dashboard de vendas com um KPI de total e um gráfico de barras por mês"; abrir o NinBI e ver o painel; editar um widget na interface e conferir que a IA recebe conflito ao gravar com a versão antiga.
 
@@ -110,6 +112,43 @@ Hoje só se cria e altera dashboards do NinBI pela interface (ou pelo assistente
 | Observability | Cada chamada de ferramenta gera uma linha de log com usuário, cliente, ferramenta, resultado e duração, sem argumentos (que podem ter senha). |
 | External-dependency failure | MCPS-11 (banco indisponível ao criar conexão). |
 | State-transition integrity | MCPS-24: interface e MCP gravam pelo mesmo caminho. |
+
+## Requirement Traceability
+
+<!-- TRACE:START -->
+
+| Requirement ID | Story | Phase | Status |
+| --- | --- | --- | --- |
+| MCPS-01 | Conectar um cliente MCP ao NinBI | T7 | Pending |
+| MCPS-02 | Conectar um cliente MCP ao NinBI | T3 | Pending |
+| MCPS-03 | Conectar um cliente MCP ao NinBI | T4 | Pending |
+| MCPS-04 | Conectar um cliente MCP ao NinBI | T4 | Pending |
+| MCPS-05 | Conectar um cliente MCP ao NinBI | T4 | Pending |
+| MCPS-06 | Conectar um cliente MCP ao NinBI | T5 | Pending |
+| MCPS-07 | Conectar um cliente MCP ao NinBI | T5 | Pending |
+| MCPS-08 | Conectar um cliente MCP ao NinBI | T6 | Pending |
+| MCPS-09 | Conexões de banco pelo MCP | T8 | Pending |
+| MCPS-10 | Conexões de banco pelo MCP | T8 | Pending |
+| MCPS-11 | Conexões de banco pelo MCP | T8 | Pending |
+| MCPS-12 | Conexões de banco pelo MCP | T8 | Pending |
+| MCPS-13 | Conexões de banco pelo MCP | T8 | Pending |
+| MCPS-14 | Conexões de banco pelo MCP | T8 | Pending |
+| MCPS-15 | Conexões de banco pelo MCP | T8 | Pending |
+| MCPS-16 | Conexões de banco pelo MCP | T8 | Pending |
+| MCPS-17 | Criar e alterar dashboards pelo MCP | T10 | Pending |
+| MCPS-18 | Criar e alterar dashboards pelo MCP | T10 | Pending |
+| MCPS-19 | Criar e alterar dashboards pelo MCP | T10 | Pending |
+| MCPS-20 | Criar e alterar dashboards pelo MCP | T9 | Pending |
+| MCPS-21 | Criar e alterar dashboards pelo MCP | T10 | Pending |
+| MCPS-22 | Criar e alterar dashboards pelo MCP | T9 | Pending |
+| MCPS-23 | Criar e alterar dashboards pelo MCP | T10 | Pending |
+| MCPS-24 | Criar e alterar dashboards pelo MCP | T10 | Pending |
+| MCPS-25 | Criar e alterar dashboards pelo MCP | T10 | Pending |
+| MCPS-26 | Criar e alterar dashboards pelo MCP | T10 | Pending |
+
+<!-- TRACE:END -->
+
+**Coverage** — 26 critérios, 26 mapeados para tasks.
 
 ## Sources
 

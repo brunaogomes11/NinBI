@@ -770,6 +770,46 @@
 - **Date**: 2026-11-17
 - **Status**: active
 
+### AD-141 (active)
+- **Decision**: O NinBI é seu próprio servidor de autorização OAuth 2.1 para o MCP: metadados RFC 9728 e RFC 8414 em `/.well-known` (fora do prefixo `api`), registro dinâmico (RFC 7591) e Client ID Metadata Documents, só clientes públicos com PKCE `S256`, consentimento numa página do SPA (`/oauth/autorizar`) sobre a sessão por cookie. Tokens opacos de 32 bytes guardados como SHA-256 (padrão de `sessions`): acesso 1 h, refresh 30 d com rotação; reuso de código ou de refresh girado revoga o grant. Um escopo só, `ninbi`; o poder vem do papel do usuário, conferido a cada chamada.
+- **Reason**: Usuário escolheu OAuth 2.1 (mcp-server Q de autenticação) e aprovou CIMD + registro dinâmico (Q2). Self-hosted (AD-001) desaconselha exigir um servidor de autorização externo; o SDK v2 só cobre o lado do servidor de recurso.
+- **Trade-off**: Código de OAuth próprio para manter e auditar; busca do CIMD é uma saída de rede para URL informada pelo cliente (SSRF mitigado em design).
+- **Scope**: mcp-server.
+- **Date**: 2026-12-21
+- **Status**: active
+
+### AD-142 (active)
+- **Decision**: `NINBI_PUBLIC_URL` é a única fonte de `issuer`, `resource` (`<url>/mcp`) e dos endpoints dos metadados. Sem ela o MCP fica desligado (`/mcp` e `/.well-known` respondem 404) e a aba "Aplicativos" avisa.
+- **Reason**: A spec MCP exige `resource` canônico; derivar do cabeçalho `Host` atrás de proxy é frágil e falsificável.
+- **Trade-off**: Mais uma variável obrigatória para quem quer o MCP.
+- **Scope**: mcp-server.
+- **Date**: 2026-12-21
+- **Status**: active
+
+### AD-143 (active)
+- **Decision**: `/mcp` é Streamable HTTP sem estado: `createMcpHandler` de `@modelcontextprotocol/server@2.4.0` monta um `McpServer` por requisição para o usuário do token, resposta JSON, sem SSE nem sessão MCP; `GET`/`DELETE` respondem 405. Corpo até 1 MB, 120 chamadas por minuto por grant, `Origin` só o de `NINBI_PUBLIC_URL` quando presente. As ferramentas listadas dependem do papel.
+- **Reason**: Usuário escolheu "HTTP em /mcp na API". Sem estado escala com várias réplicas da API e não exige guardar sessão.
+- **Trade-off**: Sem notificações do servidor para o cliente (nenhuma ferramenta precisa).
+- **Scope**: mcp-server.
+- **Date**: 2026-12-21
+- **Status**: active
+
+### AD-144 (active)
+- **Decision**: Dashboards são alterados pelo MCP por `edit_dashboard { dashboardId, version, operations[] }`, com 13 operações no vocabulário do assistente (AD-122) mas com a consulta escrita pela IA, aplicadas em ordem por `applyOperations` (puro), tudo ou nada, e gravadas por `DashboardsService.save` com a versão informada (AD-043). Consulta com escrita recusa a chamada (validador do tipo da conexão). Widgets de fonte MCP só aceitam mover, remover e título.
+- **Reason**: MCPS-20 a MCPS-22; não expor o documento inteiro evita a IA reescrever o que não entendeu; mesma gravação garante o conflito de versão com a interface (MCPS-24).
+- **Trade-off**: Duas listas de operações parecidas (assistente e MCP) para manter.
+- **Scope**: mcp-server.
+- **Date**: 2026-12-21
+- **Status**: active
+
+### AD-145 (active)
+- **Decision**: Todo widget criado ou com consulta alterada pelo MCP é executado uma vez (`maxRows: 1`, prazo padrão, valores padrão dos filtros, até 20 por chamada) e a IA recebe só os nomes das colunas ou o erro, nunca linhas. Erro de execução não impede a gravação. O schema devolvido por `get_connection_schema` inclui os exemplos de valores já guardados (AD-039), como no assistente.
+- **Reason**: Q1 aprovada: sem retorno a IA salva widgets quebrados; sem linhas o provedor do cliente não recebe dados de negócio.
+- **Trade-off**: Uma execução por widget alterado no banco do usuário; exemplos do schema ainda chegam ao cliente (desligáveis por elemento).
+- **Scope**: mcp-server.
+- **Date**: 2026-12-21
+- **Status**: active
+
 ## Handoff
 
 - **Feature**: MVP do NinBI, oito features em `.specs/features/`, nesta ordem de dependência:
@@ -786,6 +826,7 @@
 - **In-progress** (file:line): none
 - **Next step**: Design e Tasks de `fundacao-auth`, depois as demais features na ordem acima. A verificação de telas está dispensada (AD-023).
 - **Fontes SQL** (2026-11-16): `features/fontes-sql` tem spec aprovada, design e tasks (39 tasks, 83 checks) em rascunho aguardando aprovação; só começa depois de `interatividade` terminar (mesmos módulos). Decisões: AD-135 (substitui AD-002), AD-136, AD-137.
+- **MCP Server** (2026-12-21): `features/mcp-server` tem spec aprovada (26 critérios, MCPS-01..26), design e tasks (14 tasks, 3 fases) em rascunho aguardando aprovação. Decisões: AD-141 a AD-145.
 - **Blockers**: none
 - **Uncommitted files**: `.specs/` inteiro (o projeto ainda não é um repositório git)
 - **Branch**: none
