@@ -388,3 +388,26 @@ As perguntas marcadas com 🔴 são as que mais mudam a arquitetura; se for resp
 
 **13.5 Mais alguma coisa que não perguntei?**
 - R:
+
+---
+
+## Apêndice A. Conectar uma IA pelo MCP
+
+O NinBI tem um servidor MCP em `<endereço do NinBI>/mcp`. Por ele, Claude, Cursor e outros clientes MCP listam conexões, leem o schema, criam conexões (só Admin) e criam e alteram dashboards, com as permissões de quem autorizou.
+
+**1. Ligar o servidor.** Defina `NINBI_PUBLIC_URL` com o endereço público do NinBI, só a origem, sem caminho e sem barra no fim (ex.: `https://bi.empresa.com`). Sem a variável o MCP fica desligado e `/mcp` responde 404. Atrás de proxy, use o endereço que o navegador vê: é ele que vai nos metadados OAuth.
+
+**2. Adicionar no cliente.** O endereço para copiar está em Configurações, aba Aplicativos.
+- Claude Code: `claude mcp add --transport http ninbi https://bi.empresa.com/mcp`
+- Claude Desktop e claude.ai: Configurações, Conectores, Adicionar conector personalizado, com o mesmo endereço.
+- Cursor e outros: servidor MCP do tipo HTTP (Streamable HTTP) com o mesmo endereço.
+
+**3. Autorizar.** Na primeira chamada o cliente abre o navegador em `/oauth/autorizar`. Entre com o seu login do NinBI e clique em Autorizar. O cliente se registra sozinho (registro dinâmico ou Client ID Metadata Document); não há cadastro manual.
+
+**4. Revogar.** Em Configurações, aba Aplicativos, cada usuário revoga os seus; o Admin liga "Todos os usuários" e revoga os de qualquer um. Desativar um usuário revoga os aplicativos dele.
+
+**Cuidados.**
+- A senha do banco informada em `create_connection` passa pelo cliente MCP e pela IA dele. Para não expor, crie a conexão pela interface e use o MCP só para os dashboards.
+- `get_connection_schema` devolve os exemplos de valores do schema; desligue-os por coluna ou propriedade na tela do schema.
+- Ao salvar um widget, o NinBI executa a consulta uma vez e devolve à IA só os nomes das colunas ou o erro, nunca linhas.
+- O token de acesso vale 1 hora; o de renovação, 30 dias, e gira a cada uso.

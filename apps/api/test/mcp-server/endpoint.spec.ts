@@ -51,6 +51,8 @@ describe('/mcp', () => {
     const invalid = await rawCall(ctx, 'token-inventado')
     expect(invalid.status).toBe(401)
     expect(invalid.headers['www-authenticate']).toContain('invalid_token')
+    // Cabeçalho HTTP só leva ASCII; acento chegaria corrompido ao cliente.
+    expect(invalid.headers['www-authenticate']).toMatch(/^[\x20-\x7e]+$/)
   })
 
   it('MCPS-01 com token o initialize e o tools/list respondem pelo cliente MCP real', async () => {

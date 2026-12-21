@@ -26,7 +26,8 @@ export class NinbiTokenVerifier implements OAuthTokenVerifier {
     if (!access) {
       throw new OAuthError(
         OAuthErrorCode.InvalidToken,
-        'Token inválido, vencido ou revogado',
+        // Vai no cabeçalho WWW-Authenticate, que só aceita ASCII: sem acento.
+        'Token invalido, vencido ou revogado',
       )
     }
     const extra: McpAuthExtra = { user: access.user, grantId: access.grantId }

@@ -3,7 +3,8 @@ import { can, type Permission, type Role } from '@ninbi/contracts'
 export interface SettingsTab {
   id: string
   label: string
-  permission: Permission
+  /** null: aberta a todo papel. */
+  permission: Permission | null
   /** Fica true quando a feature dona do conteúdo da aba existe. */
   available: boolean
 }
@@ -29,11 +30,18 @@ export const SETTINGS_TABS: SettingsTab[] = [
     available: true,
   },
   { id: 'llm', label: 'LLM', permission: 'llm.manage', available: true },
+  {
+    id: 'aplicativos',
+    label: 'Aplicativos',
+    permission: null,
+    available: true,
+  },
 ]
 
 /** Abas prontas que o papel pode abrir, na ordem do registro. */
 export function visibleSettingsTabs(role: Role): SettingsTab[] {
   return SETTINGS_TABS.filter(
-    (tab) => tab.available && can(role, tab.permission),
+    (tab) =>
+      tab.available && (tab.permission === null || can(role, tab.permission)),
   )
 }

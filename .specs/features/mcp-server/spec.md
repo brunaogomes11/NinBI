@@ -119,32 +119,32 @@ Hoje só se cria e altera dashboards do NinBI pela interface (ou pelo assistente
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| MCPS-01 | Conectar um cliente MCP ao NinBI | T7 | Pending |
-| MCPS-02 | Conectar um cliente MCP ao NinBI | T3 | Pending |
-| MCPS-03 | Conectar um cliente MCP ao NinBI | T4 | Pending |
-| MCPS-04 | Conectar um cliente MCP ao NinBI | T4 | Pending |
-| MCPS-05 | Conectar um cliente MCP ao NinBI | T4 | Pending |
-| MCPS-06 | Conectar um cliente MCP ao NinBI | T5 | Pending |
-| MCPS-07 | Conectar um cliente MCP ao NinBI | T5 | Pending |
-| MCPS-08 | Conectar um cliente MCP ao NinBI | T6 | Pending |
-| MCPS-09 | Conexões de banco pelo MCP | T8 | Pending |
-| MCPS-10 | Conexões de banco pelo MCP | T8 | Pending |
-| MCPS-11 | Conexões de banco pelo MCP | T8 | Pending |
-| MCPS-12 | Conexões de banco pelo MCP | T8 | Pending |
-| MCPS-13 | Conexões de banco pelo MCP | T8 | Pending |
-| MCPS-14 | Conexões de banco pelo MCP | T8 | Pending |
-| MCPS-15 | Conexões de banco pelo MCP | T8 | Pending |
-| MCPS-16 | Conexões de banco pelo MCP | T8 | Pending |
-| MCPS-17 | Criar e alterar dashboards pelo MCP | T10 | Pending |
-| MCPS-18 | Criar e alterar dashboards pelo MCP | T10 | Pending |
-| MCPS-19 | Criar e alterar dashboards pelo MCP | T10 | Pending |
-| MCPS-20 | Criar e alterar dashboards pelo MCP | T9 | Pending |
-| MCPS-21 | Criar e alterar dashboards pelo MCP | T10 | Pending |
-| MCPS-22 | Criar e alterar dashboards pelo MCP | T9 | Pending |
-| MCPS-23 | Criar e alterar dashboards pelo MCP | T10 | Pending |
-| MCPS-24 | Criar e alterar dashboards pelo MCP | T10 | Pending |
-| MCPS-25 | Criar e alterar dashboards pelo MCP | T10 | Pending |
-| MCPS-26 | Criar e alterar dashboards pelo MCP | T10 | Pending |
+| MCPS-01 | Conectar um cliente MCP ao NinBI | T7 | Verified |
+| MCPS-02 | Conectar um cliente MCP ao NinBI | T3 | Verified |
+| MCPS-03 | Conectar um cliente MCP ao NinBI | T4 | Verified |
+| MCPS-04 | Conectar um cliente MCP ao NinBI | T4 | Verified |
+| MCPS-05 | Conectar um cliente MCP ao NinBI | T4 | Verified |
+| MCPS-06 | Conectar um cliente MCP ao NinBI | T5 | Verified |
+| MCPS-07 | Conectar um cliente MCP ao NinBI | T5 | Verified |
+| MCPS-08 | Conectar um cliente MCP ao NinBI | T6 | Verified |
+| MCPS-09 | Conexões de banco pelo MCP | T8 | Verified |
+| MCPS-10 | Conexões de banco pelo MCP | T8 | Verified |
+| MCPS-11 | Conexões de banco pelo MCP | T8 | Verified |
+| MCPS-12 | Conexões de banco pelo MCP | T8 | Verified |
+| MCPS-13 | Conexões de banco pelo MCP | T8 | Verified |
+| MCPS-14 | Conexões de banco pelo MCP | T8 | Verified |
+| MCPS-15 | Conexões de banco pelo MCP | T8 | Verified |
+| MCPS-16 | Conexões de banco pelo MCP | T8 | Verified |
+| MCPS-17 | Criar e alterar dashboards pelo MCP | T10 | Verified |
+| MCPS-18 | Criar e alterar dashboards pelo MCP | T10 | Verified |
+| MCPS-19 | Criar e alterar dashboards pelo MCP | T10 | Verified |
+| MCPS-20 | Criar e alterar dashboards pelo MCP | T9 | Verified |
+| MCPS-21 | Criar e alterar dashboards pelo MCP | T10 | Verified |
+| MCPS-22 | Criar e alterar dashboards pelo MCP | T9 | Verified |
+| MCPS-23 | Criar e alterar dashboards pelo MCP | T10 | Verified |
+| MCPS-24 | Criar e alterar dashboards pelo MCP | T10 | Verified |
+| MCPS-25 | Criar e alterar dashboards pelo MCP | T10 | Verified |
+| MCPS-26 | Criar e alterar dashboards pelo MCP | T10 | Verified |
 
 <!-- TRACE:END -->
 

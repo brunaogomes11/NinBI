@@ -6,6 +6,7 @@ import { useSession } from '@/features/auth/useSession'
 import { ConnectionsTab } from '@/features/connections/ConnectionsTab'
 import { DashboardsTab } from '@/features/dashboards/DashboardsTab'
 import { LlmSettingsTab } from '@/features/llm/LlmSettingsTab'
+import { AuthorizedAppsTab } from '@/features/oauth/AuthorizedAppsTab'
 import { UsersTab } from '@/features/users/UsersTab'
 import { visibleSettingsTabs } from './settingsTabs'
 
@@ -15,6 +16,7 @@ const TAB_CONTENT: Record<string, ComponentType> = {
   usuarios: UsersTab,
   dashboards: DashboardsTab,
   llm: LlmSettingsTab,
+  aplicativos: AuthorizedAppsTab,
 }
 
 /** `/configuracoes` abre a primeira aba que o papel vê. */

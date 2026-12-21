@@ -2,7 +2,7 @@
 
 **Spec** — [MCP Server Specification](spec.md)
 
-**Status** — Aprovado em 2026-12-21; em implementação.
+**Status** — Aprovado em 2026-12-21; implementado.
 
 ## Architecture Overview
 

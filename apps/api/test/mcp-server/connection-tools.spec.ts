@@ -105,7 +105,7 @@ describe('ferramentas de conexão', () => {
     ctx.sql.POSTGRES.whenVerify('ok')
   })
 
-  it('MCPS-10 MCPS-14 o Admin cria uma conexão, o schema fica pronto e a IA o lê', async () => {
+  it('MCPS-09 MCPS-10 MCPS-14 o Admin cria uma conexão, o schema fica pronto, a IA o lê e a lista não traz senha', async () => {
     expect(toolJson(await call(admin, 'test_connection', pgInput))).toEqual({
       ok: true,
     })
@@ -173,7 +173,10 @@ describe('ferramentas de conexão', () => {
     const listed = toolJson(await call(editor, 'list_connections')) as {
       connections: { id: string }[]
     }
-    expect(listed.connections).toContainEqual({
+    // A entrada da lista tem só estes campos: nada de host, usuário ou senha.
+    expect(
+      listed.connections.find((item) => item.id === created.connection.id),
+    ).toEqual({
       id: created.connection.id,
       name: 'Vendas PG',
       type: 'POSTGRES',

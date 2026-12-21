@@ -1,7 +1,7 @@
 # MCP Server Tasks
 
 **Design**: [MCP Server Design](design.md)
-**Status**: In progress
+**Status**: Done
 **Approved**: 2026-12-21 - user: "Aprovar e implementar"
 **Build**: `pnpm build; pnpm typecheck; pnpm lint`
 **Run api**: `pnpm --filter @ninbi/api test test/oauth/ test/mcp-server/`
@@ -77,7 +77,7 @@ flowchart TD
 
 **Done when**:
 
-- [ ] A API sobe com e sem a variável; a migração aplica em PGlite e Postgres; `pnpm build` passa.
+- [x] A API sobe com e sem a variável; a migração aplica em PGlite e Postgres; `pnpm build` passa.
 
 **Tests**: none
 **Gate**: build
@@ -93,8 +93,8 @@ flowchart TD
 
 **Done when**:
 
-- [ ] Registro válido devolve `client_id`; `redirect_uris` `http` fora de localhost, vazio ou com fragmento é recusado.
-- [ ] CIMD válido resolve; `client_id` divergente, `http`, IP privado, redirect, corpo > 64 KB e prazo estourado são recusados.
+- [x] Registro válido devolve `client_id`; `redirect_uris` `http` fora de localhost, vazio ou com fragmento é recusado.
+- [x] CIMD válido resolve; `client_id` divergente, `http`, IP privado, redirect, corpo > 64 KB e prazo estourado são recusados.
 
 **Tests**: integration
 **Gate**: full
@@ -110,7 +110,7 @@ flowchart TD
 
 **Done when**:
 
-- [ ] Supertest no app com o SPA servido recebe JSON (não o `index.html`) nos dois caminhos, com `S256`, endpoints absolutos sobre `NINBI_PUBLIC_URL` e `resource` = `<url>/mcp`.
+- [x] Supertest no app com o SPA servido recebe JSON (não o `index.html`) nos dois caminhos, com `S256`, endpoints absolutos sobre `NINBI_PUBLIC_URL` e `resource` = `<url>/mcp`.
 
 **Tests**: integration
 **Gate**: full
@@ -126,9 +126,9 @@ flowchart TD
 
 **Done when**:
 
-- [ ] Fluxo feliz emite access (1 h) e refresh (30 d) e o refresh gira.
-- [ ] Cada recusa de MCPS-05 é coberta (recusa do usuário, verifier errado, código reusado — que revoga o grant —, redirect divergente, resource divergente, código vencido) e nenhuma emite token.
-- [ ] Senha provisória e sessão ausente recebem 401/403 em `authorize`.
+- [x] Fluxo feliz emite access (1 h) e refresh (30 d) e o refresh gira.
+- [x] Cada recusa de MCPS-05 é coberta (recusa do usuário, verifier errado, código reusado — que revoga o grant —, redirect divergente, resource divergente, código vencido) e nenhuma emite token.
+- [x] Senha provisória e sessão ausente recebem 401/403 em `authorize`.
 
 **Tests**: unit + integration
 **Gate**: full
@@ -144,7 +144,7 @@ flowchart TD
 
 **Done when**:
 
-- [ ] Token vencido, revogado, de grant revogado, de usuário inativo, de usuário com senha provisória ou de outro `resource` é recusado; papel alterado aparece na chamada seguinte.
+- [x] Token vencido, revogado, de grant revogado, de usuário inativo, de usuário com senha provisória ou de outro `resource` é recusado; papel alterado aparece na chamada seguinte.
 
 **Tests**: integration
 **Gate**: full
@@ -160,7 +160,7 @@ flowchart TD
 
 **Done when**:
 
-- [ ] Editor lista e revoga só os seus; Admin lista e revoga de todos; revogar invalida access e refresh na hora.
+- [x] Editor lista e revoga só os seus; Admin lista e revoga de todos; revogar invalida access e refresh na hora.
 
 **Tests**: integration
 **Gate**: full
@@ -176,7 +176,7 @@ flowchart TD
 
 **Done when**:
 
-- [ ] Sem token: 401 com `WWW-Authenticate` e `resource_metadata` certo. Com token: `initialize` e `tools/list` respondem pelo `@modelcontextprotocol/client` real; Viewer vê só ferramentas de leitura; `Origin` estranho é recusado; MCP desligado responde 404.
+- [x] Sem token: 401 com `WWW-Authenticate` e `resource_metadata` certo. Com token: `initialize` e `tools/list` respondem pelo `@modelcontextprotocol/client` real; Viewer vê só ferramentas de leitura; `Origin` estranho é recusado; MCP desligado responde 404.
 
 **Tests**: integration
 **Gate**: full
@@ -192,9 +192,9 @@ flowchart TD
 
 **Done when**:
 
-- [ ] Admin cria uma conexão de teste e o schema fica `READY`; teste com banco fora do ar não grava; Editor é recusado em `create`/`test`; Viewer em `list`/`schema`.
-- [ ] Nenhuma resposta (inclusive de erro) contém a senha informada — assert pela string literal da senha no JSON inteiro.
-- [ ] A descrição de `create_connection` contém o aviso.
+- [x] Admin cria uma conexão de teste e o schema fica `READY`; teste com banco fora do ar não grava; Editor é recusado em `create`/`test`; Viewer em `list`/`schema`.
+- [x] Nenhuma resposta (inclusive de erro) contém a senha informada — assert pela string literal da senha no JSON inteiro.
+- [x] A descrição de `create_connection` contém o aviso.
 
 **Tests**: integration
 **Gate**: full
@@ -210,7 +210,7 @@ flowchart TD
 
 **Done when**:
 
-- [ ] Cada operação tem teste de sucesso e de alvo inexistente; criar **e** alterar widget são cobertos (L-006); consulta com escrita recusa a lista inteira com `operationIndex`; widget de fonte MCP só aceita mover, remover e título.
+- [x] Cada operação tem teste de sucesso e de alvo inexistente; criar **e** alterar widget são cobertos (L-006); consulta com escrita recusa a lista inteira com `operationIndex`; widget de fonte MCP só aceita mover, remover e título.
 
 **Tests**: unit
 **Gate**: quick
@@ -226,10 +226,10 @@ flowchart TD
 
 **Done when**:
 
-- [ ] Editor lista só próprios e compartilhados; Admin todos; quem só vê recebe recusa ao editar; dashboard sem acesso e inexistente dão o mesmo erro.
-- [ ] Versão velha recusa e o dashboard no banco fica igual ao lido antes (comparação com o literal, L-007); a gravação pelo MCP faz o `PUT` da interface com a versão antiga receber 409.
-- [ ] Probe devolve as colunas e nenhuma chave `rows` aparece no resultado; consulta que falha grava o widget e devolve o erro.
-- [ ] Descrição de `edit_dashboard` lista todas as visualizações de `WIDGET_VISUALIZATIONS`.
+- [x] Editor lista só próprios e compartilhados; Admin todos; quem só vê recebe recusa ao editar; dashboard sem acesso e inexistente dão o mesmo erro.
+- [x] Versão velha recusa e o dashboard no banco fica igual ao lido antes (comparação com o literal, L-007); a gravação pelo MCP faz o `PUT` da interface com a versão antiga receber 409.
+- [x] Probe devolve as colunas e nenhuma chave `rows` aparece no resultado; consulta que falha grava o widget e devolve o erro.
+- [x] Descrição de `edit_dashboard` lista todas as visualizações de `WIDGET_VISUALIZATIONS`.
 
 **Tests**: integration
 **Gate**: full
@@ -245,7 +245,7 @@ flowchart TD
 
 **Done when**:
 
-- [ ] O teste passa do registro à revogação sem atalho no banco.
+- [x] O teste passa do registro à revogação sem atalho no banco.
 
 **Tests**: integration
 **Gate**: full
@@ -261,7 +261,7 @@ flowchart TD
 
 **Done when**:
 
-- [ ] Testes de componente cobrem login e volta, permitir, recusar e cliente inválido.
+- [x] Testes de componente cobrem login e volta, permitir, recusar e cliente inválido.
 
 **Tests**: component
 **Gate**: web
@@ -277,7 +277,7 @@ flowchart TD
 
 **Done when**:
 
-- [ ] Editor vê e revoga os seus; Admin vê de todos; lista vazia tem estado vazio com instrução de como conectar.
+- [x] Editor vê e revoga os seus; Admin vê de todos; lista vazia tem estado vazio com instrução de como conectar.
 
 **Tests**: component
 **Gate**: web
@@ -293,7 +293,7 @@ flowchart TD
 
 **Done when**:
 
-- [ ] `pnpm build; pnpm typecheck; pnpm lint; pnpm test` passam e a prova manual está registrada.
+- [x] `pnpm build; pnpm typecheck; pnpm lint; pnpm test` passam e a prova manual está registrada.
 
 **Tests**: none
 **Gate**: build

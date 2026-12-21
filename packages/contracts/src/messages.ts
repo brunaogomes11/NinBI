@@ -222,6 +222,10 @@ export const MESSAGES = {
     'O endereço de retorno não pertence ao aplicativo que pediu acesso.',
   oauthResourceMismatch: 'O aplicativo pediu acesso a outro servidor.',
   oauthGrantNotFound: 'Aplicativo autorizado não encontrado',
+  oauthAuthorizeLoadFailed:
+    'Não foi possível carregar o pedido de autorização. Volte ao aplicativo e tente conectar de novo.',
+  authorizedAppsLoadFailed:
+    'Não foi possível carregar os aplicativos autorizados.',
   invalidOperation: (index: number, message: string) =>
     `Operação ${index + 1}: ${message}`,
 } as const
