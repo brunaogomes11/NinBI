@@ -9,6 +9,7 @@ services:
     environment:
       DATABASE_URL: postgres://ninbi:${NINBI_POSTGRES_PASSWORD:?Defina NINBI_POSTGRES_PASSWORD}@postgres:5432/ninbi
       NINBI_ENCRYPTION_KEY: ${NINBI_ENCRYPTION_KEY:?Defina NINBI_ENCRYPTION_KEY}
+      NINBI_PUBLIC_URL: ${NINBI_PUBLIC_URL:-}
       NINBI_COOKIE_SECURE: "true"
       NINBI_MAP_TILE_URL: ${NINBI_MAP_TILE_URL:-https://tile.openstreetmap.org/{z}/{x}/{y}.png}
       NINBI_MAP_ATTRIBUTION: ${NINBI_MAP_ATTRIBUTION:-© OpenStreetMap}

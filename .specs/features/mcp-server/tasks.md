@@ -1,8 +1,8 @@
 # MCP Server Tasks
 
 **Design**: [MCP Server Design](design.md)
-**Status**: Draft
-**Approved**: pendente
+**Status**: In progress
+**Approved**: 2026-12-21 - user: "Aprovar e implementar"
 **Build**: `pnpm build; pnpm typecheck; pnpm lint`
 **Run api**: `pnpm --filter @ninbi/api test test/oauth/ test/mcp-server/`
 **Run web**: `pnpm --filter @ninbi/web test src/features/oauth`

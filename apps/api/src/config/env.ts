@@ -19,6 +19,29 @@ const mapConfigSchema = z.object({
   NINBI_MAP_ATTRIBUTION: z.string().default('© OpenStreetMap'),
 })
 
+/** Endereço público do NinBI (AD-142): origem http(s), sem caminho, sem barra no fim. Vazio desliga o MCP. */
+const publicUrlSchema = z.object({
+  NINBI_PUBLIC_URL: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => (value ? value : null))
+    .refine((value) => {
+      if (value === null) return true
+      try {
+        const url = new URL(value)
+        return (
+          (url.protocol === 'https:' || url.protocol === 'http:') &&
+          url.origin === value &&
+          !url.username &&
+          !url.password
+        )
+      } catch {
+        return false
+      }
+    }, 'NINBI_PUBLIC_URL deve ser só a origem http(s), sem caminho nem barra no fim (ex.: https://bi.empresa.com)'),
+})
+
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(8080),
   DATABASE_URL: z.string().min(1),
@@ -30,6 +53,7 @@ const envSchema = z.object({
   WEB_DIST_DIR: z.string().min(1).optional(),
   ...queryLimitsSchema.shape,
   ...mapConfigSchema.shape,
+  ...publicUrlSchema.shape,
 })
 
 export type Env = z.infer<typeof envSchema>
@@ -78,4 +102,11 @@ export function loadMapConfig(source: NodeJS.ProcessEnv = process.env): {
     tileUrl: env.NINBI_MAP_TILE_URL,
     attribution: env.NINBI_MAP_ATTRIBUTION,
   }
+}
+
+/** Endereço público do NinBI para o MCP e o OAuth; nulo quando a variável não foi definida. */
+export function loadPublicUrl(
+  source: NodeJS.ProcessEnv = process.env,
+): string | null {
+  return publicUrlSchema.parse(source).NINBI_PUBLIC_URL
 }

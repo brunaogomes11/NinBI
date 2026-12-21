@@ -11,6 +11,7 @@ import { SessionService } from '../auth/session.service'
 import { AppError } from '../common/app-error'
 import { type AppDatabase, DB } from '../database/database.module'
 import { type User, users } from '../database/schema'
+import { OAuthGrantsService } from '../oauth/oauth-grants.service'
 
 const UNIQUE_VIOLATION = '23505'
 const UUID_PATTERN =
@@ -52,6 +53,7 @@ export class UsersService {
     @Inject(DB) private readonly db: AppDatabase,
     @Inject(PasswordHasher) private readonly hasher: PasswordHasher,
     @Inject(SessionService) private readonly sessions: SessionService,
+    @Inject(OAuthGrantsService) private readonly grants: OAuthGrantsService,
   ) {}
 
   async list(): Promise<UserDto[]> {
@@ -102,6 +104,8 @@ export class UsersService {
       () => true,
     )
     await this.sessions.revokeAllForUser(id)
+    // Desativar corta também os aplicativos MCP autorizados (MCPS-07).
+    await this.grants.revokeAllForUser(id)
     return toUserDto(updated)
   }
 

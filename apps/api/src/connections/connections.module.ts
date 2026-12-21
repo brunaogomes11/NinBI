@@ -17,5 +17,6 @@ import {
       useValue: DEFAULT_CONNECTION_VERIFY_TIMEOUT_MS,
     },
   ],
+  exports: [ConnectionsService],
 })
 export class ConnectionsModule {}

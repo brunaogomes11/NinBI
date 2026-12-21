@@ -35,6 +35,8 @@ export interface RunQueryInput {
   maskErrors?: boolean
   /** Cancela a consulta no banco (AIQ-13). */
   signal?: AbortSignal
+  /** Limite de linhas menor que o da instalação, para a sondagem do MCP (AD-145). */
+  maxRows?: number
 }
 
 type LogResult =
@@ -112,6 +114,7 @@ export class QueryService {
       }
       Object.assign(params, input.params)
 
+      const maxRows = Math.min(input.maxRows ?? this.maxRows, this.maxRows)
       let read: SourceResult
       try {
         read = await source.run(
@@ -120,7 +123,7 @@ export class QueryService {
           params,
           {
             timeoutMs: this.timeoutMs,
-            maxRows: this.maxRows + 1,
+            maxRows: maxRows + 1,
             signal: input.signal,
           },
         )
@@ -130,8 +133,8 @@ export class QueryService {
         throw translated.error
       }
 
-      const truncated = read.rows.length > this.maxRows
-      const kept = truncated ? read.rows.slice(0, this.maxRows) : read.rows
+      const truncated = read.rows.length > maxRows
+      const kept = truncated ? read.rows.slice(0, maxRows) : read.rows
       rows = kept.length
       result = truncated ? 'truncated' : 'ok'
       return {
