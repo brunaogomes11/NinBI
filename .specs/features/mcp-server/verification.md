@@ -38,3 +38,20 @@
 - Revisão independente não feita (ver Verifier).
 - Clientes reais com navegador (Claude Desktop, claude.ai, Cursor) não testados; ver `proofs.md`.
 - `pnpm lint` falha em arquivos com fim de linha CRLF que já falhavam antes desta feature: `apps/api/src/connections/connections.controller.ts`, `connections.service.ts`, `apps/api/src/mcp/mcp-connections.controller.ts`, `apps/api/src/schema/sql-schema-reader.ts`, `apps/api/src/sources/dialects.ts`, `packages/contracts/src/connections.ts` e alguns testes. Nenhum arquivo desta feature tem erro de lint.
+
+## Revisão do PR (2026-12-22)
+
+Os cinco bloqueios e as três sugestões da revisão foram corrigidos (AD-147), cada um com teste que falha sem a correção:
+
+| Achado | Teste |
+| --- | --- |
+| Erro da sondagem com valor do banco | `dashboard-tools.spec.ts` "erro de execução com valor do banco chega à IA só com o código"; o gateway falso agora lança `SourceGatewayError` com código, como os drivers |
+| Criação recusada deixa dashboard vazio | `dashboard-tools.spec.ts` "criação com operação recusada não deixa dashboard gravado" |
+| Limite de registro global atrás de proxy | `oauth-proxy.spec.ts` |
+| Corpo acima de 100 KB dá 500 | `endpoint.spec.ts` "corpo até 1 MB passa; acima disso responde 413" |
+| Complexidade e formato no lint | `pnpm lint` limpo, sem mudar o teto do `biome.json` |
+| Prazo total da sondagem | `widget-probe.spec.ts` |
+| `set_connection` sem revalidar filtros | `dashboard-operations.spec.ts` "trocar a conexão revalida também as opções de filtro por consulta" |
+| Tokens e códigos vencidos nunca apagados | `oauth-flow.spec.ts` "limpeza de tokens e códigos vencidos" |
+
+Em aberto: a pergunta da revisão sobre trocar a senha revogar os aplicativos autorizados.

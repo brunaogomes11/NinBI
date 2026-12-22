@@ -35,10 +35,16 @@ import { OAuthGrantsService } from './oauth-grants.service'
 import { OAuthTokensService } from './oauth-tokens.service'
 import { RateLimiter } from './rate-limiter'
 
-const REGISTER_LIMIT = new RateLimiter(20, 60 * 60 * 1000)
+/** Registros por IP por hora; o IP vem de `trust proxy` (NINBI_TRUST_PROXY). */
+const REGISTERS_PER_HOUR = 20
 
 @Controller('oauth')
 export class OAuthController {
+  private readonly registerLimit = new RateLimiter(
+    REGISTERS_PER_HOUR,
+    60 * 60 * 1000,
+  )
+
   constructor(
     @Inject(OAUTH_CONFIG) private readonly config: OAuthConfig,
     @Inject(Clock) private readonly clock: Clock,
@@ -58,7 +64,7 @@ export class OAuthController {
   ): Promise<void> {
     try {
       this.assertEnabledOAuth()
-      if (!REGISTER_LIMIT.take(req.ip ?? '-', this.clock.now().getTime())) {
+      if (!this.registerLimit.take(req.ip ?? '-', this.clock.now().getTime())) {
         throw new OAuthEndpointError(
           429,
           'slow_down',

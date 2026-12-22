@@ -67,6 +67,7 @@ export class OperationError extends Error {
 const TITLE_MAX = 80
 const TAB_NAME_MAX = 40
 const DASHBOARD_NAME_MAX = 80
+const QUERY_MAX = 20_000
 
 /** Rascunho editável a partir do dashboard lido por quem edita (o Cypher vem junto). */
 export function draftFromDto(dto: DashboardDto): DashboardDraft {
@@ -106,6 +107,392 @@ function text(
   return trimmed
 }
 
+type RefKind = 'tab' | 'widget' | 'filter'
+type OperationOf<T extends DashboardOperation['type']> = Extract<
+  DashboardOperation,
+  { type: T }
+>
+type Handlers = {
+  [T in DashboardOperation['type']]: (
+    editor: DraftEditor,
+    operation: OperationOf<T>,
+    index: number,
+  ) => void
+}
+
+const NO_CONNECTION =
+  'o dashboard não tem conexão de banco; use set_connection antes'
+
+function issueText(
+  issue: { path: PropertyKey[]; message: string } | undefined,
+) {
+  return issue?.path.length ? ` em ${issue.path.join('.')}` : ''
+}
+
+/** Estado de uma chamada: o rascunho, as refs e o que precisa revalidar no fim. */
+class DraftEditor {
+  readonly changes: string[] = []
+  private readonly refs = new Map<string, { kind: RefKind; id: string }>()
+  /** widgetId → índice da última operação que definiu ou moveu a consulta. */
+  readonly queryOps = new Map<string, number>()
+  /** filterId → índice da última operação que definiu ou moveu a consulta das opções. */
+  readonly filterQueryOps = new Map<string, number>()
+
+  constructor(
+    readonly draft: DashboardDraft,
+    readonly context: OperationContext,
+  ) {}
+
+  declare(index: number, ref: string | undefined, kind: RefKind, id: string) {
+    if (ref === undefined) return
+    if (this.refs.has(ref)) {
+      throw new OperationError(index, `ref "${ref}" repetida`)
+    }
+    this.refs.set(ref, { kind, id })
+  }
+
+  resolve(value: string, kind: RefKind): string {
+    const ref = this.refs.get(value)
+    return ref && ref.kind === kind ? ref.id : value
+  }
+
+  findTab(index: number, value: string): DraftTab {
+    const id = this.resolve(value, 'tab')
+    const tab = this.draft.tabs.find((item) => item.id === id)
+    if (!tab) throw new OperationError(index, `aba ${value} não existe`)
+    return tab
+  }
+
+  findWidget(index: number, value: string) {
+    const id = this.resolve(value, 'widget')
+    for (const tab of this.draft.tabs) {
+      const widget = tab.widgets.find((item) => item.id === id)
+      if (widget) return { tab, widget }
+    }
+    throw new OperationError(index, `widget ${value} não existe`)
+  }
+
+  findFilter(index: number, value: string): DashboardFilter {
+    const id = this.resolve(value, 'filter')
+    const filter = this.draft.filters.find((item) => item.id === id)
+    if (!filter) throw new OperationError(index, `filtro ${value} não existe`)
+    return filter
+  }
+
+  /** `crossFilter.filterId` pode citar a ref de um filtro criado nesta chamada. */
+  resolveConfig(config: Record<string, unknown>): Record<string, unknown> {
+    const cross = config.crossFilter
+    if (typeof cross !== 'object' || cross === null) return config
+    const filterId = (cross as { filterId?: unknown }).filterId
+    if (typeof filterId !== 'string') return config
+    return {
+      ...config,
+      crossFilter: { ...cross, filterId: this.resolve(filterId, 'filter') },
+    }
+  }
+
+  place(tab: DraftTab, except?: string): WidgetLayoutDto {
+    return placeWidget(
+      tab.widgets
+        .filter((item) => item.id !== except)
+        .map((item) => item.layout),
+      {},
+    )
+  }
+
+  /** Todas as consultas e opções por consulta passam a ser revalidadas na conexão final. */
+  revalidateAll(index: number) {
+    for (const widget of this.draft.tabs.flatMap((tab) => tab.widgets)) {
+      if (widget.cypher !== null && !this.queryOps.has(widget.id)) {
+        this.queryOps.set(widget.id, index)
+      }
+    }
+    for (const filter of this.draft.filters) {
+      if (
+        filter.options?.source === 'QUERY' &&
+        !this.filterQueryOps.has(filter.id)
+      ) {
+        this.filterQueryOps.set(filter.id, index)
+      }
+    }
+  }
+}
+
+function checkConfig(
+  index: number,
+  visualization: WidgetVisualization,
+  config: Record<string, unknown>,
+): Record<string, unknown> {
+  const parsed = widgetConfigSchema(visualization).safeParse(config)
+  if (parsed.success) return config
+  const issue = parsed.error.issues[0]
+  const where = issue?.path.length ? ` em config.${issue.path.join('.')}` : ''
+  throw new OperationError(
+    index,
+    `config inválido para ${visualization}${where}: ${issue?.message ?? MESSAGES.invalidWidgetConfig}`,
+  )
+}
+
+function checkLayout(index: number, layout: WidgetLayoutDto): WidgetLayoutDto {
+  const parsed = widgetLayoutSchema.safeParse(layout)
+  if (parsed.success) return parsed.data
+  throw new OperationError(
+    index,
+    'layout inválido: x >= 0, y >= 0, 2 <= w <= 12, h >= 2 e x + w <= 12',
+  )
+}
+
+function checkFilter(index: number, filter: DashboardFilter): DashboardFilter {
+  const parsed = dashboardFilterSchema.safeParse(filter)
+  if (parsed.success) return parsed.data
+  const issue = parsed.error.issues[0]
+  throw new OperationError(
+    index,
+    `filtro inválido${issueText(issue)}: ${issue?.message ?? MESSAGES.validationError}`,
+  )
+}
+
+function assertBankWidget(index: number, widget: DraftWidget, what: string) {
+  if (!widget.mcpCall) return
+  throw new OperationError(
+    index,
+    `o widget ${widget.id} usa uma fonte MCP; pelo MCP do NinBI só se muda o título, a posição ou se remove (${what} não)`,
+  )
+}
+
+function definedOnly<T extends object>(value: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(value).filter(([, item]) => item !== undefined),
+  ) as Partial<T>
+}
+
+function updateWidgetLook(
+  editor: DraftEditor,
+  widget: DraftWidget,
+  operation: OperationOf<'update_widget'>,
+  index: number,
+) {
+  if (operation.visualization === undefined && operation.config === undefined)
+    return
+  const visualization = operation.visualization ?? widget.visualization
+  const config = editor.resolveConfig(operation.config ?? widget.config)
+  if (
+    operation.config === undefined &&
+    !widgetConfigSchema(visualization).safeParse(config).success
+  ) {
+    throw new OperationError(
+      index,
+      `ao trocar a visualização para ${visualization}, informe o config dela`,
+    )
+  }
+  widget.config = checkConfig(index, visualization, config)
+  widget.visualization = visualization
+}
+
+const HANDLERS: Handlers = {
+  rename_dashboard(editor, operation, index) {
+    editor.draft.name = text(
+      operation.name,
+      DASHBOARD_NAME_MAX,
+      'nome do dashboard',
+      index,
+    )
+    editor.changes.push(MESSAGES.assistantDashboardRenamed(editor.draft.name))
+  },
+  set_refresh_interval(editor, operation) {
+    editor.draft.refreshIntervalSec = operation.seconds
+    editor.changes.push(`Atualização automática: ${operation.seconds} s`)
+  },
+  set_connection(editor, operation, index) {
+    const { connectionId } = operation
+    if (
+      connectionId !== null &&
+      !editor.context.connectionExists(connectionId)
+    ) {
+      throw new OperationError(index, `conexão ${connectionId} não existe`)
+    }
+    editor.draft.connectionId = connectionId
+    // As consultas e as opções por consulta passam a rodar na nova conexão.
+    editor.revalidateAll(index)
+    editor.changes.push('Conexão do dashboard alterada')
+  },
+  create_tab(editor, operation, index) {
+    const tab: DraftTab = {
+      id: editor.context.newId(),
+      name: text(operation.name, TAB_NAME_MAX, 'nome da aba', index),
+      widgets: [],
+    }
+    editor.declare(index, operation.ref, 'tab', tab.id)
+    editor.draft.tabs.push(tab)
+    editor.changes.push(MESSAGES.assistantTabCreated(tab.name))
+  },
+  rename_tab(editor, operation, index) {
+    const tab = editor.findTab(index, operation.tabId)
+    const from = tab.name
+    tab.name = text(operation.name, TAB_NAME_MAX, 'nome da aba', index)
+    editor.changes.push(MESSAGES.assistantTabRenamed(from, tab.name))
+  },
+  remove_tab(editor, operation, index) {
+    const tab = editor.findTab(index, operation.tabId)
+    if (editor.draft.tabs.length === 1) {
+      throw new OperationError(index, 'o dashboard precisa de ao menos uma aba')
+    }
+    editor.draft.tabs = editor.draft.tabs.filter((item) => item.id !== tab.id)
+    for (const widget of tab.widgets) editor.queryOps.delete(widget.id)
+    editor.changes.push(MESSAGES.assistantTabRemoved(tab.name))
+  },
+  create_widget(editor, operation, index) {
+    const tab = editor.findTab(index, operation.tabId)
+    const config = checkConfig(
+      index,
+      operation.visualization,
+      editor.resolveConfig(operation.config ?? {}),
+    )
+    const widget: DraftWidget = {
+      id: editor.context.newId(),
+      title: text(operation.title, TITLE_MAX, 'título', index),
+      cypher: text(operation.query, QUERY_MAX, 'consulta', index),
+      visualization: operation.visualization,
+      config,
+      layout: operation.layout
+        ? checkLayout(index, operation.layout)
+        : editor.place(tab),
+    }
+    editor.declare(index, operation.ref, 'widget', widget.id)
+    tab.widgets.push(widget)
+    editor.queryOps.set(widget.id, index)
+    editor.changes.push(MESSAGES.assistantWidgetCreated(widget.title))
+  },
+  update_widget(editor, operation, index) {
+    const { widget } = editor.findWidget(index, operation.widgetId)
+    for (const [field, what] of [
+      ['query', 'consulta'],
+      ['visualization', 'visualização'],
+      ['config', 'config'],
+    ] as const) {
+      if (operation[field] !== undefined) assertBankWidget(index, widget, what)
+    }
+    if (operation.title !== undefined) {
+      widget.title = text(operation.title, TITLE_MAX, 'título', index)
+    }
+    updateWidgetLook(editor, widget, operation, index)
+    if (operation.query !== undefined) {
+      widget.cypher = text(operation.query, QUERY_MAX, 'consulta', index)
+      editor.queryOps.set(widget.id, index)
+    }
+    editor.changes.push(MESSAGES.assistantWidgetUpdated(widget.title))
+  },
+  move_widget(editor, operation, index) {
+    const { tab, widget } = editor.findWidget(index, operation.widgetId)
+    const target =
+      operation.tabId === undefined
+        ? tab
+        : editor.findTab(index, operation.tabId)
+    if (target.id !== tab.id) {
+      tab.widgets = tab.widgets.filter((item) => item.id !== widget.id)
+      target.widgets.push(widget)
+      widget.layout = editor.place(target, widget.id)
+    }
+    if (operation.layout) widget.layout = checkLayout(index, operation.layout)
+    editor.changes.push(MESSAGES.assistantWidgetMoved(widget.title))
+  },
+  remove_widget(editor, operation, index) {
+    const { tab, widget } = editor.findWidget(index, operation.widgetId)
+    tab.widgets = tab.widgets.filter((item) => item.id !== widget.id)
+    editor.queryOps.delete(widget.id)
+    editor.changes.push(MESSAGES.assistantWidgetRemoved(widget.title))
+  },
+  create_filter(editor, operation, index) {
+    const filter = checkFilter(index, {
+      id: editor.context.newId(),
+      label: operation.label,
+      parameter: operation.parameter,
+      type: operation.filterType,
+      options: operation.options ?? null,
+      defaultValue: operation.defaultValue ?? null,
+    } as DashboardFilter)
+    editor.declare(index, operation.ref, 'filter', filter.id)
+    editor.draft.filters.push(filter)
+    if (filter.options?.source === 'QUERY') {
+      editor.filterQueryOps.set(filter.id, index)
+    }
+    editor.changes.push(MESSAGES.assistantFilterCreated(filter.label))
+  },
+  update_filter(editor, operation, index) {
+    const current = editor.findFilter(index, operation.filterId)
+    const next = checkFilter(index, {
+      ...current,
+      ...definedOnly({
+        label: operation.label,
+        parameter: operation.parameter,
+        type: operation.filterType,
+        options: operation.options,
+        defaultValue: operation.defaultValue,
+      }),
+    } as DashboardFilter)
+    editor.draft.filters = editor.draft.filters.map((item) =>
+      item.id === current.id ? next : item,
+    )
+    if (operation.options !== undefined && next.options?.source === 'QUERY') {
+      editor.filterQueryOps.set(next.id, index)
+    }
+    editor.changes.push(MESSAGES.assistantFilterUpdated(next.label))
+  },
+  remove_filter(editor, operation, index) {
+    const filter = editor.findFilter(index, operation.filterId)
+    editor.draft.filters = editor.draft.filters.filter(
+      (item) => item.id !== filter.id,
+    )
+    editor.filterQueryOps.delete(filter.id)
+    // Quem filtrava por clique nesse filtro deixa de filtrar.
+    for (const widget of editor.draft.tabs.flatMap((tab) => tab.widgets)) {
+      const cross = widget.config.crossFilter as
+        | { filterId?: string }
+        | undefined
+      if (cross?.filterId === filter.id) {
+        const { crossFilter: _removed, ...rest } = widget.config
+        widget.config = rest
+      }
+    }
+    editor.changes.push(MESSAGES.assistantFilterRemoved(filter.label))
+  },
+}
+
+function runHandler(
+  editor: DraftEditor,
+  operation: DashboardOperation,
+  index: number,
+) {
+  const handler = HANDLERS[operation.type] as (
+    editor: DraftEditor,
+    operation: DashboardOperation,
+    index: number,
+  ) => void
+  handler(editor, operation, index)
+}
+
+function assertReadOnly(editor: DraftEditor, query: string, index: number) {
+  const { connectionId } = editor.draft
+  if (connectionId === null) throw new OperationError(index, NO_CONNECTION)
+  const refused = editor.context.validateQuery(connectionId, query)
+  if (refused) throw new OperationError(index, refused)
+}
+
+/** Somente leitura no idioma da conexão final (MCPS-22). */
+function validateQueries(editor: DraftEditor) {
+  const widgets = editor.draft.tabs.flatMap((tab) => tab.widgets)
+  for (const [widgetId, index] of editor.queryOps) {
+    const widget = widgets.find((item) => item.id === widgetId)
+    if (widget?.cypher) assertReadOnly(editor, widget.cypher, index)
+  }
+  for (const [filterId, index] of editor.filterQueryOps) {
+    const filter = editor.draft.filters.find((item) => item.id === filterId)
+    if (filter?.options?.source === 'QUERY' && filter.options.cypher) {
+      assertReadOnly(editor, filter.options.cypher, index)
+    }
+  }
+}
+
 /**
  * Aplica as operações em ordem a uma cópia do rascunho, tudo ou nada (MCPS-20,
  * MCPS-22). Ids de aba, widget e filtro podem ser `ref` declaradas por uma
@@ -116,390 +503,13 @@ export function applyOperations(
   operations: DashboardOperation[],
   context: OperationContext,
 ): AppliedOperations {
-  const draft: DashboardDraft = structuredClone(source)
-  const changes: string[] = []
-  const refs = new Map<
-    string,
-    { kind: 'tab' | 'widget' | 'filter'; id: string }
-  >()
-  /** widgetId → índice da última operação que definiu a consulta. */
-  const queryOps = new Map<string, number>()
-  /** filterId → índice da última operação que definiu a consulta das opções. */
-  const filterQueryOps = new Map<string, number>()
-
-  const declare = (
-    index: number,
-    ref: string | undefined,
-    kind: 'tab' | 'widget' | 'filter',
-    id: string,
-  ) => {
-    if (ref === undefined) return
-    if (refs.has(ref)) throw new OperationError(index, `ref "${ref}" repetida`)
-    refs.set(ref, { kind, id })
-  }
-  const resolve = (
-    value: string,
-    kind: 'tab' | 'widget' | 'filter',
-  ): string => {
-    const ref = refs.get(value)
-    return ref && ref.kind === kind ? ref.id : value
-  }
-  const findTab = (index: number, value: string): DraftTab => {
-    const id = resolve(value, 'tab')
-    const tab = draft.tabs.find((item) => item.id === id)
-    if (!tab) throw new OperationError(index, `aba ${value} não existe`)
-    return tab
-  }
-  const findWidget = (
-    index: number,
-    value: string,
-  ): { tab: DraftTab; widget: DraftWidget } => {
-    const id = resolve(value, 'widget')
-    for (const tab of draft.tabs) {
-      const widget = tab.widgets.find((item) => item.id === id)
-      if (widget) return { tab, widget }
-    }
-    throw new OperationError(index, `widget ${value} não existe`)
-  }
-  const findFilter = (index: number, value: string): DashboardFilter => {
-    const id = resolve(value, 'filter')
-    const filter = draft.filters.find((item) => item.id === id)
-    if (!filter) throw new OperationError(index, `filtro ${value} não existe`)
-    return filter
-  }
-  /** `crossFilter.filterId` pode citar a ref de um filtro criado nesta chamada. */
-  const resolveConfig = (
-    config: Record<string, unknown>,
-  ): Record<string, unknown> => {
-    const cross = config.crossFilter
-    if (typeof cross !== 'object' || cross === null) return config
-    const filterId = (cross as { filterId?: unknown }).filterId
-    if (typeof filterId !== 'string') return config
-    return {
-      ...config,
-      crossFilter: { ...cross, filterId: resolve(filterId, 'filter') },
-    }
-  }
-  const checkConfig = (
-    index: number,
-    visualization: WidgetVisualization,
-    config: Record<string, unknown>,
-  ): Record<string, unknown> => {
-    const parsed = widgetConfigSchema(visualization).safeParse(config)
-    if (!parsed.success) {
-      const issue = parsed.error.issues[0]
-      const where = issue?.path.length
-        ? ` em config.${issue.path.join('.')}`
-        : ''
-      throw new OperationError(
-        index,
-        `config inválido para ${visualization}${where}: ${issue?.message ?? MESSAGES.invalidWidgetConfig}`,
-      )
-    }
-    return config
-  }
-  const checkLayout = (
-    index: number,
-    layout: WidgetLayoutDto,
-  ): WidgetLayoutDto => {
-    const parsed = widgetLayoutSchema.safeParse(layout)
-    if (!parsed.success) {
-      throw new OperationError(
-        index,
-        'layout inválido: x >= 0, y >= 0, 2 <= w <= 12, h >= 2 e x + w <= 12',
-      )
-    }
-    return parsed.data
-  }
-  const place = (tab: DraftTab, except?: string): WidgetLayoutDto =>
-    placeWidget(
-      tab.widgets
-        .filter((item) => item.id !== except)
-        .map((item) => item.layout),
-      {},
-    )
-  const checkFilter = (
-    index: number,
-    filter: DashboardFilter,
-  ): DashboardFilter => {
-    const parsed = dashboardFilterSchema.safeParse(filter)
-    if (!parsed.success) {
-      const issue = parsed.error.issues[0]
-      throw new OperationError(
-        index,
-        `filtro inválido${issue?.path.length ? ` em ${issue.path.join('.')}` : ''}: ${issue?.message ?? MESSAGES.validationError}`,
-      )
-    }
-    return parsed.data
-  }
-  const assertBankWidget = (
-    index: number,
-    widget: DraftWidget,
-    what: string,
-  ) => {
-    if (widget.mcpCall) {
-      throw new OperationError(
-        index,
-        `o widget ${widget.id} usa uma fonte MCP; pelo MCP do NinBI só se muda o título, a posição ou se remove (${what} não)`,
-      )
-    }
-  }
-
+  const editor = new DraftEditor(structuredClone(source), context)
   operations.forEach((operation, index) => {
-    switch (operation.type) {
-      case 'rename_dashboard': {
-        draft.name = text(
-          operation.name,
-          DASHBOARD_NAME_MAX,
-          'nome do dashboard',
-          index,
-        )
-        changes.push(MESSAGES.assistantDashboardRenamed(draft.name))
-        break
-      }
-      case 'set_refresh_interval': {
-        draft.refreshIntervalSec = operation.seconds
-        changes.push(`Atualização automática: ${operation.seconds} s`)
-        break
-      }
-      case 'set_connection': {
-        if (
-          operation.connectionId !== null &&
-          !context.connectionExists(operation.connectionId)
-        ) {
-          throw new OperationError(
-            index,
-            `conexão ${operation.connectionId} não existe`,
-          )
-        }
-        draft.connectionId = operation.connectionId
-        // As consultas existentes passam a rodar na nova conexão: todas são revalidadas.
-        for (const tab of draft.tabs) {
-          for (const widget of tab.widgets) {
-            if (widget.cypher !== null && !queryOps.has(widget.id))
-              queryOps.set(widget.id, index)
-          }
-        }
-        changes.push('Conexão do dashboard alterada')
-        break
-      }
-      case 'create_tab': {
-        const tab: DraftTab = {
-          id: context.newId(),
-          name: text(operation.name, TAB_NAME_MAX, 'nome da aba', index),
-          widgets: [],
-        }
-        declare(index, operation.ref, 'tab', tab.id)
-        draft.tabs.push(tab)
-        changes.push(MESSAGES.assistantTabCreated(tab.name))
-        break
-      }
-      case 'rename_tab': {
-        const tab = findTab(index, operation.tabId)
-        const from = tab.name
-        tab.name = text(operation.name, TAB_NAME_MAX, 'nome da aba', index)
-        changes.push(MESSAGES.assistantTabRenamed(from, tab.name))
-        break
-      }
-      case 'remove_tab': {
-        const tab = findTab(index, operation.tabId)
-        if (draft.tabs.length === 1) {
-          throw new OperationError(
-            index,
-            'o dashboard precisa de ao menos uma aba',
-          )
-        }
-        draft.tabs = draft.tabs.filter((item) => item.id !== tab.id)
-        for (const widget of tab.widgets) queryOps.delete(widget.id)
-        changes.push(MESSAGES.assistantTabRemoved(tab.name))
-        break
-      }
-      case 'create_widget': {
-        const tab = findTab(index, operation.tabId)
-        const config = checkConfig(
-          index,
-          operation.visualization,
-          resolveConfig(operation.config ?? {}),
-        )
-        const query = text(operation.query, 20_000, 'consulta', index)
-        const widget: DraftWidget = {
-          id: context.newId(),
-          title: text(operation.title, TITLE_MAX, 'título', index),
-          cypher: query,
-          visualization: operation.visualization,
-          config,
-          layout: operation.layout
-            ? checkLayout(index, operation.layout)
-            : place(tab),
-        }
-        declare(index, operation.ref, 'widget', widget.id)
-        tab.widgets.push(widget)
-        queryOps.set(widget.id, index)
-        changes.push(MESSAGES.assistantWidgetCreated(widget.title))
-        break
-      }
-      case 'update_widget': {
-        const { widget } = findWidget(index, operation.widgetId)
-        if (operation.query !== undefined)
-          assertBankWidget(index, widget, 'consulta')
-        if (operation.visualization !== undefined)
-          assertBankWidget(index, widget, 'visualização')
-        if (operation.config !== undefined)
-          assertBankWidget(index, widget, 'config')
-        if (operation.title !== undefined) {
-          widget.title = text(operation.title, TITLE_MAX, 'título', index)
-        }
-        if (
-          operation.visualization !== undefined ||
-          operation.config !== undefined
-        ) {
-          const visualization = operation.visualization ?? widget.visualization
-          const config = resolveConfig(operation.config ?? widget.config)
-          if (
-            operation.config === undefined &&
-            !widgetConfigSchema(visualization).safeParse(config).success
-          ) {
-            throw new OperationError(
-              index,
-              `ao trocar a visualização para ${visualization}, informe o config dela`,
-            )
-          }
-          widget.config = checkConfig(index, visualization, config)
-          widget.visualization = visualization
-        }
-        if (operation.query !== undefined) {
-          widget.cypher = text(operation.query, 20_000, 'consulta', index)
-          queryOps.set(widget.id, index)
-        }
-        changes.push(MESSAGES.assistantWidgetUpdated(widget.title))
-        break
-      }
-      case 'move_widget': {
-        const found = findWidget(index, operation.widgetId)
-        let tab = found.tab
-        if (operation.tabId !== undefined) {
-          const target = findTab(index, operation.tabId)
-          if (target.id !== tab.id) {
-            tab.widgets = tab.widgets.filter(
-              (item) => item.id !== found.widget.id,
-            )
-            target.widgets.push(found.widget)
-            tab = target
-            if (!operation.layout)
-              found.widget.layout = place(tab, found.widget.id)
-          }
-        }
-        if (operation.layout)
-          found.widget.layout = checkLayout(index, operation.layout)
-        changes.push(MESSAGES.assistantWidgetMoved(found.widget.title))
-        break
-      }
-      case 'remove_widget': {
-        const { tab, widget } = findWidget(index, operation.widgetId)
-        tab.widgets = tab.widgets.filter((item) => item.id !== widget.id)
-        queryOps.delete(widget.id)
-        changes.push(MESSAGES.assistantWidgetRemoved(widget.title))
-        break
-      }
-      case 'create_filter': {
-        const filter = checkFilter(index, {
-          id: context.newId(),
-          label: operation.label,
-          parameter: operation.parameter,
-          type: operation.filterType,
-          options: operation.options ?? null,
-          defaultValue: operation.defaultValue ?? null,
-        } as DashboardFilter)
-        declare(index, operation.ref, 'filter', filter.id)
-        draft.filters.push(filter)
-        if (filter.options?.source === 'QUERY')
-          filterQueryOps.set(filter.id, index)
-        changes.push(MESSAGES.assistantFilterCreated(filter.label))
-        break
-      }
-      case 'update_filter': {
-        const current = findFilter(index, operation.filterId)
-        const next = checkFilter(index, {
-          ...current,
-          ...(operation.label !== undefined ? { label: operation.label } : {}),
-          ...(operation.parameter !== undefined
-            ? { parameter: operation.parameter }
-            : {}),
-          ...(operation.filterType !== undefined
-            ? { type: operation.filterType }
-            : {}),
-          ...(operation.options !== undefined
-            ? { options: operation.options }
-            : {}),
-          ...(operation.defaultValue !== undefined
-            ? { defaultValue: operation.defaultValue }
-            : {}),
-        } as DashboardFilter)
-        draft.filters = draft.filters.map((item) =>
-          item.id === current.id ? next : item,
-        )
-        if (
-          operation.options !== undefined &&
-          next.options?.source === 'QUERY'
-        ) {
-          filterQueryOps.set(next.id, index)
-        }
-        changes.push(MESSAGES.assistantFilterUpdated(next.label))
-        break
-      }
-      case 'remove_filter': {
-        const filter = findFilter(index, operation.filterId)
-        draft.filters = draft.filters.filter((item) => item.id !== filter.id)
-        filterQueryOps.delete(filter.id)
-        // Quem filtrava por clique nesse filtro deixa de filtrar.
-        for (const tab of draft.tabs) {
-          for (const widget of tab.widgets) {
-            const cross = widget.config.crossFilter as
-              | { filterId?: string }
-              | undefined
-            if (cross?.filterId === filter.id) {
-              const { crossFilter: _removed, ...rest } = widget.config
-              widget.config = rest
-            }
-          }
-        }
-        changes.push(MESSAGES.assistantFilterRemoved(filter.label))
-        break
-      }
-    }
+    runHandler(editor, operation, index)
   })
+  validateQueries(editor)
 
-  // Somente leitura no idioma da conexão final (MCPS-22).
-  for (const [widgetId, index] of queryOps) {
-    const widget = draft.tabs
-      .flatMap((tab) => tab.widgets)
-      .find((item) => item.id === widgetId)
-    if (!widget || widget.cypher === null) continue
-    if (draft.connectionId === null) {
-      throw new OperationError(
-        index,
-        'o dashboard não tem conexão de banco; use set_connection antes',
-      )
-    }
-    const refused = context.validateQuery(draft.connectionId, widget.cypher)
-    if (refused) throw new OperationError(index, refused)
-  }
-  for (const [filterId, index] of filterQueryOps) {
-    const filter = draft.filters.find((item) => item.id === filterId)
-    if (filter?.options?.source !== 'QUERY' || !filter.options.cypher) continue
-    if (draft.connectionId === null) {
-      throw new OperationError(
-        index,
-        'o dashboard não tem conexão de banco; use set_connection antes',
-      )
-    }
-    const refused = context.validateQuery(
-      draft.connectionId,
-      filter.options.cypher,
-    )
-    if (refused) throw new OperationError(index, refused)
-  }
-
+  const { draft } = editor
   const parsed = dashboardSaveSchema.safeParse(draft)
   if (!parsed.success) {
     const issue = parsed.error.issues[0]
@@ -508,11 +518,14 @@ export function applyOperations(
       `${issue?.message ?? MESSAGES.validationError}${issue?.path.length ? ` (${issue.path.join('.')})` : ''}`,
     )
   }
+  const widgetIds = new Set(
+    draft.tabs.flatMap((tab) => tab.widgets.map((widget) => widget.id)),
+  )
   return {
     input: parsed.data as DashboardSaveInput,
-    changes,
-    probeWidgetIds: [...queryOps.keys()].filter((id) =>
-      draft.tabs.some((tab) => tab.widgets.some((widget) => widget.id === id)),
+    changes: editor.changes,
+    probeWidgetIds: [...editor.queryOps.keys()].filter((id) =>
+      widgetIds.has(id),
     ),
   }
 }

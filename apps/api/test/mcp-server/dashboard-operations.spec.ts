@@ -404,6 +404,42 @@ describe('applyOperations', () => {
     ).toContain('não tem conexão')
   })
 
+  it('trocar a conexão revalida também as opções de filtro por consulta', () => {
+    const base = draft()
+    base.filters.push({
+      id: '88888888-8888-4888-8888-888888888888',
+      label: 'Categoria',
+      parameter: 'categoria',
+      type: 'SINGLE_SELECT',
+      options: {
+        source: 'QUERY',
+        cypher: 'SELECT DISTINCT categoria FROM produtos',
+      },
+      defaultValue: null,
+    } as DashboardFilter)
+    // O widget e o filtro são SQL; a conexão nova só aceita Cypher.
+    const ctx: OperationContext = {
+      ...context(),
+      validateQuery: (connectionId, query) =>
+        connectionId === OTHER_CONN && query.startsWith('SELECT')
+          ? 'consulta não é Cypher'
+          : null,
+    }
+    const filterOnly = structuredClone(base)
+    filterOnly.tabs[0]?.widgets.splice(0, 1)
+    try {
+      applyOperations(
+        filterOnly,
+        [{ type: 'set_connection', connectionId: OTHER_CONN }],
+        ctx,
+      )
+      throw new Error('esperava recusa')
+    } catch (error) {
+      expect(error).toBeInstanceOf(OperationError)
+      expect((error as OperationError).reason).toBe('consulta não é Cypher')
+    }
+  })
+
   it('opções de filtro por consulta também precisam ser só leitura', () => {
     expect(
       refusal([

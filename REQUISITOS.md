@@ -395,7 +395,7 @@ As perguntas marcadas com 🔴 são as que mais mudam a arquitetura; se for resp
 
 O NinBI tem um servidor MCP em `<endereço do NinBI>/mcp`. Por ele, Claude, Cursor e outros clientes MCP listam conexões, leem o schema, criam conexões (só Admin) e criam e alteram dashboards, com as permissões de quem autorizou.
 
-**1. Ligar o servidor.** Defina `NINBI_PUBLIC_URL` com o endereço público do NinBI, só a origem, sem caminho e sem barra no fim (ex.: `https://bi.empresa.com`). Sem a variável o MCP fica desligado e `/mcp` responde 404. Atrás de proxy, use o endereço que o navegador vê: é ele que vai nos metadados OAuth.
+**1. Ligar o servidor.** Defina `NINBI_PUBLIC_URL` com o endereço público do NinBI, só a origem, sem caminho e sem barra no fim (ex.: `https://bi.empresa.com`). Sem a variável o MCP fica desligado e `/mcp` responde 404. Atrás de proxy, use o endereço que o navegador vê: é ele que vai nos metadados OAuth. Atrás de proxy, defina também `NINBI_TRUST_PROXY` com o número de proxies à frente (ex.: `1`); sem ela, todos os clientes dividem o mesmo limite de registro de aplicativos.
 
 **2. Adicionar no cliente.** O endereço para copiar está em Configurações, aba Aplicativos.
 - Claude Code: `claude mcp add --transport http ninbi https://bi.empresa.com/mcp`
@@ -409,5 +409,5 @@ O NinBI tem um servidor MCP em `<endereço do NinBI>/mcp`. Por ele, Claude, Curs
 **Cuidados.**
 - A senha do banco informada em `create_connection` passa pelo cliente MCP e pela IA dele. Para não expor, crie a conexão pela interface e use o MCP só para os dashboards.
 - `get_connection_schema` devolve os exemplos de valores do schema; desligue-os por coluna ou propriedade na tela do schema.
-- Ao salvar um widget, o NinBI executa a consulta uma vez e devolve à IA só os nomes das colunas ou o erro, nunca linhas.
+- Ao salvar um widget, o NinBI executa a consulta uma vez (até 30 s no total por chamada) e devolve à IA só os nomes das colunas ou o erro, nunca linhas. Do erro só vai a mensagem quando é de sintaxe; nos demais vai só o código do banco, porque a mensagem pode trazer valores.
 - O token de acesso vale 1 hora; o de renovação, 30 dias, e gira a cada uso.

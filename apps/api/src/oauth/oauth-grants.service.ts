@@ -7,6 +7,7 @@ import { Clock } from '../common/clock'
 import { type AppDatabase, DB } from '../database/database.module'
 import {
   oauthClients,
+  oauthCodes,
   oauthGrants,
   oauthTokens,
   users,
@@ -78,6 +79,7 @@ export class OAuthGrantsService {
         .set({ revokedAt: this.clock.now() })
         .where(and(eq(oauthGrants.id, grantId), isNull(oauthGrants.revokedAt)))
       await tx.delete(oauthTokens).where(eq(oauthTokens.grantId, grantId))
+      await tx.delete(oauthCodes).where(eq(oauthCodes.grantId, grantId))
     })
   }
 

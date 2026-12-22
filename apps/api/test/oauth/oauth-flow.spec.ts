@@ -4,7 +4,12 @@ import { join } from 'node:path'
 import { eq } from 'drizzle-orm'
 import request from 'supertest'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { oauthGrants, oauthTokens, users } from '../../src/database/schema'
+import {
+  oauthCodes,
+  oauthGrants,
+  oauthTokens,
+  users,
+} from '../../src/database/schema'
 import { createUser } from '../factories'
 import { signInAs } from '../support/sign-in'
 import {
@@ -102,12 +107,10 @@ describe('metadados e registro', () => {
       expect(res.status).toBe(400)
       expect(res.body.error).toBe('invalid_redirect_uri')
     }
-    const grant = await http
-      .post('/api/oauth/register')
-      .send({
-        redirect_uris: [REDIRECT_URI],
-        grant_types: ['client_credentials'],
-      })
+    const grant = await http.post('/api/oauth/register').send({
+      redirect_uris: [REDIRECT_URI],
+      grant_types: ['client_credentials'],
+    })
     expect(grant.status).toBe(400)
     expect(grant.body.error).toBe('invalid_client_metadata')
   })
@@ -150,14 +153,11 @@ describe('autorização e tokens', () => {
       'gira@x.com',
     )
     const http = request(ctx.app.getHttpServer())
-    const first = await http
-      .post('/api/oauth/token')
-      .type('form')
-      .send({
-        grant_type: 'refresh_token',
-        refresh_token: refreshToken,
-        client_id: clientId,
-      })
+    const first = await http.post('/api/oauth/token').type('form').send({
+      grant_type: 'refresh_token',
+      refresh_token: refreshToken,
+      client_id: clientId,
+    })
     expect(first.status).toBe(200)
     expect(first.body).toMatchObject({
       token_type: 'Bearer',
@@ -168,14 +168,11 @@ describe('autorização e tokens', () => {
     expect(first.body.refresh_token).not.toBe(refreshToken)
 
     // Reusar o refresh girado revoga o grant inteiro, inclusive o refresh novo.
-    const reuse = await http
-      .post('/api/oauth/token')
-      .type('form')
-      .send({
-        grant_type: 'refresh_token',
-        refresh_token: refreshToken,
-        client_id: clientId,
-      })
+    const reuse = await http.post('/api/oauth/token').type('form').send({
+      grant_type: 'refresh_token',
+      refresh_token: refreshToken,
+      client_id: clientId,
+    })
     expect(reuse.status).toBe(400)
     expect(reuse.body.error).toBe('invalid_grant')
     const after = await http.post('/api/oauth/token').type('form').send({
@@ -194,12 +191,10 @@ describe('autorização e tokens', () => {
       'recusa@x.com',
     )
     const clientId = await registerClient(ctx.app)
-    const res = await agent
-      .post('/api/oauth/authorize')
-      .send({
-        ...authorizeParams(clientId, pkce().challenge),
-        decision: 'deny',
-      })
+    const res = await agent.post('/api/oauth/authorize').send({
+      ...authorizeParams(clientId, pkce().challenge),
+      decision: 'deny',
+    })
     expect(res.status).toBe(200)
     const url = new URL(res.body.redirectUrl)
     expect(url.searchParams.get('error')).toBe('access_denied')
@@ -308,12 +303,10 @@ describe('autorização e tokens', () => {
       .post('/api/auth/login')
       .send({ email: 'provisoria@x.com', password: 'senha-correta-123' })
     const clientId = await registerClient(ctx.app)
-    const res = await agent
-      .post('/api/oauth/authorize')
-      .send({
-        ...authorizeParams(clientId, pkce().challenge),
-        decision: 'allow',
-      })
+    const res = await agent.post('/api/oauth/authorize').send({
+      ...authorizeParams(clientId, pkce().challenge),
+      decision: 'allow',
+    })
     expect(res.status).toBe(403)
     expect(res.body.code).toBe('PASSWORD_CHANGE_REQUIRED')
   })
@@ -468,5 +461,45 @@ describe('MCP desligado', () => {
     const { agent } = await signInAs(ctx.app, ctx.db, 'EDITOR')
     const info = await agent.get('/api/oauth/mcp-info')
     expect(info.body).toEqual({ enabled: false, url: null })
+  })
+})
+
+describe('limpeza de tokens e códigos vencidos', () => {
+  let ctx: Ctx
+  beforeAll(async () => {
+    ctx = await createOAuthApp()
+  })
+  afterAll(async () => {
+    await ctx.close()
+  })
+
+  it('uma emissão depois do intervalo apaga tokens e códigos vencidos; revogar apaga os códigos do grant', async () => {
+    const first = await tokensFor(ctx, 'EDITOR', 'limpeza@x.com')
+    const [firstGrant] = (await first.agent.get('/api/oauth/grants')).body
+    // Código emitido e nunca trocado: vence em 60 s.
+    const clientId = await registerClient(ctx.app)
+    await authorize(first.agent, authorizeParams(clientId, pkce().challenge))
+    expect((await ctx.db.select().from(oauthCodes)).length).toBeGreaterThan(0)
+
+    // Passado o refresh de 30 dias, a próxima emissão limpa o que venceu.
+    ctx.clock.advance(31 * 24 * 60 * 60 * 1000)
+    await tokensFor(ctx, 'EDITOR', 'limpeza-2@x.com')
+    const left = await ctx.db.select().from(oauthTokens)
+    expect(left.every((row) => row.expiresAt > ctx.clock.now())).toBe(true)
+    expect(left.some((row) => row.grantId === firstGrant.id)).toBe(false)
+    const codes = await ctx.db.select().from(oauthCodes)
+    expect(codes.every((row) => row.expiresAt > ctx.clock.now())).toBe(true)
+
+    // Revogar o grant leva junto o código ainda válido dele.
+    const second = await tokensFor(ctx, 'EDITOR', 'limpeza-3@x.com')
+    const pendingClient = await registerClient(ctx.app)
+    await authorize(
+      second.agent,
+      authorizeParams(pendingClient, pkce().challenge),
+    )
+    const [grant] = (await second.agent.get('/api/oauth/grants')).body
+    await second.agent.delete(`/api/oauth/grants/${grant.id}`)
+    const codesLeft = await ctx.db.select().from(oauthCodes)
+    expect(codesLeft.some((row) => row.grantId === grant.id)).toBe(false)
   })
 })

@@ -23,10 +23,7 @@ function app(overrides: Partial<AuthorizedAppDto> = {}): AuthorizedAppDto {
   }
 }
 
-function openTab(
-  role: Role,
-  handlers: RequestHandler[] = [],
-) {
+function openTab(role: Role, handlers: RequestHandler[] = []) {
   return renderApp('/configuracoes/aplicativos', {
     handlers: [
       setupStatusHandler(false),

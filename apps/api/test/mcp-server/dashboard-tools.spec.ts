@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { CryptoService } from '../../src/crypto/crypto.service'
 import { dashboards, widgets } from '../../src/database/schema'
+import { SourceGatewayError } from '../../src/sources/source'
 import { createConnection, createDashboard } from '../factories'
 import {
   connectMcp,
@@ -54,9 +55,17 @@ describe('ferramentas de dashboard', () => {
         ['2026-02', 200],
       ],
     })
+    // Como os drivers: erro com o código do banco (FIX-04).
     ctx.sql.POSTGRES.whenRead(
       'FROM nao_existe',
-      new Error('relation "nao_existe" does not exist'),
+      new SourceGatewayError('relation "nao_existe" does not exist', '42P01'),
+    )
+    ctx.sql.POSTGRES.whenRead(
+      'FROM clientes',
+      new SourceGatewayError(
+        'invalid input syntax for type integer: "maria@cliente.com"',
+        '22P02',
+      ),
     )
     editor = await tokensFor(ctx, 'EDITOR', 'dono@x.com')
     other = await tokensFor(ctx, 'EDITOR', 'outro@x.com')
@@ -356,6 +365,75 @@ describe('ferramentas de dashboard', () => {
     expect(
       await ctx.db.select().from(widgets).where(eq(widgets.dashboardId, id)),
     ).toHaveLength(3)
+  })
+
+  it('MCPS-26 erro de execução com valor do banco chega à IA só com o código; erro de sintaxe traz a mensagem', async () => {
+    const created = toolJson(
+      await call(editorMcp, 'create_dashboard', {
+        name: 'Vazamento',
+        connectionId,
+        operations: [
+          {
+            type: 'create_widget',
+            tabId: 'aba1',
+            title: 'Cast',
+            query: 'SELECT CAST(email AS integer) AS n FROM clientes',
+            visualization: 'TABLE',
+          },
+          {
+            type: 'create_widget',
+            tabId: 'aba1',
+            title: 'Tabela errada',
+            query: 'SELECT * FROM nao_existe',
+            visualization: 'TABLE',
+          },
+        ],
+      }),
+    ) as {
+      probes: { title: string; error?: { code: string; message: string } }[]
+    }
+    expect(created.probes.map((probe) => [probe.title, probe.error])).toEqual([
+      [
+        'Cast',
+        {
+          code: 'QUERY_FAILED',
+          message: 'Erro de execução no PostgreSQL: 22P02',
+        },
+      ],
+      [
+        'Tabela errada',
+        {
+          code: 'QUERY_FAILED',
+          message: 'relation "nao_existe" does not exist',
+        },
+      ],
+    ])
+    expect(JSON.stringify(created)).not.toContain('maria@cliente.com')
+  })
+
+  it('MCPS-22 criação com operação recusada não deixa dashboard gravado', async () => {
+    const before = await ctx.db.select().from(dashboards)
+    for (const operations of [
+      [
+        {
+          type: 'create_widget',
+          tabId: 'aba1',
+          title: 'Apaga',
+          query: 'DELETE FROM pedidos',
+          visualization: 'TABLE',
+        },
+      ],
+      [{ type: 'rename_tab', tabId: 'nao-existe', name: 'X' }],
+      [{ type: 'operacao_inventada' }],
+    ]) {
+      const result = await call(editorMcp, 'create_dashboard', {
+        name: 'Não deve ficar',
+        connectionId,
+        operations,
+      })
+      expect(result.isError, JSON.stringify(operations)).toBe(true)
+    }
+    expect(await ctx.db.select().from(dashboards)).toEqual(before)
   })
 
   it('MCPS-23 quem só vê é recusado ao editar; sem acesso e inexistente dão o mesmo erro', async () => {

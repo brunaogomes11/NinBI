@@ -156,21 +156,13 @@ export function registerDashboardTools(
   deps: DashboardToolDeps,
   log: ToolLogContext,
 ): void {
-  /** Aplica, grava com a versão informada (AD-043) e executa os widgets novos ou alterados. */
-  const edit = async (
-    dashboardId: string,
-    version: number,
-    rawOperations: unknown,
-  ) => {
+  /** Valida e aplica as operações a um rascunho, sem gravar nada (AD-144). */
+  const apply = async (draft: DashboardDraft, rawOperations: unknown) => {
     const operations = new ZodValidationPipe(
       dashboardOperationsSchema,
     ).transform(rawOperations)
-    // `assert` antes de ler: quem só vê recebe a recusa sem que nada seja aplicado (MCPS-23).
-    await deps.access.assert(user, dashboardId, 'edit')
-    const current = await deps.dashboards.get(user, dashboardId)
-    const draft: DashboardDraft = { ...draftFromDto(current), version }
     const known = await knownConnections(deps.db, [
-      ...(current.connectionId ? [current.connectionId] : []),
+      ...(draft.connectionId ? [draft.connectionId] : []),
       ...operations.flatMap((operation) =>
         operation.type === 'set_connection' && operation.connectionId
           ? [operation.connectionId]
@@ -187,15 +179,36 @@ export function registerDashboardTools(
         return check.ok ? null : check.message
       },
     })
+    return { applied, known }
+  }
+
+  /** Aplica, grava com a versão informada (AD-043) e executa os widgets novos ou alterados. */
+  const edit = async (
+    dashboardId: string,
+    version: number,
+    rawOperations: unknown,
+  ) => {
+    // Formato das operações antes de tudo; `assert` antes de ler: quem só vê recebe a recusa
+    // sem que nada seja aplicado (MCPS-23).
+    new ZodValidationPipe(dashboardOperationsSchema).transform(rawOperations)
+    await deps.access.assert(user, dashboardId, 'edit')
+    const current = await deps.dashboards.get(user, dashboardId)
+    const { applied, known } = await apply(
+      { ...draftFromDto(current), version },
+      rawOperations,
+    )
     const saved = await deps.dashboards.save(user, dashboardId, applied.input)
     const byId = new Map(
       saved.tabs
         .flatMap((tab) => tab.widgets)
         .map((widget) => [widget.id, widget]),
     )
+    const type = saved.connectionId ? known.get(saved.connectionId) : undefined
     const probes = await deps.probes.probe(
       user,
-      saved.connectionId,
+      saved.connectionId && type
+        ? { id: saved.connectionId, dialect: deps.sources.for(type).dialect }
+        : null,
       applied.probeWidgetIds.flatMap((id) => {
         const widget = byId.get(id)
         return widget
@@ -240,38 +253,7 @@ export function registerDashboardTools(
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    () =>
-      runTool('list_dashboards', log, async () => {
-        const ids = can(user.role, 'dashboards.all')
-          ? null
-          : await deps.access.sidebarDashboardIds(user)
-        if (ids !== null && ids.length === 0) return { dashboards: [] }
-        const rows = await deps.db
-          .select({
-            id: dashboards.id,
-            name: dashboards.name,
-            connectionId: dashboards.connectionId,
-          })
-          .from(dashboards)
-          .where(ids === null ? undefined : inArray(dashboards.id, ids))
-        const list = []
-        for (const row of rows) {
-          const access = await deps.access.find(user, row.id)
-          if (!access) continue
-          list.push({
-            ...row,
-            permission: access.canDelete
-              ? 'owner'
-              : access.canEdit
-                ? 'edit'
-                : 'view',
-          })
-        }
-        list.sort((a, b) =>
-          a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }),
-        )
-        return { dashboards: list }
-      }),
+    () => runTool('list_dashboards', log, () => listDashboards(user, deps)),
   )
 
   server.registerTool(
@@ -333,8 +315,8 @@ export function registerDashboardTools(
             name,
             connectionId,
           })
-          const created = await deps.dashboards.create(user, input)
           if (!operations?.length) {
+            const created = await deps.dashboards.create(user, input)
             return {
               dashboardId: created.id,
               version: created.version,
@@ -342,14 +324,33 @@ export function registerDashboardTools(
               probes: [],
             }
           }
-          // A primeira aba atende pela ref "aba1" para a IA poder criar widgets nela já aqui.
-          const firstTab = created.tabs[0]?.id
-          const withTabRef = operations.map((operation) =>
-            firstTab && operation.tabId === 'aba1'
-              ? { ...operation, tabId: firstTab }
-              : operation,
+          // Ensaio num rascunho igual ao dashboard novo: operação inválida não deixa nada gravado.
+          const trialTab = deps.newId()
+          await apply(
+            {
+              version: 1,
+              name: input.name,
+              connectionId: input.connectionId,
+              tabs: [{ id: trialTab, name: 'Aba 1', widgets: [] }],
+              filters: [],
+              refreshIntervalSec: 0,
+            },
+            withFirstTab(operations, trialTab),
           )
-          return edit(created.id, created.version, withTabRef)
+          const created = await deps.dashboards.create(user, input)
+          try {
+            return await edit(
+              created.id,
+              created.version,
+              withFirstTab(operations, created.tabs[0]?.id),
+            )
+          } catch (error) {
+            // Falhou depois de criar (ex.: gravação recusada): não sobra dashboard vazio.
+            await deps.dashboards
+              .remove(user, created.id)
+              .catch(() => undefined)
+            throw error
+          }
         }),
     )
   }
@@ -380,6 +381,50 @@ export function registerDashboardTools(
         edit(dashboardId, version, operations),
       ),
   )
+}
+
+/** A primeira aba atende pela ref "aba1" para a IA poder criar widgets nela já na criação. */
+function withFirstTab(
+  operations: Record<string, unknown>[],
+  firstTab: string | undefined,
+): Record<string, unknown>[] {
+  if (!firstTab) return operations
+  return operations.map((operation) =>
+    operation.tabId === 'aba1' ? { ...operation, tabId: firstTab } : operation,
+  )
+}
+
+function permissionOf(access: {
+  canDelete: boolean
+  canEdit: boolean
+}): 'owner' | 'edit' | 'view' {
+  if (access.canDelete) return 'owner'
+  return access.canEdit ? 'edit' : 'view'
+}
+
+/** Os dashboards que o usuário alcança, com a permissão em cada um (MCPS-17). */
+async function listDashboards(user: SessionUser, deps: DashboardToolDeps) {
+  const ids = can(user.role, 'dashboards.all')
+    ? null
+    : await deps.access.sidebarDashboardIds(user)
+  if (ids !== null && ids.length === 0) return { dashboards: [] }
+  const rows = await deps.db
+    .select({
+      id: dashboards.id,
+      name: dashboards.name,
+      connectionId: dashboards.connectionId,
+    })
+    .from(dashboards)
+    .where(ids === null ? undefined : inArray(dashboards.id, ids))
+  const list = []
+  for (const row of rows) {
+    const access = await deps.access.find(user, row.id)
+    if (access) list.push({ ...row, permission: permissionOf(access) })
+  }
+  list.sort((a, b) =>
+    a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }),
+  )
+  return { dashboards: list }
 }
 
 async function knownConnections(db: AppDatabase, ids: string[]) {

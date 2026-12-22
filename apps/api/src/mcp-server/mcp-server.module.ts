@@ -7,7 +7,11 @@ import { QueriesModule } from '../queries/queries.module'
 import { SchemaModule } from '../schema/schema.module'
 import { McpHttpController } from './mcp-http.controller'
 import { NinbiMcpServerFactory } from './ninbi-mcp-server'
-import { WidgetProbeService } from './widget-probe.service'
+import {
+  DEFAULT_PROBE_BUDGET_MS,
+  PROBE_BUDGET_MS,
+  WidgetProbeService,
+} from './widget-probe.service'
 
 @Module({
   imports: [
@@ -19,6 +23,10 @@ import { WidgetProbeService } from './widget-probe.service'
     QueriesModule,
   ],
   controllers: [McpHttpController],
-  providers: [NinbiMcpServerFactory, WidgetProbeService],
+  providers: [
+    NinbiMcpServerFactory,
+    WidgetProbeService,
+    { provide: PROBE_BUDGET_MS, useValue: DEFAULT_PROBE_BUDGET_MS },
+  ],
 })
 export class McpServerModule {}

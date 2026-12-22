@@ -146,6 +146,37 @@ describe('/mcp', () => {
     await client.close()
   })
 
+  it('corpo até 1 MB passa; acima disso responde 413 em JSON-RPC, não 500', async () => {
+    const { accessToken } = await tokensFor(ctx, 'EDITOR', 'corpo@x.com')
+    const send = (padding: number) =>
+      request(ctx.app.getHttpServer())
+        .post('/mcp')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .set('Accept', 'application/json, text/event-stream')
+        .set('Content-Type', 'application/json')
+        .send({
+          ...initialize,
+          params: {
+            ...initialize.params,
+            clientInfo: { name: 'x'.repeat(padding), version: '1' },
+          },
+        })
+    expect((await send(150 * 1024)).status).toBe(200)
+    const tooLarge = await send(1024 * 1024 + 10)
+    expect(tooLarge.status).toBe(413)
+    expect(tooLarge.body).toMatchObject({
+      jsonrpc: '2.0',
+      error: { code: -32600 },
+    })
+    const broken = await request(ctx.app.getHttpServer())
+      .post('/mcp')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .set('Content-Type', 'application/json')
+      .send('{"jsonrpc":')
+    expect(broken.status).toBe(400)
+    expect(broken.body.error.code).toBe(-32700)
+  })
+
   it('recusa Origin de outro site e não aceita GET', async () => {
     const { accessToken } = await tokensFor(ctx, 'EDITOR', 'origin@x.com')
     const foreign = await rawCall(ctx, accessToken, {

@@ -1,18 +1,13 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import type { Role } from '@ninbi/contracts'
 import { OAUTH_SCOPE } from '@ninbi/contracts'
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, eq, isNull, lte } from 'drizzle-orm'
 import { z } from 'zod'
 import type { SessionUser } from '../auth/session.service'
 import { Clock } from '../common/clock'
 import { type AppDatabase, DB } from '../database/database.module'
 import { oauthCodes, oauthGrants, oauthTokens, users } from '../database/schema'
-import {
-  OAUTH_CONFIG,
-  type OAuthConfig,
-  oauthUrls,
-  sameResource,
-} from './oauth-config'
+import { sameResource } from './oauth-config'
 import { hashToken, pkceMatches, randomToken } from './oauth-crypto'
 import { OAuthEndpointError } from './oauth-error'
 import { OAuthGrantsService } from './oauth-grants.service'
@@ -59,14 +54,18 @@ const invalidGrant = (description: string) =>
   new OAuthEndpointError(400, 'invalid_grant', description)
 
 /** Emissão, rotação, revogação e verificação de tokens opacos (AD-141). */
+/** Intervalo mínimo entre duas limpezas de tokens e códigos vencidos. */
+export const PURGE_INTERVAL_MS = 60 * 60 * 1000
+
 @Injectable()
 export class OAuthTokensService {
+  private lastPurgeAt = Number.NEGATIVE_INFINITY
+
   private readonly logger = new Logger('OAuth')
 
   constructor(
     @Inject(DB) private readonly db: AppDatabase,
     @Inject(Clock) private readonly clock: Clock,
-    @Inject(OAUTH_CONFIG) private readonly config: OAuthConfig,
     @Inject(OAuthGrantsService) private readonly grants: OAuthGrantsService,
   ) {}
 
@@ -283,6 +282,7 @@ export class OAuthTokensService {
     resource: string,
   ): Promise<TokenResponse> {
     const now = this.clock.now()
+    await this.purgeExpired(now)
     const access = randomToken()
     const refresh = randomToken()
     await this.db.insert(oauthTokens).values([
@@ -312,11 +312,15 @@ export class OAuthTokensService {
     }
   }
 
-  /** Recurso que este servidor aceita; nulo com o MCP desligado. */
-  resourceUrl(): string | null {
-    return this.config.publicUrl
-      ? oauthUrls(this.config.publicUrl).resource
-      : null
+  /**
+   * Apaga tokens e códigos vencidos, no máximo uma vez por hora, a cada emissão. Um refresh
+   * girado é guardado até vencer: é ele que detecta o reuso (MCPS-04).
+   */
+  private async purgeExpired(now: Date): Promise<void> {
+    if (now.getTime() - this.lastPurgeAt < PURGE_INTERVAL_MS) return
+    this.lastPurgeAt = now.getTime()
+    await this.db.delete(oauthTokens).where(lte(oauthTokens.expiresAt, now))
+    await this.db.delete(oauthCodes).where(lte(oauthCodes.expiresAt, now))
   }
 }
 
