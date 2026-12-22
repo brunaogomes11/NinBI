@@ -54,4 +54,4 @@ Os cinco bloqueios e as três sugestões da revisão foram corrigidos (AD-147), 
 | `set_connection` sem revalidar filtros | `dashboard-operations.spec.ts` "trocar a conexão revalida também as opções de filtro por consulta" |
 | Tokens e códigos vencidos nunca apagados | `oauth-flow.spec.ts` "limpeza de tokens e códigos vencidos" |
 
-Em aberto: a pergunta da revisão sobre trocar a senha revogar os aplicativos autorizados.
+Pergunta da revisão, respondida "Sim revogar" (AD-148): trocar a própria senha e receber senha provisória revogam os aplicativos. Testes em `endpoint.spec.ts` ("trocar a própria senha revoga os aplicativos…", "senha errada na troca não revoga nada", "a senha provisória do Admin revoga os aplicativos…"); os dois de revogação falham sem a correção.

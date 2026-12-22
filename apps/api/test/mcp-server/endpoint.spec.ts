@@ -133,6 +133,58 @@ describe('/mcp', () => {
     expect((await rawCall(ctx, expired.accessToken)).status).toBe(401)
   })
 
+  it('MCPS-07 trocar a própria senha revoga os aplicativos; o de outro usuário continua', async () => {
+    const owner = await tokensFor(ctx, 'EDITOR', 'troca-senha@x.com')
+    const other = await tokensFor(ctx, 'EDITOR', 'nao-troca@x.com')
+    expect((await rawCall(ctx, owner.accessToken)).status).toBe(200)
+    const changed = await owner.agent.post('/api/auth/password').send({
+      currentPassword: 'senha-correta-123',
+      newPassword: 'Senha-nova-456',
+    })
+    expect(changed.status).toBeLessThan(300)
+    expect((await rawCall(ctx, owner.accessToken)).status).toBe(401)
+    const refresh = await request(ctx.app.getHttpServer())
+      .post('/api/oauth/token')
+      .type('form')
+      .send({
+        grant_type: 'refresh_token',
+        refresh_token: owner.refreshToken,
+        client_id: owner.clientId,
+      })
+    expect(refresh.status).toBe(400)
+    expect((await owner.agent.get('/api/oauth/grants')).body).toEqual([])
+    expect((await rawCall(ctx, other.accessToken)).status).toBe(200)
+  })
+
+  it('MCPS-07 senha errada na troca não revoga nada', async () => {
+    const owner = await tokensFor(ctx, 'EDITOR', 'erra-senha@x.com')
+    const wrong = await owner.agent
+      .post('/api/auth/password')
+      .send({ currentPassword: 'nao-e-essa', newPassword: 'Senha-nova-456' })
+    expect(wrong.status).toBe(400)
+    expect((await rawCall(ctx, owner.accessToken)).status).toBe(200)
+  })
+
+  it('MCPS-07 a senha provisória do Admin revoga os aplicativos, que não voltam depois da nova senha', async () => {
+    const owner = await tokensFor(ctx, 'EDITOR', 'provisoria-mcp@x.com')
+    const { agent: admin } = await signInAs(
+      ctx.app,
+      ctx.db,
+      'ADMIN',
+      'admin-senha@x.com',
+    )
+    const reset = await admin
+      .post(`/api/users/${owner.user.id}/reset-password`)
+      .send({ temporaryPassword: 'Provisoria-789' })
+    expect(reset.status).toBeLessThan(300)
+    // Volta a valer a senha nova, e o token antigo continua recusado.
+    await ctx.db
+      .update(users)
+      .set({ mustChangePassword: false })
+      .where(eq(users.id, owner.user.id))
+    expect((await rawCall(ctx, owner.accessToken)).status).toBe(401)
+  })
+
   it('MCPS-07 rebaixar o papel vale na chamada seguinte', async () => {
     const admin = await tokensFor(ctx, 'ADMIN', 'rebaixa@x.com')
     await ctx.db

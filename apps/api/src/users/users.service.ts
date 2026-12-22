@@ -216,5 +216,7 @@ export class UsersService {
       .returning()
     if (!updated) throw notFound()
     await this.sessions.revokeAllForUser(id)
+    // A senha provisória vale como troca de senha: os aplicativos autorizados caem (AD-148).
+    await this.grants.revokeAllForUser(id)
   }
 }

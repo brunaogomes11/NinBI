@@ -8,6 +8,7 @@ import { and, eq, sql } from 'drizzle-orm'
 import { AppError } from '../common/app-error'
 import { type AppDatabase, DB } from '../database/database.module'
 import { users } from '../database/schema'
+import { OAuthGrantsService } from '../oauth/oauth-grants.service'
 import { LoginThrottleService } from './login-throttle.service'
 import { PasswordHasher } from './password-hasher'
 import { SessionService } from './session.service'
@@ -20,6 +21,7 @@ export class AuthService {
     @Inject(DB) private readonly db: AppDatabase,
     @Inject(PasswordHasher) private readonly hasher: PasswordHasher,
     @Inject(SessionService) private readonly sessions: SessionService,
+    @Inject(OAuthGrantsService) private readonly grants: OAuthGrantsService,
     @Inject(LoginThrottleService)
     private readonly throttle: LoginThrottleService,
   ) {}
@@ -116,6 +118,8 @@ export class AuthService {
         updatedAt: new Date(),
       })
       .where(eq(users.id, userId))
+    // Quem autorizou um aplicativo com a senha antiga perde o acesso (AD-148).
+    await this.grants.revokeAllForUser(userId)
   }
 
   async setInitialPassword(userId: string, newPassword: string): Promise<void> {

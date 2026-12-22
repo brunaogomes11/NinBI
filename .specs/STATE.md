@@ -820,6 +820,11 @@
 - **Reason**: Revisão do PR: vazamento de valores do banco, dashboard vazio em criação recusada, limite de registro global atrás de proxy, 500 em corpo acima de 100 KB.
 - **Trade-off**: Atrás de proxy, sem `NINBI_TRUST_PROXY` o limite de registro continua valendo para a instalação inteira; o compose do Coolify já vem com 1.
 
+### AD-148 (active)
+- **Decision**: Trocar a própria senha (`POST /api/auth/password`) e receber senha provisória do Admin (`reset-password`) revogam todos os aplicativos autorizados do usuário, como desativar já fazia. A primeira senha depois da provisória não revoga de novo: não há aplicativo a revogar, porque a provisória já revogou e não autoriza nada (MCPS-03).
+- **Reason**: Pergunta da revisão do PR `brunaogomes11/NinBI#1`, respondida pelo usuário ("Sim revogar"): quem autorizou um aplicativo com a conta invadida não pode manter o acesso depois da troca.
+- **Trade-off**: Trocar a senha obriga a autorizar de novo cada cliente MCP.
+
 ## Handoff
 
 - **Feature**: MVP do NinBI, oito features em `.specs/features/`, nesta ordem de dependência:
@@ -836,7 +841,7 @@
 - **In-progress** (file:line): none
 - **Next step**: Design e Tasks de `fundacao-auth`, depois as demais features na ordem acima. A verificação de telas está dispensada (AD-023).
 - **Fontes SQL** (2026-11-16): `features/fontes-sql` tem spec aprovada, design e tasks (39 tasks, 83 checks) em rascunho aguardando aprovação; só começa depois de `interatividade` terminar (mesmos módulos). Decisões: AD-135 (substitui AD-002), AD-136, AD-137.
-- **MCP Server** (2026-12-21): `features/mcp-server` implementada (T1 a T14), na branch `claude/youthful-lamport-8u3g5e`. Servidor OAuth 2.1 próprio, `/mcp` com 8 ferramentas, página `/oauth/autorizar` e aba Aplicativos. Prova manual com a API compilada sobre Postgres 16 em `proofs.md`; revisão independente pendente. Decisões: AD-141 a AD-147 (AD-147: correções da revisão do PR).
+- **MCP Server** (2026-12-21): `features/mcp-server` implementada (T1 a T14), na branch `claude/youthful-lamport-8u3g5e`. Servidor OAuth 2.1 próprio, `/mcp` com 8 ferramentas, página `/oauth/autorizar` e aba Aplicativos. Prova manual com a API compilada sobre Postgres 16 em `proofs.md`; revisão independente pendente. Decisões: AD-141 a AD-148 (AD-147 e AD-148: revisão do PR).
 - **Blockers**: none
 - **Uncommitted files**: `.specs/` inteiro (o projeto ainda não é um repositório git)
 - **Branch**: none

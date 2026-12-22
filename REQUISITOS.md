@@ -404,7 +404,7 @@ O NinBI tem um servidor MCP em `<endereço do NinBI>/mcp`. Por ele, Claude, Curs
 
 **3. Autorizar.** Na primeira chamada o cliente abre o navegador em `/oauth/autorizar`. Entre com o seu login do NinBI e clique em Autorizar. O cliente se registra sozinho (registro dinâmico ou Client ID Metadata Document); não há cadastro manual.
 
-**4. Revogar.** Em Configurações, aba Aplicativos, cada usuário revoga os seus; o Admin liga "Todos os usuários" e revoga os de qualquer um. Desativar um usuário revoga os aplicativos dele.
+**4. Revogar.** Em Configurações, aba Aplicativos, cada usuário revoga os seus; o Admin liga "Todos os usuários" e revoga os de qualquer um. Desativar um usuário, trocar a própria senha ou receber uma senha provisória do Admin também revoga os aplicativos dele.
 
 **Cuidados.**
 - A senha do banco informada em `create_connection` passa pelo cliente MCP e pela IA dele. Para não expor, crie a conexão pela interface e use o MCP só para os dashboards.
