@@ -1,0 +1,108 @@
+name: Gates
+
+# Só entra aqui o que tem resposta única para o mesmo commit.
+# O que depende de julgamento fica na skill .claude/skills/code-review.
+
+on:
+  pull_request:
+  push:
+    branches: [main, "claude/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gates-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  lint:
+    name: Lint, formato e arquitetura
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm lint
+
+  build:
+    name: Build e tipos
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # O typecheck lê os tipos de packages/contracts/dist: o build vem antes.
+      - run: pnpm build
+      - run: pnpm typecheck
+
+  migrations:
+    name: Migrações
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - run: pnpm migrations:check
+        env:
+          # No push para a main, compara com o commit anterior; nos demais, com a main.
+          BASE_REF: ${{ github.ref == 'refs/heads/main' && github.event.before || format('origin/{0}', github.base_ref || 'main') }}
+
+  test:
+    name: Testes (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: contracts, package: contracts, shard: 1/1 }
+          - { name: web, package: web, shard: 1/1 }
+          - { name: api 1/4, package: api, shard: 1/4 }
+          - { name: api 2/4, package: api, shard: 2/4 }
+          - { name: api 3/4, package: api, shard: 3/4 }
+          - { name: api 4/4, package: api, shard: 4/4 }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm --filter "@ninbi/${{ matrix.package }}" test --shard=${{ matrix.shard }}
+
+  integration:
+    name: Testes de integração
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Subir PostgreSQL e Neo4j
+        run: pnpm infra:up
+      - run: pnpm --filter @ninbi/api test:int
+
+  # Único check a exigir na proteção da main: os demais podem mudar de nome.
+  gates:
+    name: Gates
+    if: always()
+    needs: [lint, build, migrations, test, integration]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Exigir sucesso de todos
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = success ] || exit 1
+          done

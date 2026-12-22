@@ -11,8 +11,9 @@
   "scripts": {
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
-    "lint": "biome check .",
+    "lint": "biome check --error-on-warnings .",
     "format": "biome format --write .",
+    "migrations:check": "node scripts/check-migrations.mjs",
     "brand:symbol": "node scripts/brand/crop-symbol.mjs",
     "infra:up": "node scripts/docker.mjs up",
     "infra:down": "node scripts/docker.mjs down",
