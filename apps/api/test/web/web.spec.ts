@@ -40,4 +40,20 @@ describe('servir o web pela API', () => {
     expect(missing.headers['content-type']).toContain('application/json')
     expect(missing.body.code).toBe('NOT_FOUND')
   })
+
+  it('nenhuma página abre dentro de iframe de outro site (clickjacking do consentimento OAuth)', async () => {
+    const test = await createTestApp()
+    close = test.close
+    for (const path of [
+      '/',
+      '/oauth/autorizar?client_id=x',
+      '/api/rota-inexistente',
+    ]) {
+      const res = await test.http.get(path)
+      expect(res.headers['content-security-policy'], path).toBe(
+        "frame-ancestors 'none'",
+      )
+      expect(res.headers['x-frame-options'], path).toBe('DENY')
+    }
+  })
 })

@@ -825,6 +825,11 @@
 - **Reason**: Pergunta da revisão do PR `brunaogomes11/NinBI#1`, respondida pelo usuário ("Sim revogar"): quem autorizou um aplicativo com a conta invadida não pode manter o acesso depois da troca.
 - **Trade-off**: Trocar a senha obriga a autorizar de novo cada cliente MCP.
 
+### AD-149 (active)
+- **Decision**: Sugestões da segunda revisão do PR `brunaogomes11/NinBI#1`. (1) Toda resposta da API e do web leva `Content-Security-Policy: frame-ancestors 'none'` e `X-Frame-Options: DENY`. (2) Clientes OAuth sem nenhum grant são apagados uma semana depois do registro, na limpeza por hora, que agora também roda a cada registro. (3) Limite de linhas menor pedido por quem chama (`maxRows` da sondagem) devolve `rowLimit` com o limite usado e é registrado como `result=ok`; `truncated` no log continua sendo só o limite da instalação. (4) "Copiar" na aba Aplicativos seleciona o campo quando o navegador não oferece a área de transferência (http fora do localhost).
+- **Reason**: Defesa contra clickjacking que não dependa só do cookie SameSite=Lax; registro dinâmico sem crescer sem fim; log de consultas fiel; NinBI por http na rede local.
+- **Trade-off**: O NinBI não pode ser embutido em iframe (não era recurso do produto). Um cliente que se registra e só é autorizado depois de uma semana precisa se registrar de novo.
+
 ## Handoff
 
 - **Feature**: MVP do NinBI, oito features em `.specs/features/`, nesta ordem de dependência:
@@ -841,7 +846,7 @@
 - **In-progress** (file:line): none
 - **Next step**: Design e Tasks de `fundacao-auth`, depois as demais features na ordem acima. A verificação de telas está dispensada (AD-023).
 - **Fontes SQL** (2026-11-16): `features/fontes-sql` tem spec aprovada, design e tasks (39 tasks, 83 checks) em rascunho aguardando aprovação; só começa depois de `interatividade` terminar (mesmos módulos). Decisões: AD-135 (substitui AD-002), AD-136, AD-137.
-- **MCP Server** (2026-12-21): `features/mcp-server` implementada (T1 a T14), na branch `claude/youthful-lamport-8u3g5e`. Servidor OAuth 2.1 próprio, `/mcp` com 8 ferramentas, página `/oauth/autorizar` e aba Aplicativos. Prova manual com a API compilada sobre Postgres 16 em `proofs.md`; revisão independente pendente. Decisões: AD-141 a AD-148 (AD-147 e AD-148: revisão do PR).
+- **MCP Server** (2026-12-21): `features/mcp-server` implementada (T1 a T14), na branch `claude/youthful-lamport-8u3g5e`. Servidor OAuth 2.1 próprio, `/mcp` com 8 ferramentas, página `/oauth/autorizar` e aba Aplicativos. Prova manual com a API compilada sobre Postgres 16 em `proofs.md`; revisão independente pendente. Decisões: AD-141 a AD-149 (AD-147 a AD-149: revisões do PR).
 - **Blockers**: none
 - **Uncommitted files**: `.specs/` inteiro (o projeto ainda não é um repositório git)
 - **Branch**: none

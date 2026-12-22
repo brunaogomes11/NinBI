@@ -71,6 +71,7 @@ export class OAuthController {
           'Muitos registros; tente mais tarde',
         )
       }
+      await this.tokens.purgeExpired(this.clock.now())
       res
         .status(201)
         .set('Cache-Control', 'no-store')

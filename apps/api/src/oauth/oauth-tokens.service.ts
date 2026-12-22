@@ -1,12 +1,18 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import type { Role } from '@ninbi/contracts'
 import { OAUTH_SCOPE } from '@ninbi/contracts'
-import { and, eq, isNull, lte } from 'drizzle-orm'
+import { and, eq, isNull, lte, notExists } from 'drizzle-orm'
 import { z } from 'zod'
 import type { SessionUser } from '../auth/session.service'
 import { Clock } from '../common/clock'
 import { type AppDatabase, DB } from '../database/database.module'
-import { oauthCodes, oauthGrants, oauthTokens, users } from '../database/schema'
+import {
+  oauthClients,
+  oauthCodes,
+  oauthGrants,
+  oauthTokens,
+  users,
+} from '../database/schema'
 import { sameResource } from './oauth-config'
 import { hashToken, pkceMatches, randomToken } from './oauth-crypto'
 import { OAuthEndpointError } from './oauth-error'
@@ -56,6 +62,12 @@ const invalidGrant = (description: string) =>
 /** Emissão, rotação, revogação e verificação de tokens opacos (AD-141). */
 /** Intervalo mínimo entre duas limpezas de tokens e códigos vencidos. */
 export const PURGE_INTERVAL_MS = 60 * 60 * 1000
+
+/**
+ * Cliente sem nenhum grant é apagado depois deste prazo. Uma semana, e não um dia: o cliente
+ * guarda o client_id e, se a pessoa só autorizar depois, ainda encontra o registro.
+ */
+export const UNUSED_CLIENT_TTL_MS = 7 * 24 * 60 * 60 * 1000
 
 @Injectable()
 export class OAuthTokensService {
@@ -313,14 +325,32 @@ export class OAuthTokensService {
   }
 
   /**
-   * Apaga tokens e códigos vencidos, no máximo uma vez por hora, a cada emissão. Um refresh
-   * girado é guardado até vencer: é ele que detecta o reuso (MCPS-04).
+   * Apaga tokens e códigos vencidos e clientes nunca autorizados, no máximo uma vez por hora,
+   * a cada emissão de token ou registro de cliente. Um refresh girado é guardado até vencer: é
+   * ele que detecta o reuso (MCPS-04).
    */
-  private async purgeExpired(now: Date): Promise<void> {
+  async purgeExpired(now: Date): Promise<void> {
     if (now.getTime() - this.lastPurgeAt < PURGE_INTERVAL_MS) return
     this.lastPurgeAt = now.getTime()
     await this.db.delete(oauthTokens).where(lte(oauthTokens.expiresAt, now))
     await this.db.delete(oauthCodes).where(lte(oauthCodes.expiresAt, now))
+    // Cliente que se registrou e nunca foi autorizado: o registro dinâmico não acumula sem fim.
+    await this.db
+      .delete(oauthClients)
+      .where(
+        and(
+          lte(
+            oauthClients.createdAt,
+            new Date(now.getTime() - UNUSED_CLIENT_TTL_MS),
+          ),
+          notExists(
+            this.db
+              .select({ id: oauthGrants.id })
+              .from(oauthGrants)
+              .where(eq(oauthGrants.clientId, oauthClients.id)),
+          ),
+        ),
+      )
   }
 }
 

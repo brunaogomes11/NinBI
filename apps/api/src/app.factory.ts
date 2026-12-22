@@ -32,6 +32,16 @@ function mcpBody(req: Request, res: Response, next: NextFunction) {
   })
 }
 
+/**
+ * Nenhuma página do NinBI abre dentro de iframe de outro site: protege o "Autorizar" da página
+ * de consentimento OAuth contra clickjacking, além do cookie SameSite=Lax.
+ */
+function denyFraming(_req: Request, res: Response, next: NextFunction) {
+  res.setHeader('Content-Security-Policy', "frame-ancestors 'none'")
+  res.setHeader('X-Frame-Options', 'DENY')
+  next()
+}
+
 export function configureApp(
   app: INestApplication,
   trustProxy: number | string[] | false = loadTrustProxy(),
@@ -60,6 +70,7 @@ export function configureApp(
   app.use((req: Request, res: Response, next: NextFunction) =>
     httpLogging.use(req, res, next),
   )
+  app.use(denyFraming)
   app.use(oauthCors)
   app.use(mcpBody)
   app.use(cookieParser())

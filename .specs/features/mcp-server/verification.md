@@ -55,3 +55,16 @@ Os cinco bloqueios e as três sugestões da revisão foram corrigidos (AD-147), 
 | Tokens e códigos vencidos nunca apagados | `oauth-flow.spec.ts` "limpeza de tokens e códigos vencidos" |
 
 Pergunta da revisão, respondida "Sim revogar" (AD-148): trocar a própria senha e receber senha provisória revogam os aplicativos. Testes em `endpoint.spec.ts` ("trocar a própria senha revoga os aplicativos…", "senha errada na troca não revoga nada", "a senha provisória do Admin revoga os aplicativos…"); os dois de revogação falham sem a correção.
+
+## Segunda revisão (2026-12-22)
+
+Aprovar com ressalvas, sem bloqueios. As quatro sugestões foram aplicadas (AD-149):
+
+| Sugestão | Teste |
+| --- | --- |
+| Sem proteção contra iframe | `test/web/web.spec.ts` "nenhuma página abre dentro de iframe de outro site" |
+| Clientes nunca autorizados acumulam | `oauth-flow.spec.ts` "cliente registrado e nunca autorizado some depois de uma semana" |
+| Sondagem registrada como truncada | `query.service.sql.spec.ts` "limite menor pedido por quem chama…" |
+| "Copiar" quebra sem HTTPS | `AuthorizedAppsTab.test.tsx` "sem a área de transferência…" |
+
+Em aberto: a pergunta sobre `get_dashboard` devolver valor padrão e opções fixas dos filtros ao cliente MCP.

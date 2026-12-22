@@ -1,7 +1,7 @@
 import type { AuthorizedAppDto, Role } from '@ninbi/contracts'
 import { screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http, type RequestHandler } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { connectionsHandler } from '@/test/fixtures/connections'
 import {
   makeUser,
@@ -49,6 +49,48 @@ describe('AuthorizedAppsTab', () => {
       await screen.findByText(/Nenhum aplicativo autorizado/),
     ).toBeInTheDocument()
     expect(screen.queryByLabelText('Todos os usuários')).not.toBeInTheDocument()
+  })
+
+  describe('Copiar', () => {
+    const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+    afterEach(() => {
+      if (original) Object.defineProperty(navigator, 'clipboard', original)
+      else Reflect.deleteProperty(navigator, 'clipboard')
+    })
+
+    // O user-event põe a área de transferência falsa dele ao renderizar: a nossa vem depois.
+    function setClipboard(value: unknown) {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value,
+      })
+    }
+
+    it('copia o endereço pela área de transferência', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined)
+      const { user } = openTab('EDITOR')
+      await screen.findByLabelText('Endereço do servidor MCP')
+      setClipboard({ writeText })
+      await user.click(screen.getByRole('button', { name: 'Copiar' }))
+      expect(writeText).toHaveBeenCalledWith('https://bi.teste/mcp')
+      expect(await screen.findByText('Endereço copiado')).toBeInTheDocument()
+    })
+
+    it('sem a área de transferência (http na rede local) seleciona o campo e explica', async () => {
+      const { user } = openTab('EDITOR')
+      const field = (await screen.findByLabelText(
+        'Endereço do servidor MCP',
+      )) as HTMLInputElement
+      setClipboard(undefined)
+      await user.click(screen.getByRole('button', { name: 'Copiar' }))
+      expect(
+        await screen.findByText(
+          'Endereço selecionado: copie com Ctrl+C (ou Cmd+C)',
+        ),
+      ).toBeInTheDocument()
+      expect(field.selectionStart).toBe(0)
+      expect(field.selectionEnd).toBe('https://bi.teste/mcp'.length)
+    })
   })
 
   it('MCPS-08 sem NINBI_PUBLIC_URL avisa que o MCP está desligado', async () => {

@@ -1,5 +1,5 @@
 import { type AuthorizedAppDto, can, MESSAGES } from '@ninbi/contracts'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -29,8 +29,25 @@ import { useSession } from '@/features/auth/useSession'
 import { formatDateTime } from '@/lib/format'
 import { useAuthorizedApps, useMcpInfo, useRevokeApp } from './api'
 
+/**
+ * Copia pela API de área de transferência, que o navegador só oferece em HTTPS ou localhost.
+ * Sem ela (NinBI por http na rede local), seleciona o campo para a pessoa copiar.
+ */
+function copyAddress(url: string, input: HTMLInputElement | null) {
+  if (!navigator.clipboard) {
+    input?.select()
+    toast.info('Endereço selecionado: copie com Ctrl+C (ou Cmd+C)')
+    return
+  }
+  navigator.clipboard
+    .writeText(url)
+    .then(() => toast.success('Endereço copiado'))
+    .catch(() => toast.error('Não foi possível copiar o endereço'))
+}
+
 function McpAddress() {
   const info = useMcpInfo()
+  const input = useRef<HTMLInputElement>(null)
   if (info.isPending) return <Skeleton className="h-9 w-full max-w-md" />
   if (info.isError || !info.data.enabled || !info.data.url) {
     return (
@@ -45,16 +62,11 @@ function McpAddress() {
     <div className="grid gap-2">
       <Label htmlFor="mcp-url">Endereço do servidor MCP</Label>
       <div className="flex max-w-xl gap-2">
-        <Input id="mcp-url" readOnly value={url} />
+        <Input ref={input} id="mcp-url" readOnly value={url} />
         <Button
           type="button"
           variant="outline"
-          onClick={() =>
-            navigator.clipboard
-              .writeText(url)
-              .then(() => toast.success('Endereço copiado'))
-              .catch(() => toast.error('Não foi possível copiar o endereço'))
-          }
+          onClick={() => copyAddress(url, input.current)}
         >
           Copiar
         </Button>

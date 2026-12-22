@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm'
 import request from 'supertest'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import {
+  oauthClients,
   oauthCodes,
   oauthGrants,
   oauthTokens,
@@ -501,5 +502,22 @@ describe('limpeza de tokens e códigos vencidos', () => {
     await second.agent.delete(`/api/oauth/grants/${grant.id}`)
     const codesLeft = await ctx.db.select().from(oauthCodes)
     expect(codesLeft.some((row) => row.grantId === grant.id)).toBe(false)
+  })
+
+  it('cliente registrado e nunca autorizado some depois de uma semana; o autorizado fica', async () => {
+    const authorized = await tokensFor(ctx, 'EDITOR', 'cliente-usado@x.com')
+    const unused = await registerClient(ctx.app)
+    // Seis dias depois ainda existe: a pessoa pode autorizar mais tarde.
+    ctx.clock.advance(6 * 24 * 60 * 60 * 1000)
+    await registerClient(ctx.app)
+    let ids = (await ctx.db.select().from(oauthClients)).map((row) => row.id)
+    expect(ids).toContain(unused)
+    // Passada a semana (e a hora entre duas limpezas), o próximo registro apaga.
+    ctx.clock.advance(2 * 24 * 60 * 60 * 1000)
+    const fresh = await registerClient(ctx.app)
+    ids = (await ctx.db.select().from(oauthClients)).map((row) => row.id)
+    expect(ids).not.toContain(unused)
+    expect(ids).toContain(authorized.clientId)
+    expect(ids).toContain(fresh)
   })
 })

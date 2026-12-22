@@ -136,12 +136,13 @@ export class QueryService {
       const truncated = read.rows.length > maxRows
       const kept = truncated ? read.rows.slice(0, maxRows) : read.rows
       rows = kept.length
-      result = truncated ? 'truncated' : 'ok'
+      // Só o limite da instalação conta como truncado no log; o menor, pedido por quem chama, é amostra.
+      result = truncated && input.maxRows === undefined ? 'truncated' : 'ok'
       return {
         columns: read.keys,
         rows: kept,
         truncated,
-        rowLimit: this.maxRows,
+        rowLimit: maxRows,
       }
     } finally {
       this.logger.log(
