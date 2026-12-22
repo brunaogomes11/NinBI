@@ -17,7 +17,24 @@
     "indentWidth": 2
   },
   "linter": {
-    "enabled": true
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "complexity": {
+        "noExcessiveCognitiveComplexity": {
+          "level": "error",
+          "options": {
+            "maxAllowedComplexity": 15
+          }
+        }
+      },
+      "suspicious": {
+        "noFocusedTests": "error",
+        "noSkippedTests": "error",
+        "noImportCycles": "error",
+        "noConsole": "error"
+      }
+    }
   },
   "css": {
     "parser": {
@@ -39,5 +56,334 @@
         "organizeImports": "on"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["scripts/**", "apps/api/src/database/migrate-cli.ts"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/contracts/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@nestjs/**",
+                      "drizzle-orm",
+                      "drizzle-orm/**",
+                      "pg",
+                      "pg-cursor",
+                      "mssql",
+                      "mysql2",
+                      "mysql2/**",
+                      "neo4j-driver",
+                      "@langchain/**",
+                      "react",
+                      "react-dom",
+                      "node:*",
+                      "@ninbi/**"
+                    ],
+                    "message": "Os contratos são a camada mais interna: só dependem de zod."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@nestjs/**",
+                      "drizzle-orm",
+                      "drizzle-orm/**",
+                      "pg",
+                      "pg-cursor",
+                      "mssql",
+                      "mysql2",
+                      "mysql2/**",
+                      "neo4j-driver",
+                      "@langchain/**"
+                    ],
+                    "message": "O web fala com o servidor pela API, nunca por pacote de servidor."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/src/components/**", "apps/web/src/lib/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@nestjs/**",
+                      "drizzle-orm",
+                      "drizzle-orm/**",
+                      "pg",
+                      "pg-cursor",
+                      "mssql",
+                      "mysql2",
+                      "mysql2/**",
+                      "neo4j-driver",
+                      "@langchain/**"
+                    ],
+                    "message": "O web fala com o servidor pela API, nunca por pacote de servidor."
+                  },
+                  {
+                    "group": ["@/features/**", "@/app/**", "**/features/**"],
+                    "message": "components e lib são a base: não conhecem as features."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/api/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["mssql", "mysql2", "mysql2/**", "pg-cursor"],
+                    "message": "Driver de banco do usuário só em sources/gateways: use uma Source."
+                  },
+                  {
+                    "group": [
+                      "@langchain/anthropic",
+                      "@langchain/google-genai",
+                      "@langchain/ollama",
+                      "@langchain/openai"
+                    ],
+                    "message": "Provedor de LLM só em llm/chat-model.factory.ts: use o LlmClient."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/api/src/sources/gateways/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@langchain/anthropic",
+                      "@langchain/google-genai",
+                      "@langchain/ollama",
+                      "@langchain/openai"
+                    ],
+                    "message": "Provedor de LLM só em llm/chat-model.factory.ts: use o LlmClient."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/api/src/llm/chat-model.factory.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["mssql", "mysql2", "mysql2/**", "pg-cursor"],
+                    "message": "Driver de banco do usuário só em sources/gateways: use uma Source."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "apps/web/src/features/shell/Sidebar.tsx",
+        "apps/web/src/features/sidebar/SidebarDashboards.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noImportCycles": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "apps/api/src/ai/widget-reply.ts",
+        "apps/api/src/schema/cypher-literal.ts",
+        "apps/api/src/schema/schema-reader.ts",
+        "apps/api/src/schema/sql-schema-reader.ts",
+        "apps/api/src/sources/gateways/mysql.gateway.ts",
+        "apps/web/src/features/connections/ConnectionFormDialog.tsx",
+        "apps/web/src/features/connections/SchemaPage.tsx",
+        "apps/web/src/features/dashboards/draft.ts",
+        "apps/web/src/features/filters/FilterEditorDialog.tsx",
+        "apps/web/src/features/filters/filter-session.tsx",
+        "apps/web/src/features/sidebar/layout.ts",
+        "apps/web/src/features/widgets/mapping/simple-data.ts",
+        "apps/web/src/lib/ndjson.ts"
+      ],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveCognitiveComplexity": {
+              "level": "error",
+              "options": {
+                "maxAllowedComplexity": 20
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "apps/api/src/ai/ai-widget.service.ts",
+        "apps/api/src/assistant/assistant.service.ts",
+        "apps/api/src/dashboards/dashboards.service.ts",
+        "apps/api/src/queries/read-only-cypher.ts",
+        "apps/web/src/features/ai/useAiGenerations.ts",
+        "apps/web/src/features/assistant/useAssistant.ts",
+        "apps/web/src/features/widgets/WidgetEditorDialog.tsx",
+        "packages/contracts/src/dashboards.ts",
+        "packages/contracts/src/filters.ts"
+      ],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveCognitiveComplexity": {
+              "level": "error",
+              "options": {
+                "maxAllowedComplexity": 30
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/src/features/assistant/apply-actions.ts"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveCognitiveComplexity": {
+              "level": "error",
+              "options": {
+                "maxAllowedComplexity": 47
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/contracts/src/cypher-tokens.ts"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveCognitiveComplexity": {
+              "level": "error",
+              "options": {
+                "maxAllowedComplexity": 49
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/web/src/features/dashboards/DashboardPage.tsx"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveCognitiveComplexity": {
+              "level": "error",
+              "options": {
+                "maxAllowedComplexity": 53
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/contracts/src/sql-tokens.ts"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveCognitiveComplexity": {
+              "level": "error",
+              "options": {
+                "maxAllowedComplexity": 58
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/api/src/assistant/resolve-actions.ts"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveCognitiveComplexity": {
+              "level": "error",
+              "options": {
+                "maxAllowedComplexity": 115
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }
