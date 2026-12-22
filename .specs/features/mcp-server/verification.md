@@ -67,4 +67,4 @@ Aprovar com ressalvas, sem bloqueios. As quatro sugestões foram aplicadas (AD-1
 | Sondagem registrada como truncada | `query.service.sql.spec.ts` "limite menor pedido por quem chama…" |
 | "Copiar" quebra sem HTTPS | `AuthorizedAppsTab.test.tsx` "sem a área de transferência…" |
 
-Em aberto: a pergunta sobre `get_dashboard` devolver valor padrão e opções fixas dos filtros ao cliente MCP.
+Pergunta respondida: `get_dashboard` continua devolvendo os filtros completos (AD-150).

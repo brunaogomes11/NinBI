@@ -830,6 +830,11 @@
 - **Reason**: Defesa contra clickjacking que não dependa só do cookie SameSite=Lax; registro dinâmico sem crescer sem fim; log de consultas fiel; NinBI por http na rede local.
 - **Trade-off**: O NinBI não pode ser embutido em iframe (não era recurso do produto). Um cliente que se registra e só é autorizado depois de uma semana precisa se registrar de novo.
 
+### AD-150 (active)
+- **Decision**: `get_dashboard` do servidor MCP devolve os filtros completos: valor padrão, opções fixas e consulta das opções.
+- **Reason**: Palavras do usuário: "Manter filtros completos". A IA do cliente precisa desses valores para alterar filtros sem adivinhar.
+- **Trade-off**: Valores digitados no dashboard (opções fixas e valor padrão, que costumam vir dos dados) chegam à IA do cliente MCP. Não é resultado de consulta, então AD-005 não se aplica; o assistente interno continua recebendo só nome, parâmetro e tipo.
+
 ## Handoff
 
 - **Feature**: MVP do NinBI, oito features em `.specs/features/`, nesta ordem de dependência:
@@ -846,7 +851,7 @@
 - **In-progress** (file:line): none
 - **Next step**: Design e Tasks de `fundacao-auth`, depois as demais features na ordem acima. A verificação de telas está dispensada (AD-023).
 - **Fontes SQL** (2026-11-16): `features/fontes-sql` tem spec aprovada, design e tasks (39 tasks, 83 checks) em rascunho aguardando aprovação; só começa depois de `interatividade` terminar (mesmos módulos). Decisões: AD-135 (substitui AD-002), AD-136, AD-137.
-- **MCP Server** (2026-12-21): `features/mcp-server` implementada (T1 a T14), na branch `claude/youthful-lamport-8u3g5e`. Servidor OAuth 2.1 próprio, `/mcp` com 8 ferramentas, página `/oauth/autorizar` e aba Aplicativos. Prova manual com a API compilada sobre Postgres 16 em `proofs.md`; revisão independente pendente. Decisões: AD-141 a AD-149 (AD-147 a AD-149: revisões do PR).
+- **MCP Server** (2026-12-21): `features/mcp-server` implementada (T1 a T14), na branch `claude/youthful-lamport-8u3g5e`. Servidor OAuth 2.1 próprio, `/mcp` com 8 ferramentas, página `/oauth/autorizar` e aba Aplicativos. Prova manual com a API compilada sobre Postgres 16 em `proofs.md`; revisão independente pendente. Decisões: AD-141 a AD-150 (AD-147 a AD-150: revisões do PR).
 - **Blockers**: none
 - **Uncommitted files**: `.specs/` inteiro (o projeto ainda não é um repositório git)
 - **Branch**: none
