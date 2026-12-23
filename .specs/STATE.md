@@ -835,6 +835,11 @@
 - **Reason**: Palavras do usuário: "Manter filtros completos". A IA do cliente precisa desses valores para alterar filtros sem adivinhar.
 - **Trade-off**: Valores digitados no dashboard (opções fixas e valor padrão, que costumam vir dos dados) chegam à IA do cliente MCP. Não é resultado de consulta, então AD-005 não se aplica; o assistente interno continua recebendo só nome, parâmetro e tipo.
 
+### AD-150 (active)
+- **Decision**: `get_dashboard` devolve os filtros completos ao cliente MCP: nome, parâmetro, tipo, valor padrão, opções fixas e a consulta das opções.
+- **Reason**: Escolha do usuário na segunda revisão do PR `brunaogomes11/NinBI#1`: "mantem os filtros completos". Quem usa o MCP já pode ver ou editar o dashboard, e esses valores foram digitados na configuração do filtro, não lidos do banco, então AD-005 não se aplica. Com tudo numa chamada, a IA altera filtros sem pedir mais nada.
+- **Trade-off**: As opções fixas e o valor padrão, que podem ser nomes reais de lojas ou clientes, vão à IA do cliente sempre que ela abre o dashboard, mesmo quando a tarefa não mexe em filtros. É mais do que o assistente interno recebe (só nome, parâmetro e tipo).
+
 ## Handoff
 
 - **Feature**: MVP do NinBI, oito features em `.specs/features/`, nesta ordem de dependência:
