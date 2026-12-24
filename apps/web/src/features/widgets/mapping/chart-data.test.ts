@@ -219,3 +219,22 @@ describe('chart-data', () => {
     expect(tickInterval(['abc', 'abc', 'abc', 'abc', 'abc'], 600)).toBe(0)
   })
 })
+
+describe('espaço dos rótulos do eixo X', () => {
+  it('TAM-24 letras mais largas que a estimativa pulam mais rótulos', () => {
+    const labels = ['WWWW', 'WWWW', 'WWWW', 'WWWW']
+    expect(tickInterval(labels, 200)).toBe(0)
+    expect(tickInterval(labels, 200, () => 60)).toBe(1)
+    expect(tickInterval(labels, 200, () => 10)).toBe(0)
+  })
+})
+
+describe('rótulos comuns do eixo X', () => {
+  it('TAM-24 doze meses de três letras que cabem não são pulados', () => {
+    const months = [
+      ...'jan fev mar abr mai jun jul ago set out nov dez'.split(' '),
+    ]
+    // 454 px é a largura do Médio a 1280 px; cada mês tem cerca de 24 px.
+    expect(tickInterval(months, 454, () => 24)).toBe(0)
+  })
+})

@@ -1,4 +1,8 @@
-import type { DashboardDto, QueryResultDto } from '@ninbi/contracts'
+import {
+  type DashboardDto,
+  type QueryResultDto,
+  WIDGET_SIZES,
+} from '@ninbi/contracts'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -20,7 +24,7 @@ const FILTER_ID = '6b0c2f3e-6a52-4a63-9a40-9d1d6f5d1a11'
 
 let restoreSize: () => void
 beforeEach(() => {
-  restoreSize = mockElementSize(400, 300)
+  restoreSize = mockElementSize(900, 500)
 })
 afterEach(() => restoreSize())
 
@@ -28,6 +32,8 @@ function dashboardWith(
   visualization: string,
   config: Record<string, unknown>,
   column: string,
+  // grande: é o tamanho em que o mapa mostra os rótulos (TAM-15)
+  size = { w: 12, h: 6 },
 ): DashboardDto {
   return makeDashboard({
     filters: [
@@ -50,7 +56,7 @@ function dashboardWith(
             title: 'Itens',
             visualization,
             config: { ...config, crossFilter: { filterId: FILTER_ID, column } },
-            layout: { x: 0, y: 0, w: 8, h: 6 },
+            layout: { x: 0, y: 0, ...size },
           }),
         ],
       },
@@ -206,5 +212,64 @@ describe('Ao clicar em listas, tabelas e marcadores', () => {
       map.container.querySelectorAll<HTMLElement>('.leaflet-marker-icon'),
     ).find((icon) => icon.textContent === 'Norte') as HTMLElement
     expect(norte.querySelector('[data-dimmed="true"]')).not.toBeNull()
+  })
+})
+
+// Dez linhas: o pequeno e o médio cortam, e o clique continua na linha certa.
+const TEN = makeQueryResult({
+  columns: ['categoria', 'total', 'a', 'b', 'c'],
+  rows: Array.from({ length: 10 }, (_, i) => [`Cat ${i + 1}`, 10 + i, 1, 2, 3]),
+})
+
+const BAR = {
+  mapping: {
+    x: 'categoria',
+    series: ['total'],
+    stacked: false,
+    horizontal: false,
+  },
+}
+
+describe.each([
+  { density: 'P', size: WIDGET_SIZES.P, lastRow: 2, lastItem: 3, lastBar: 6 },
+  { density: 'M', size: WIDGET_SIZES.M, lastRow: 10, lastItem: 10, lastBar: 8 },
+])('Ao clicar num widget $density', (at) => {
+  async function clickAndRead(
+    visualization: string,
+    config: Record<string, unknown>,
+    targets: (app: App) => ArrayLike<Element>,
+    count: number,
+  ) {
+    const app = open(
+      dashboardWith(visualization, config, 'categoria', at.size),
+      TEN,
+    )
+    await waitFor(() => expect(targets(app)).toHaveLength(count))
+    expect(app.container.querySelector('[data-density]')).toHaveAttribute(
+      'data-density',
+      at.density,
+    )
+    await app.user.click(targets(app)[count - 1] as Element)
+    return categoria()
+  }
+
+  const rows = (app: App) =>
+    app.container.querySelectorAll('[data-row-index]:not(path)')
+
+  it('XFL-02 a linha da lista filtra pelo valor dela', async () => {
+    const filter = await clickAndRead('LIST', LIST, rows, at.lastItem)
+    await waitFor(() => expect(filter).toHaveTextContent(`Cat ${at.lastItem}`))
+  })
+
+  it('XFL-02 a linha da tabela filtra pelo valor dela', async () => {
+    const filter = await clickAndRead('TABLE', {}, rows, at.lastRow)
+    await waitFor(() => expect(filter).toHaveTextContent(`Cat ${at.lastRow}`))
+  })
+
+  it('XFL-02 a barra filtra pelo valor da categoria dela', async () => {
+    const bars = (app: App) =>
+      app.container.querySelectorAll('.recharts-bar-rectangle path')
+    const filter = await clickAndRead('BAR', BAR, bars, at.lastBar)
+    await waitFor(() => expect(filter).toHaveTextContent(`Cat ${at.lastBar}`))
   })
 })

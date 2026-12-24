@@ -58,20 +58,20 @@ describe('draft', () => {
     expect(addTab(afterRemoval, uuid(4)).tabs.at(-1)?.name).toBe('Aba 3')
   })
 
-  it('GRID-05 addWidget põe o widget 4 por 4 abaixo do último', () => {
+  it('GRID-05 addWidget põe o widget médio (6 por 4) abaixo do último', () => {
     const draft = fromDto(saved())
     const withWidget = addWidget(draft, uuid(1), uuid(13))
     expect(withWidget.tabs[0]?.widgets.at(-1)).toMatchObject({
       id: uuid(13),
       title: 'Novo widget',
       cypher: null,
-      layout: { x: 0, y: 7, w: 4, h: 4 },
+      layout: { x: 0, y: 7, w: 6, h: 4 },
     })
     const inEmptyTab = addWidget(draft, uuid(2), uuid(14))
     expect(inEmptyTab.tabs[1]?.widgets[0]?.layout).toEqual({
       x: 0,
       y: 0,
-      w: 4,
+      w: 6,
       h: 4,
     })
   })

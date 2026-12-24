@@ -1,5 +1,9 @@
 import type { Client } from '@modelcontextprotocol/client'
-import { WIDGET_VISUALIZATIONS } from '@ninbi/contracts'
+import {
+  WIDGET_SIZE_ORDER,
+  WIDGET_SIZES,
+  WIDGET_VISUALIZATIONS,
+} from '@ninbi/contracts'
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { CryptoService } from '../../src/crypto/crypto.service'
@@ -221,7 +225,9 @@ describe('ferramentas de dashboard', () => {
       source: 'query',
       query: 'SELECT sum(valor) AS total FROM pedidos',
       visualization: 'KPI',
-      layout: { x: 0, y: 0, w: 4, h: 4 },
+      size: 'M',
+      freeSize: false,
+      layout: { x: 0, y: 0, w: 6, h: 4 },
     })
   })
 
@@ -526,6 +532,121 @@ describe('ferramentas de dashboard', () => {
       expect(bound.text, style).not.toContain('$nome')
       expect(bound.values, style).toContain('x')
     }
+  })
+
+  it('TAM-31 as ferramentas descrevem os três tamanhos, com as medidas dos contratos', async () => {
+    const tools = (await editorMcp.listTools()).tools
+    for (const name of ['edit_dashboard', 'create_dashboard']) {
+      const tool = tools.find((item) => item.name === name)
+      for (const size of WIDGET_SIZE_ORDER) {
+        const { w, h } = WIDGET_SIZES[size]
+        expect(tool?.description).toContain(`- ${size} (${w}x${h}): `)
+      }
+      expect(tool?.description).toContain('size?')
+    }
+  })
+
+  it('TAM-26 TAM-29 medida livre aparece na leitura e continua depois de mover', async () => {
+    const created = toolJson(
+      await call(editorMcp, 'create_dashboard', {
+        name: 'Medida livre',
+        connectionId,
+        operations: [
+          {
+            type: 'create_widget',
+            tabId: 'aba1',
+            title: 'Antigo',
+            query: 'SELECT sum(valor) AS total FROM pedidos',
+            visualization: 'TABLE',
+            size: 'P',
+          },
+        ],
+      }),
+    ) as { dashboardId: string; version: number; widgets: unknown[] }
+    expect(created.widgets).toEqual([
+      {
+        widgetId: expect.any(String),
+        title: 'Antigo',
+        size: 'P',
+        freeSize: false,
+        layout: { x: 0, y: 0, ...WIDGET_SIZES.P },
+      },
+    ])
+    // Como um dashboard salvo antes dos três tamanhos.
+    await ctx.db
+      .update(widgets)
+      .set({ w: 4, h: 4 })
+      .where(eq(widgets.title, 'Antigo'))
+    const read = toolJson(
+      await call(editorMcp, 'get_dashboard', {
+        dashboardId: created.dashboardId,
+      }),
+    ) as { tabs: { widgets: { id: string }[] }[] }
+    expect(read.tabs[0]?.widgets[0]).toMatchObject({
+      size: 'M',
+      freeSize: true,
+      layout: { x: 0, y: 0, w: 4, h: 4 },
+    })
+
+    const moved = toolJson(
+      await call(editorMcp, 'edit_dashboard', {
+        dashboardId: created.dashboardId,
+        version: created.version,
+        operations: [
+          {
+            type: 'move_widget',
+            widgetId: read.tabs[0]?.widgets[0]?.id,
+            layout: { x: 2, y: 3 },
+          },
+        ],
+      }),
+    ) as { widgets: unknown[] }
+    expect(moved.widgets).toEqual([
+      {
+        widgetId: read.tabs[0]?.widgets[0]?.id,
+        title: 'Antigo',
+        size: 'M',
+        freeSize: true,
+        layout: { x: 2, y: 3, w: 4, h: 4 },
+      },
+    ])
+  })
+
+  it('TAM-28 size em conflito com w/h numa operação posterior não grava nenhuma', async () => {
+    const created = toolJson(
+      await call(editorMcp, 'create_dashboard', {
+        name: 'Atômico',
+        connectionId,
+      }),
+    ) as { dashboardId: string; version: number }
+    const refused = toolJson(
+      await call(editorMcp, 'edit_dashboard', {
+        dashboardId: created.dashboardId,
+        version: created.version,
+        operations: [
+          { type: 'rename_dashboard', name: 'Mudou' },
+          { type: 'create_tab', ref: 'nova', name: 'Nova' },
+          {
+            type: 'create_widget',
+            tabId: 'nova',
+            title: 'Conflito',
+            query: 'SELECT sum(valor) AS total FROM pedidos',
+            visualization: 'TABLE',
+            size: 'P',
+            layout: { x: 0, y: 0, w: 6 },
+          },
+        ],
+      }),
+    )
+    expect(refused.code).toBe('INVALID_OPERATION')
+    expect(refused.message).toContain('size P é 3x2')
+    const read = toolJson(
+      await call(editorMcp, 'get_dashboard', {
+        dashboardId: created.dashboardId,
+      }),
+    ) as { name: string; version: number; tabs: unknown[] }
+    expect(read).toMatchObject({ name: 'Atômico', version: created.version })
+    expect(read.tabs).toHaveLength(1)
   })
 
   it('MCPS-26 nenhuma resposta traz linhas de dados', () => {

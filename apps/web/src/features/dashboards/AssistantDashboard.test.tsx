@@ -153,11 +153,11 @@ describe('Assistente na página do dashboard', () => {
     expect(main.parentElement).toHaveClass('flex')
     expect(panel.parentElement).toBe(document.body)
     expect(panel).toHaveClass('fixed')
-    // metade das 12 colunas em 816 px: (816 - 16) / 2 = 400 px
+    // em visualização a 816 px o médio ocupa a linha inteira da grade (TAM-18)
     const card = screen
       .getByText('Meio')
       .closest('.react-grid-item') as HTMLElement
-    expect(card.style.width).toBe('400px')
+    expect(card.style.width).toBe('816px')
   })
 
   it('CHAT-03 painel volta aberto ou fechado como foi deixado neste navegador', async () => {

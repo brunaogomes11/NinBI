@@ -83,10 +83,8 @@ export interface CategoryItem {
   value: number
 }
 
-function cutNotice(total: number): string | undefined {
-  return total > MAX_CATEGORIES
-    ? MESSAGES.categoriesCut(MAX_CATEGORIES, total)
-    : undefined
+function cutNotice(total: number, limit = MAX_CATEGORIES): string | undefined {
+  return total > limit ? MESSAGES.categoriesCut(limit, total) : undefined
 }
 
 interface CollectedCategory {
@@ -99,9 +97,10 @@ function collectCategories(
   result: QueryResultDto,
   mapping: { category: string; value: string },
   visualization: 'PIE' | 'RADIAL',
+  limit: number,
 ): CollectedCategory[] {
   const items: CollectedCategory[] = []
-  result.rows.slice(0, MAX_CATEGORIES).forEach((row, rowIndex) => {
+  result.rows.slice(0, limit).forEach((row, rowIndex) => {
     const value = toNumber(cell(result, row, mapping.value))
     if (value === null) return
     if (visualization === 'PIE' && value < 0) return
@@ -119,8 +118,9 @@ export function categoryRows(
   result: QueryResultDto,
   mapping: { category: string; value: string },
   visualization: 'PIE' | 'RADIAL',
+  limit = MAX_CATEGORIES,
 ): number[] {
-  return collectCategories(result, mapping, visualization).map(
+  return collectCategories(result, mapping, visualization, limit).map(
     (item) => item.rowIndex,
   )
 }
@@ -129,6 +129,7 @@ export function buildCategories(
   result: QueryResultDto,
   mapping: { category: string; value: string },
   visualization: 'PIE' | 'RADIAL',
+  limit = MAX_CATEGORIES,
 ): Built<CategoryItem[]> {
   if (result.rows.length === 0) return { ok: false, reason: 'empty' }
   const failure = checkColumns(result, [
@@ -136,7 +137,7 @@ export function buildCategories(
     { column: mapping.value, numeric: true },
   ])
   if (failure) return failure
-  const items = collectCategories(result, mapping, visualization)
+  const items = collectCategories(result, mapping, visualization, limit)
   const drawable =
     visualization === 'PIE'
       ? items.some((item) => item.value > 0)
@@ -145,7 +146,7 @@ export function buildCategories(
   return {
     ok: true,
     data: items.map(({ label, value }, i) => ({ key: `c${i}`, label, value })),
-    notice: cutNotice(result.rows.length),
+    notice: cutNotice(result.rows.length, limit),
   }
 }
 
@@ -199,18 +200,39 @@ export function buildChartConfig(
 
 const CHAR_WIDTH_PX = 7
 const LABEL_PADDING_PX = 16
+const LABEL_GAP_PX = 4
 
-/** Menor `n` tal que um rótulo a cada `n + 1` cabe na largura sem sobreposição. */
-export function tickInterval(labels: string[], widthPx: number): number {
+/** Se, mostrando um rótulo a cada `step`, os vizinhos mostrados não se encostam. */
+function fits(widths: number[], step: number, slot: number): boolean {
+  return widths.every((width, i) => {
+    if (i % step !== 0) return true
+    const next = widths[i + step]
+    return (
+      next === undefined || (width + next) / 2 + LABEL_GAP_PX <= step * slot
+    )
+  })
+}
+
+/**
+ * Menor `n` tal que um rótulo a cada `n + 1` cabe na largura sem sobreposição.
+ * Com `measure`, cada par de vizinhos mostrados é conferido pela largura medida,
+ * com os rótulos centrados em fatias iguais de `widthPx`; sem ela, vale a
+ * estimativa por caractere.
+ */
+export function tickInterval(
+  labels: string[],
+  widthPx: number,
+  measure?: (label: string) => number,
+): number {
   if (labels.length === 0) return 0
   const longest = Math.max(...labels.map((label) => label.length))
-  const labelWidth = CHAR_WIDTH_PX * longest + LABEL_PADDING_PX
+  const estimate = CHAR_WIDTH_PX * longest + LABEL_PADDING_PX
+  const widths = measure ? labels.map(measure) : []
+  const room = (step: number) =>
+    measure
+      ? fits(widths, step, widthPx / labels.length)
+      : Math.ceil(labels.length / step) * estimate <= widthPx
   let interval = 0
-  while (
-    interval < labels.length &&
-    Math.ceil(labels.length / (interval + 1)) * labelWidth > widthPx
-  ) {
-    interval += 1
-  }
+  while (interval < labels.length && !room(interval + 1)) interval += 1
   return interval
 }

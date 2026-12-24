@@ -135,26 +135,31 @@ describe('DashboardGrid', () => {
     expect(overlaps(layouts['w-a'], layouts['w-b'])).toBe(false)
   })
 
-  it('GRID-03 redimensionar respeita 2 por 2 no mínimo e 12 colunas no máximo', async () => {
+  it('TAM-02/TAM-03 sem alça de redimensionamento, P e G trocam a medida salva', async () => {
     const puts: unknown[] = []
-    const { user } = open(
+    const { user, container } = open(
       '/dashboards/d-1?editar=1',
       dashboardWith(widgetA),
       puts,
     )
     await screen.findByText('Alfa')
-    const handle = () =>
-      cardOf('Alfa').querySelector('.react-resizable-handle-se') as Element
+    expect(container.querySelectorAll('.react-resizable-handle')).toHaveLength(
+      0,
+    )
 
-    dragBy(handle(), -2000, -2000)
-    await waitFor(() => expect(cardOf('Alfa').style.width).toBe('187px'))
+    await user.click(screen.getByRole('button', { name: 'Pequeno' }))
+    await waitFor(() => expect(cardOf('Alfa').style.width).toBe('288px'))
     expect(cardOf('Alfa').style.height).toBe('176px')
 
-    dragBy(handle(), 5000, 0)
+    await user.click(screen.getByRole('button', { name: 'Grande' }))
     await waitFor(() => expect(cardOf('Alfa').style.width).toBe('1200px'))
+    expect(screen.getByRole('button', { name: 'Grande' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
 
     const layouts = await savedLayouts(user, puts)
-    expect(layouts['w-a']).toMatchObject({ x: 0, w: 12, h: 2 })
+    expect(layouts['w-a']).toEqual({ x: 0, y: 0, w: 12, h: 5 })
   })
 
   it('GRID-04 fora da edição não há alça de arrasto nem de redimensionamento', async () => {
@@ -165,7 +170,7 @@ describe('DashboardGrid', () => {
     expect(container.querySelectorAll('.react-draggable').length).toBe(0)
   })
 
-  it('GRID-05 Novo widget adiciona um widget 4 por 4 no fim da aba e abre o editor', async () => {
+  it('GRID-05 Novo widget adiciona um widget médio (6 por 4) no fim da aba e abre o editor', async () => {
     const puts: unknown[] = []
     const { user } = open(
       '/dashboards/d-1?editar=1',
@@ -185,7 +190,7 @@ describe('DashboardGrid', () => {
     const created = Object.entries(layouts).find(
       ([id]) => id !== 'w-a' && id !== 'w-b',
     )
-    expect(created?.[1]).toEqual({ x: 0, y: 3, w: 4, h: 4 })
+    expect(created?.[1]).toEqual({ x: 0, y: 3, w: 6, h: 4 })
   })
 
   it('GRID-06 posição e tamanho arrastados vão no Salvar', async () => {

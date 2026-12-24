@@ -15,7 +15,7 @@ import {
 import { z } from 'zod'
 import { validateReadOnlyCypher } from '../queries/read-only-cypher'
 import type { DraftRefs, RefKind } from './assistant-prompt'
-import { placeWidget } from './widget-placement'
+import { changedRequest, placeWidget, sizedRequest } from './widget-placement'
 
 const TITLE_MAX = 80
 const TAB_NAME_MAX = 40
@@ -305,7 +305,7 @@ export function resolveActions(
         newWidgets += 1
         const layout = placeWidget(
           tab.widgets.map((item) => item.layout),
-          a.layout ?? {},
+          sizedRequest(a.layout ?? {}),
         )
         const widget: SimWidget = {
           id: newId(),
@@ -374,26 +374,19 @@ export function resolveActions(
       }
       case 'move_widget':
       case 'resize_widget': {
-        const a = parsed.data as {
+        const { widget: name, ...change } = parsed.data as {
           widget: string
-          x?: number
-          y?: number
-          w?: number
-          h?: number
-        }
-        const found = findWidget(a.widget)
+        } & Partial<WidgetLayoutDto>
+        const found = findWidget(name)
         if (!found) {
-          missing(a.widget)
+          missing(name)
           break
         }
         const { tab, widget } = found
-        const layout = placeWidget(others(tab, widget.id), {
-          ...widget.layout,
-          ...(a.x === undefined ? {} : { x: a.x }),
-          ...(a.y === undefined ? {} : { y: a.y }),
-          ...(a.w === undefined ? {} : { w: a.w }),
-          ...(a.h === undefined ? {} : { h: a.h }),
-        })
+        const layout = placeWidget(
+          others(tab, widget.id),
+          changedRequest(widget.layout, change, type === 'resize_widget'),
+        )
         widget.layout = layout
         accept(
           { type: 'set_layout', widgetId: widget.id, layout },

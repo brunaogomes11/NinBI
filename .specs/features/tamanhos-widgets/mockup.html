@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="pt-BR" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NinBI: tamanhos de widget</title>
+<meta name="claude:search" content="Mockup interativo de um dashboard com dados fictícios. Arraste widgets, troque cada um entre pequeno, médio e grande e veja o conteúdo diminuir. Mostra desktop, tablet e celular, em tema claro e escuro.">
+<style>
+:root{--background:#eef5f4;--foreground:#102f38;--card:#fff;--card-elevated:#e4efee;--border:#bacfcf;--muted:#e4efee;--muted-foreground:#49656b;--accent-text:#08717e;--primary:#2ee6f0;--primary-foreground:#041820;--destructive:#d12e4c;--sidebar:#fff;--chart-1:#2ee6f0;--chart-2:#e0b384;--chart-3:#9bbec5;--chart-4:#628eaa;--chart-5:#7cb4cb}
+.dark{--background:#041820;--foreground:#f3f6ef;--card:#0c2935;--card-elevated:#143744;--border:#31515e;--muted:#143744;--muted-foreground:#abc3c8;--accent-text:#2ee6f0;--destructive:#f0506e;--sidebar:#092733}
+*{box-sizing:border-box}
+body{margin:0;background:var(--background);color:var(--foreground);font:14px/1.4 "Plus Jakarta Sans Variable",ui-sans-serif,system-ui,sans-serif}
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--border);background:var(--sidebar)}
+.bar h1{margin:0 auto 0 0;font:400 20px Georgia,serif}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:9px;overflow:hidden}
+.seg button,.btn{border:0;background:transparent;color:var(--foreground);padding:6px 10px;font:inherit;cursor:pointer}
+.btn{border:1px solid var(--border);border-radius:9px}
+.seg button[aria-pressed=true],.btn[aria-pressed=true]{background:var(--primary);color:var(--primary-foreground);font-weight:600}
+button:focus-visible,.title:focus-visible{outline:2px solid var(--accent-text);outline-offset:1px}
+.note{margin:0;padding:8px 16px;color:var(--muted-foreground);font-size:13px}
+#frame{margin:0 auto;padding:16px;max-width:1184px}
+#grid{position:relative}
+.w{position:absolute;display:flex;flex-direction:column;gap:8px;padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:var(--card);box-shadow:0 4px 14px #00101712}
+.w.drag{z-index:10;box-shadow:0 14px 34px #00101755;border-color:var(--accent-text)}
+.ghost{position:absolute;border:2px dashed var(--accent-text);border-radius:14px;opacity:.6}
+.head{display:flex;align-items:center;gap:8px;min-height:24px}
+.title{margin:0;flex:1;min-width:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.edit .title{cursor:move;touch-action:none;user-select:none}
+.sizes button{padding:2px 8px;font-size:12px}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px}
+.draw{flex:1;min-height:0;min-width:0;overflow:hidden;position:relative}
+.scroll{overflow:auto}
+svg{display:block}
+svg text{fill:var(--muted-foreground);font-size:11px}
+.big{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mid{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.sub{font-size:12px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.foot{font-size:12px;color:var(--muted-foreground)}
+.chip{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600}
+.up{background:color-mix(in srgb,var(--primary) 15%,transparent);color:var(--accent-text)}
+.down{background:color-mix(in srgb,var(--destructive) 15%,transparent);color:var(--destructive)}
+.center{height:100%;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:6px;min-width:0}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted-foreground)}
+.sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid var(--border);white-space:nowrap}
+th{position:sticky;top:0;background:var(--card);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+ul{margin:0;padding:0;list-style:none}
+li{display:flex;gap:12px;padding:6px 0;border-bottom:1px solid var(--border)}
+li>div{flex:1;min-width:0}
+.pie{display:flex;gap:16px;align-items:center;height:100%}
+.pie .legend{flex-direction:column;flex:1;flex-wrap:nowrap;min-width:0;overflow:auto;max-height:100%}
+.tip{position:fixed;display:none;z-index:20;pointer-events:none;padding:6px 10px;border:1px solid var(--border);border-radius:9px;background:var(--card-elevated);font-size:12px}
+.empty{color:var(--muted-foreground)}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Vendas (dados fictícios)</h1>
+  <div class="seg" id="dev" role="group" aria-label="Largura"><button data-v="1184" aria-pressed="true">Desktop</button><button data-v="768">Tablet</button><button data-v="390">Celular</button></div>
+  <button class="btn" id="edit" aria-pressed="true">Modo de edição</button>
+  <button class="btn" id="reset">Recomeçar</button>
+  <button class="btn" id="theme">Tema claro/escuro</button>
+</div>
+<p class="note" id="note"></p>
+<div id="frame"><div id="grid"></div></div>
+<div class="tip" id="tip"></div>
+<script>
+const SIZES={P:{w:3,h:2,name:'Pequeno'},M:{w:6,h:4,name:'Médio'},G:{w:12,h:5,name:'Grande'}};
+const ROW=80,GAP=16;
+const months=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const rev=[312,298,341,365,352,398,421,409,447,468,502,536], goal=[300,310,320,340,360,380,400,420,440,460,480,500], last=[251,263,270,291,288,315,330,342,351,366,390,401], fore=[305,305,330,355,360,390,415,415,440,470,495,530];
+const prods=[['Cafeteira',184],['Liquidificador',231],['Air fryer',302],['Batedeira',97],['Chaleira',121],['Torradeira',86],['Sanduicheira',74],['Mixer',141],['Panela elétrica',168],['Ventilador',205],['Umidificador',52],['Aspirador',259]];
+const regions=[['Sudeste',421],['Sul',238],['Nordeste',196],['Centro-Oeste',104],['Norte',61],['Exportação',38],['Online B2B',27]];
+const orders=Array.from({length:24},(_,i)=>[`#${4812-i}`,['Ana Lima','Bruno Sá','Carla Dias','Davi Rocha','Elis Prado'][i%5],['Recife','Curitiba','Belém','Santos'][i%4],['Pago','Enviado','Pendente'][i%3],(i*137%900+80).toLocaleString('pt-BR')+',00',`${String(22-(i%20)).padStart(2,'0')}/12`]);
+const cols=['Pedido','Cliente','Cidade','Situação','Valor (R$)','Data'];
+const sellers=Array.from({length:14},(_,i)=>[['Marina Alves','Rafael Nunes','Júlia Castro','Pedro Teles','Luana Reis','Igor Matos','Sofia Melo'][i%7]+(i>6?' II':''),['Sudeste','Sul','Nordeste'][i%3],'R$ '+(96-i*5)+' mil',(48-i*2)+' vendas']);
+const places=[['São Paulo',.62,.70],['Rio',.69,.68],['Belo Horizonte',.67,.60],['Curitiba',.57,.76],['Porto Alegre',.53,.86],['Recife',.90,.34],['Salvador',.81,.48],['Fortaleza',.82,.23],['Brasília',.60,.52],['Manaus',.28,.26],['Belém',.56,.20]];
+const color=i=>`var(--chart-${i%5+1})`;
+const fmt=n=>n.toLocaleString('pt-BR');
+const start=[
+ ['kpi1','kpi','Receita do mês','P',0,0],['kpi2','kpi2','Cancelamentos','P',3,0],['radial','radial','Meta por região','P',6,0],['pie','pie','Vendas por região','P',9,0],
+ ['area','area','Receita mensal (R$ mil)','G',0,2],['bar','bar','Unidades por produto','M',0,7],['table','table','Pedidos recentes','M',6,7],
+ ['list','list','Melhores vendedores','M',0,11],['map','map','Lojas','M',6,11],['radar','radar','Desempenho por canal','M',0,15]];
+let items,edit=true,drag=null;
+const reset=()=>items=start.map(([id,type,title,s,x,y])=>({id,type,title,size:s,x,y,w:SIZES[s].w,h:SIZES[s].h}));
+reset();
+const grid=document.getElementById('grid'),tip=document.getElementById('tip'),els={};
+
+/* ---------- posição ---------- */
+const hit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
+function compact(list,fixed){
+  const placed=fixed?[fixed]:[];
+  [...list].filter(i=>i!==fixed).sort((a,b)=>a.y-b.y||a.x-b.x).forEach(i=>{
+    while(i.y>0&&!placed.some(p=>hit({...i,y:i.y-1},p)))i.y--;
+    while(placed.some(p=>hit(i,p)))i.y++;
+    placed.push(i);
+  });
+  if(fixed){const o=list.filter(i=>i!==fixed);while(fixed.y>0&&!o.some(p=>hit({...fixed,y:fixed.y-1},p)))fixed.y--;}
+}
+const tier=W=>W<560?'celular':(W<900&&!edit)?'tablet':'livre';
+function displayed(W){
+  const t=tier(W); if(t==='livre')return items;
+  const sorted=[...items].sort((a,b)=>a.y-b.y||a.x-b.x).map(i=>({...i,ref:i}));
+  let x=0,y=0,rowH=0;
+  sorted.forEach(i=>{const w=t==='celular'?12:(i.size==='P'?6:12);if(x+w>12){x=0;y+=rowH;rowH=0}i.x=x;i.y=y;i.w=w;x+=w;rowH=Math.max(rowH,i.h)});
+  if(t==='tablet')compact(sorted);
+  return sorted;
+}
+const px=(i,W)=>{const c=(W-GAP*11)/12;return{left:i.x*(c+GAP),top:i.y*(ROW+GAP),width:i.w*c+(i.w-1)*GAP,height:i.h*ROW+(i.h-1)*GAP}};
+/* densidade = a do tamanho escolhido, limitada pelo espaço real */
+function density(size,box){
+  const fits=(box.width<280||box.height<240)?'P':box.width<640?'M':'G';
+  const rank={P:0,M:1,G:2};return rank[fits]<rank[size]?fits:size;
+}
+
+/* ---------- gráficos ---------- */
+const svg=(w,h,inner,label)=>`<svg width="${w}" height="${h}" role="img" aria-label="${label}">${inner}</svg>`;
+function axes(W,H,max,left){let s='';for(let k=0;k<=3;k++){const y=H-20-(H-28)*k/3;s+=`<line x1="${left}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--border)" stroke-dasharray="3 3"/><text x="${left-6}" y="${y+4}" text-anchor="end">${fmt(Math.round(max*k/3))}</text>`}return s}
+const legend=(names)=>`<div class="legend">${names.map((n,i)=>`<span><i class="sw" style="background:${color(i)}"></i>${n}</span>`).join('')}</div>`;
+function area(el,d){
+  const all=[['Receita',rev],['Meta',goal],['Ano anterior',last],['Previsão',fore]];
+  const series=all.slice(0,d==='P'?1:d==='M'?3:4);
+  let head=d==='P'?`<div><span class="mid">R$ ${rev[11]} mil</span> <span class="sub">dez</span></div>`:legend(series.map(s=>s[0]));
+  const foot=d==='M'?`<div class="foot">Mostrando 3 de 4 séries</div>`:'';
+  el.innerHTML=head+'<div class="draw"></div>'+foot;
+  const b=el.querySelector('.draw'),W=b.clientWidth,H=b.clientHeight,left=d==='P'?0:40,bottom=d==='P'?2:20,max=d==='P'?Math.max(...rev):600;
+  const min=d==='P'?Math.min(...rev)-20:0;
+  const X=i=>left+6+i*(W-left-12)/11,Y=v=>H-bottom-(v-min)/(max-min)*(H-bottom-8);
+  let s=d==='P'?'':axes(W,H,max,left);
+  series.forEach(([n,v],k)=>{const line=v.map((n,i)=>`${X(i)},${Y(n)}`).join(' ');if(k===0)s+=`<polygon points="${X(0)},${H-bottom} ${line} ${X(11)},${H-bottom}" fill="var(--chart-1)" opacity=".18"/>`;s+=`<polyline points="${line}" fill="none" stroke="${color(k)}" stroke-width="2"/>`});
+  if(d!=='P'){const step=d==='M'?2:1;months.forEach((m,i)=>{if(i%step===0)s+=`<text x="${X(i)}" y="${H-5}" text-anchor="${i===11?'end':'middle'}">${m}</text>`});
+    months.forEach((m,i)=>s+=`<rect x="${X(i)-(W-left)/24}" y="0" width="${(W-left)/12}" height="${H-bottom}" fill="transparent" data-tip="${m}: ${series.map(x=>x[0]+' '+x[1][i]).join(' · ')}"/>`)}
+  b.innerHTML=svg(W,H,s,'Receita mensal');
+}
+function bar(el,d){
+  const rows=prods.slice(0,d==='P'?6:d==='M'?8:12),top=prods.reduce((a,b)=>b[1]>a[1]?b:a);
+  el.innerHTML=(d==='P'?`<div><span class="mid">${top[1]}</span> <span class="sub">${top[0]} (maior)</span></div>`:'')+'<div class="draw"></div>'+(d==='G'?'':`<div class="foot">${d==='P'?'+6 produtos':'Mostrando 8 de 12 categorias'}</div>`);
+  const b=el.querySelector('.draw'),W=b.clientWidth,H=b.clientHeight,left=d==='P'?0:40,bottom=d==='P'?0:20,max=d==='P'?top[1]:330;
+  let s=d==='P'?'':axes(W,H,max,left);const slot=(W-left)/rows.length,bw=Math.min(24,slot-6);
+  rows.forEach(([n,v],i)=>{const h=v/max*(H-bottom-8),x=left+i*slot+(slot-bw)/2,y=H-bottom-h;
+    s+=`<path d="M${x} ${H-bottom}V${y+4}q0-4 4-4h${bw-8}q4 0 4 4V${H-bottom}z" fill="var(--chart-1)" data-tip="${n}: ${v}"/>`;
+    if(d!=='P'){const max=Math.floor(slot/6.5);s+=`<text x="${x+bw/2}" y="${H-5}" text-anchor="middle">${n.length>max?n.slice(0,Math.max(1,max-1))+'…':n}</text>`}});
+  b.innerHTML=svg(W,H,s,'Unidades por produto');
+}
+function arc(cx,cy,R,r,a0,a1,fill,t){const p=(a,q)=>`${cx+q*Math.sin(a)} ${cy-q*Math.cos(a)}`,l=a1-a0>Math.PI?1:0;return `<path d="M${p(a0,R)}A${R} ${R} 0 ${l} 1 ${p(a1,R)}L${p(a1,r)}A${r} ${r} 0 ${l} 0 ${p(a0,r)}Z" fill="${fill}" stroke="var(--card)" stroke-width="2" data-tip="${t}"/>`}
+function pie(el,d){
+  const total=regions.reduce((a,r)=>a+r[1],0),pct=v=>Math.round(v/total*100)+'%';
+  const keep=d==='P'?1:d==='M'?4:12;let rows=regions.slice(0,keep);
+  if(keep<regions.length)rows=[...rows,['Outros',total-rows.reduce((a,r)=>a+r[1],0)]];
+  const fill=i=>rows[i][0]==='Outros'?'var(--muted)':i<5?color(i):`color-mix(in srgb,${color(i)} 55%,var(--foreground))`;
+  const side=d==='P'?`<div style="min-width:0"><div class="mid">${pct(regions[0][1])}</div><div class="sub">${regions[0][0]}</div></div>`:
+    `<div class="legend">${rows.map((r,i)=>`<span><i class="sw" style="background:${fill(i)}"></i>${r[0]} · ${d==='G'?fmt(r[1])+' · ':''}${pct(r[1])}</span>`).join('')}</div>`;
+  el.innerHTML=`<div class="draw"><div class="pie"><div class="ch"></div>${side}</div></div>`;
+  const b=el.querySelector('.draw'),S=Math.max(40,Math.min(b.clientHeight,b.clientWidth*(d==='P'?.5:.45)));let a=0,s='';
+  rows.forEach((r,i)=>{const n=a+r[1]/total*Math.PI*2;s+=arc(S/2,S/2,S/2,S*.3,a,n,fill(i),`${r[0]}: ${fmt(r[1])} (${pct(r[1])})`);a=n});
+  el.querySelector('.ch').innerHTML=svg(S,S,s,'Vendas por região');
+}
+function radial(el,d){
+  const rows=[['Sudeste',92],['Sul',81],['Nordeste',74],['Centro-Oeste',63],['Norte',48],['Exportação',39],['Online B2B',27]].slice(0,d==='P'?3:d==='M'?5:7);
+  const side=d==='P'?`<div style="min-width:0"><div class="mid">92%</div><div class="sub">Sudeste (maior)</div></div>`:`<div class="legend">${rows.map((r,i)=>`<span><i class="sw" style="background:${color(i)}"></i>${r[0]} · ${r[1]}%</span>`).join('')}</div>`;
+  el.innerHTML=`<div class="draw"><div class="pie"><div class="ch"></div>${side}</div></div>`+(d==='G'?'':`<div class="foot">+${7-rows.length} regiões</div>`);
+  const b=el.querySelector('.draw'),S=Math.max(40,Math.min(b.clientHeight,b.clientWidth*(d==='P'?.5:.55))),t=S/2/(rows.length+1);let s='';
+  rows.forEach(([n,v],i)=>{const R=S/2-i*t,r=R-t+3;s+=arc(S/2,S/2,R,r,0,Math.PI*1.999,'var(--muted)',n)+arc(S/2,S/2,R,r,0,v/100*Math.PI*1.5,color(i),`${n}: ${v}%`)});
+  el.querySelector('.ch').innerHTML=svg(S,S,s,'Meta por região');
+}
+function radar(el,d){
+  const axesN=['Loja','Site','App','Telefone','Parceiro','Revenda'],all=[['2026',[82,91,74,38,55,63]],['2025',[76,70,48,52,49,58]],['Meta',[85,85,80,45,65,70]]];
+  const series=all.slice(0,d==='P'?1:d==='M'?2:3);
+  el.innerHTML=(d==='P'?'':legend(series.map(s=>s[0])))+'<div class="draw"></div>'+(d==='M'?'<div class="foot">Mostrando 2 de 3 séries</div>':'');
+  const b=el.querySelector('.draw'),W=b.clientWidth,H=b.clientHeight,R=Math.max(10,Math.min(W,H)/2/(d==='P'?1:1.18)-(d==='P'?2:8)),cx=W/2,cy=H/2;
+  const pt=(i,v)=>`${cx+Math.sin(i/6*2*Math.PI)*R*v/100},${cy-Math.cos(i/6*2*Math.PI)*R*v/100}`;let s='';
+  [33,66,100].forEach(q=>s+=`<polygon points="${axesN.map((_,i)=>pt(i,q))}" fill="none" stroke="var(--border)"/>`);
+  series.forEach(([n,v],k)=>s+=`<polygon points="${v.map((q,i)=>pt(i,q))}" fill="${color(k)}" fill-opacity=".18" stroke="${color(k)}" stroke-width="2" data-tip="${n}"/>`);
+  if(d!=='P')axesN.forEach((n,i)=>{const [x,y]=pt(i,118).split(',');s+=`<text x="${x}" y="${+y+4}" text-anchor="middle">${n}</text>`});
+  b.innerHTML=svg(W,H,s,'Desempenho por canal');
+}
+function kpi(el,d,down){
+  el.innerHTML=`<div class="draw"><div class="center"><div class="big" style="font-size:${d==='G'?48:d==='M'?38:26}px">${down?'47':'R$ 536 mil'}</div><span class="chip ${down?'down':'up'}">${down?'↓ 12,3%':'↑ 6,8%'}</span>${d==='P'?'':`<div class="sub">${down?'cancelamentos':'receita_mes'}</div>`}</div></div>`;
+}
+function table(el,d){
+  const n=d==='P'?2:d==='M'?4:6,idx=d==='P'?[0,1]:[...cols.keys()].slice(0,n),rows=d==='P'?orders.slice(0,2):orders;
+  el.innerHTML=`<div class="draw ${d==='P'?'':'scroll'}"><table><thead><tr>${idx.map(i=>`<th class="${i===4?'n':''}">${cols[i]}${d==='P'?'':' ↕'}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${idx.map(i=>`<td class="${i===4?'n':''}">${r[i]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`+(d==='P'?`<div class="foot">+22 linhas · +4 colunas</div>`:d==='M'?`<div class="foot">Mostrando 4 de 6 colunas</div>`:'');
+}
+function list(el,d){
+  const rows=d==='P'?sellers.slice(0,3):sellers;
+  el.innerHTML=`<div class="draw ${d==='P'?'':'scroll'}"><ul>${rows.map(r=>`<li ${d==='P'?'style="padding:2px 0"':''}><div><div class="sub" style="color:var(--foreground);font-size:13px">${r[0]}</div>${d==='P'?'':`<div class="sub">${r[1]}</div>`}</div><span>${r[2]}</span>${d==='G'?`<span class="sub">${r[3]}</span>`:''}</li>`).join('')}</ul></div>`+(d==='P'?'<div class="foot">+11 itens</div>':'');
+}
+function map(el,d){
+  el.innerHTML='<div class="draw" style="background:var(--card-elevated);border-radius:9px"></div>';
+  const b=el.firstChild,W=b.clientWidth,H=b.clientHeight,S=Math.min(W,H*1.15),ox=(W-S)/2;
+  const shape=[[.2,.12],[.42,.05],[.62,.13],[.95,.28],[.86,.52],[.74,.74],[.52,.96],[.44,.82],[.52,.70],[.38,.52],[.08,.42],[.1,.24]];
+  let s=`<polygon points="${shape.map(([x,y])=>`${ox+x*S},${y*H}`).join(' ')}" fill="var(--muted)" stroke="var(--border)" stroke-width="2"/>`;
+  const taken=[];
+  places.forEach(([n,x,y])=>{const X=ox+x*S,Y=y*H,r=d==='P'?3:5;s+=`<circle cx="${X}" cy="${Y}" r="${r}" fill="var(--accent-text)" stroke="var(--card)" stroke-width="2" ${d==='P'?'':`data-tip="${n}"`}/>`;
+    const box={x:X+8,y:Y-6,w:n.length*6.5,h:12};
+    if(d==='G'&&!taken.some(t=>hit(box,t))){taken.push(box);s+=`<text x="${X+8}" y="${Y+4}" style="fill:var(--foreground)">${n}</text>`}});
+  if(d!=='P')s+=['+','−'].map((c,i)=>`<g><rect x="8" y="${8+i*26}" width="24" height="24" rx="6" fill="var(--card)" stroke="var(--border)"/><text x="20" y="${25+i*26}" text-anchor="middle" style="font-size:15px;fill:var(--foreground)">${c}</text></g>`).join('');
+  if(d==='P')s+=`<text x="8" y="${H-8}" style="fill:var(--foreground)">${places.length} pontos</text>`;
+  b.innerHTML=svg(W,H,s,'Mapa esquemático de lojas');
+}
+const draw={kpi:(e,d)=>kpi(e,d),kpi2:(e,d)=>kpi(e,d,true),area,bar,pie,radial,radar,table,list,map};
+
+/* ---------- render ---------- */
+function place(skipDrag){
+  const W=grid.clientWidth,list=displayed(W);let bottom=0;
+  list.forEach(i=>{const p=px(i,W),el=els[i.id];bottom=Math.max(bottom,p.top+p.height);
+    if(drag&&drag.item.id===i.id&&skipDrag){Object.assign(drag.ghost.style,{left:p.left+'px',top:p.top+'px',width:p.width+'px',height:p.height+'px'});return}
+    Object.assign(el.style,{left:p.left+'px',top:p.top+'px',width:p.width+'px',height:p.height+'px'})});
+  grid.style.height=bottom+'px';return list;
+}
+function render(){
+  grid.innerHTML='';grid.className=edit?'edit':'';
+  const W=grid.clientWidth,t=tier(W),movable=edit&&t==='livre';
+  items.forEach(i=>{
+    const el=document.createElement('section');el.className='w';el.dataset.id=i.id;els[i.id]=el;
+    el.innerHTML=`<div class="head"><h3 class="title" ${movable?'tabindex="0" title="Arraste, ou use as setas"':''}>${i.title}</h3>${edit?`<div class="seg sizes" role="group" aria-label="Tamanho de ${i.title}">${Object.keys(SIZES).map(s=>`<button data-s="${s}" aria-pressed="${i.size===s}" aria-label="${SIZES[s].name}" title="${SIZES[s].name}">${s}</button>`).join('')}</div>`:''}</div><div class="body"></div>`;
+    grid.appendChild(el);
+    el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const s=b.dataset.s;i.size=s;i.w=SIZES[s].w;i.h=SIZES[s].h;i.x=Math.min(i.x,12-i.w);compact(items,i);render();els[i.id].querySelector(`[data-s="${s}"]`).focus({preventScroll:true})});
+    const h=el.querySelector('.title');
+    if(movable){
+      h.onkeydown=e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;e.preventDefault();
+        i.x=Math.max(0,Math.min(12-i.w,i.x+d[0]));
+        if(d[1]){const o=items.filter(p=>p!==i&&p.x<i.x+i.w&&i.x<p.x+p.w);const n=d[1]>0?o.filter(p=>p.y>=i.y+i.h).sort((a,b)=>a.y-b.y)[0]:o.filter(p=>p.y<i.y).sort((a,b)=>b.y-a.y)[0];if(n)i.y=d[1]>0?n.y+1:n.y}
+        compact(items,i);place()};
+      h.onpointerdown=e=>{e.preventDefault();const r=el.getBoundingClientRect();
+        const ghost=document.createElement('div');ghost.className='ghost';grid.appendChild(ghost);
+        drag={item:i,el,ghost,dx:e.clientX-r.left,dy:e.clientY-r.top,origin:items.map(p=>({p,x:p.x,y:p.y}))};el.classList.add('drag');place(true)};
+    }
+  });
+  place();
+  items.forEach(i=>{const el=els[i.id];draw[i.type](el.querySelector('.body'),density(i.size,{width:el.offsetWidth,height:el.offsetHeight}))});
+  document.getElementById('note').textContent=
+    t==='celular'?'Celular: um widget por linha. O tamanho define altura e conteúdo; arrastar fica desligado.':
+    t==='tablet'?'Tablet, visualização: Pequenos de dois em dois, Médios e Grandes em linha inteira. O arranjo salvo não muda.':
+    edit?'Arraste pelo título (ou foque o título e use as setas). Troque o tamanho em P, M, G e veja o conteúdo mudar.':'Visualização: como o dashboard fica para quem só vê.';
+}
+addEventListener('pointermove',e=>{
+  if(drag){const W=grid.clientWidth,g=grid.getBoundingClientRect(),c=(W-GAP*11)/12,i=drag.item;
+    const left=e.clientX-g.left-drag.dx,top=e.clientY-g.top-drag.dy;
+    drag.el.style.left=left+'px';drag.el.style.top=top+'px';
+    drag.origin.forEach(o=>{o.p.x=o.x;o.p.y=o.y});
+    i.x=Math.max(0,Math.min(12-i.w,Math.round(left/(c+GAP))));i.y=Math.max(0,Math.round(top/(ROW+GAP)));
+    compact(items,i);place(true);
+    if(e.clientY>innerHeight-40)scrollBy(0,14);if(e.clientY<40)scrollBy(0,-14);return}
+  const t=e.target.closest&&e.target.closest('[data-tip]');
+  tip.style.display=t?'block':'none';if(t){tip.textContent=t.dataset.tip;tip.style.left=Math.min(e.clientX+12,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=e.clientY+12+'px'}
+});
+const drop=()=>{if(!drag)return;drag.el.classList.remove('drag');drag.ghost.remove();drag=null;place()};
+addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
+document.querySelectorAll('#dev button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#dev button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.getElementById('frame').style.maxWidth=b.dataset.v+'px';render()});
+document.getElementById('edit').onclick=e=>{edit=!edit;e.target.setAttribute('aria-pressed',edit);render()};
+document.getElementById('reset').onclick=()=>{reset();render()};
+document.getElementById('theme').onclick=()=>{document.documentElement.classList.toggle('dark')};
+let t;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(render,100)});
+render();
+</script>
+</body>
+</html>

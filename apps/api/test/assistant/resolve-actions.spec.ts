@@ -84,7 +84,7 @@ describe('resolver as ações do plano', () => {
         tabId: id(101),
         widgetId: id(102),
         title: 'Ranking de lojas',
-        layout: { x: 0, y: 0, w: 4, h: 4 },
+        layout: { x: 0, y: 0, w: 6, h: 4 },
         prompt: 'ranking de lojas por faturamento',
       },
       {
@@ -92,7 +92,7 @@ describe('resolver as ações do plano', () => {
         tabId: id(10),
         widgetId: id(103),
         title: 'Pedidos por dia',
-        layout: { x: 0, y: 4, w: 4, h: 4 },
+        layout: { x: 0, y: 4, w: 6, h: 4 },
         prompt: 'pedidos por dia',
       },
       {
@@ -380,7 +380,8 @@ describe('resolver as ações do plano', () => {
       {
         type: 'set_layout',
         widgetId: id(12),
-        layout: { x: 0, y: 0, w: 12, h: 3 },
+        // 12x3 arredonda para o grande (TAM-25), que desce até não sobrepor
+        layout: { x: 0, y: 8, w: 12, h: 5 },
       },
     ])
   })

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { placeWidget, placeWidgets } from '../../src/assistant/widget-placement'
+import {
+  changedRequest,
+  placeWidget,
+  placeWidgets,
+  sizedRequest,
+} from '../../src/assistant/widget-placement'
 
 const overlap = (
   a: { x: number; y: number; w: number; h: number },
@@ -40,6 +45,37 @@ describe('posição dos widgets na grade', () => {
       y: 0,
       w: 4,
       h: 2,
+    })
+  })
+})
+
+describe('tamanhos pedidos pela IA', () => {
+  it.each([
+    [{}, { w: 6, h: 4 }],
+    [
+      { w: 2, h: 9 },
+      { w: 3, h: 2 },
+    ],
+    [{ w: 4 }, { w: 6, h: 4 }],
+    [
+      { w: 10, h: 2 },
+      { w: 12, h: 5 },
+    ],
+  ])('TAM-25 %o arredonda para %o', (wanted, size) => {
+    expect(sizedRequest(wanted)).toEqual(size)
+  })
+})
+
+describe('mover e redimensionar um widget salvo', () => {
+  const saved = { x: 0, y: 0, w: 4, h: 3 }
+
+  it('TAM-25 mover mantém a medida livre; redimensionar arredonda', () => {
+    expect(changedRequest(saved, { x: 6 }, false)).toEqual({ ...saved, x: 6 })
+    expect(changedRequest(saved, { w: 9 }, true)).toEqual({
+      x: 0,
+      y: 0,
+      w: 12,
+      h: 5,
     })
   })
 })

@@ -1,0 +1,141 @@
+# Tamanhos de Widget - Verificação
+
+**Data**: 2026-12-24 (testador, 8ª rodada) | **Código**: a30e3d2 | **Veredito**: APROVADO NOS TESTES
+
+## Comandos
+
+| Comando | Resultado |
+| ------- | --------- |
+| `pnpm lint`, `pnpm build`, `pnpm typecheck`, `pnpm migrations:check` | passou |
+| `contracts` test | passou, 131 |
+| `web` test | passou, 752 |
+| `api` test, sem integração | passou, 653 |
+| Integração | não verificado (sem Docker; fica para o CI) |
+
+Node local 22 (o projeto pede 24). Chromium via Playwright contra o Vite com API e tiles falsos. O MCP foi exercitado com cliente MCP real contra a API em teste (PGlite e banco de origem falso).
+
+## Critérios
+
+`WS` = `WidgetSizes.test.tsx`, `WD` = `WidgetDensity.test.tsx`.
+
+| ID | Prova | Resultado |
+| -- | ----- | --------- |
+| TAM-01 | WS; DashboardGrid.test | passou |
+| TAM-02 | widget-size.spec, grid-layout.test, WS; Chromium (8 trocas sem sobreposição, mapa P/M/G) | passou |
+| TAM-03 | WS, DashboardGrid.test | passou |
+| TAM-04 | WS (1200, 700, 390 px); Chromium (1280, 1024, 768, 390) | passou |
+| TAM-05 | widget-size.spec | passou |
+| TAM-06 | widget-size.spec, WD (279/280, 239/240, 639/640) | passou |
+| TAM-07 | WD, density.test | passou |
+| TAM-08 | WD, density.test | passou |
+| TAM-09 | WD, density.test; Chromium (14 lojas em P, M, G; "Outros" não filtra) | passou |
+| TAM-10 | WD, density.test; Chromium | passou |
+| TAM-11 a TAM-14 | WD, density.test; capturas | passou |
+| TAM-15 | WD, MapView.test; Chromium | passou |
+| TAM-16 | WD, WS | passou |
+| TAM-17 | WS, grid-layout.test; Chromium 390 e 768 | passou |
+| TAM-18 | WS, grid-layout.test; Chromium 1024 (grade de 736) | passou |
+| TAM-19 | WS (salvar, alargar, entrar em edição); Chromium (6 transições) | passou |
+| TAM-20 | WS, grid-layout.test, grid-layout.ties.test; Chromium (empate de linha, foco mantido) | passou |
+| TAM-21 | WS; Chromium com toque emulado: gesto no título não rola e move como o mouse | passou (sem aparelho real) |
+| TAM-22 | WS; Chromium | passou |
+| TAM-23 | WD; capturas | passou |
+| TAM-24 | WD, density.test, chart-data.test, x-axis.test; Chromium | passou |
+| TAM-25 | widget-placement.spec, resolve-actions.spec | passou |
+| TAM-26 | dashboard-tools.spec (leitura e resposta de edição, medida livre) | passou |
+| TAM-27 | widget-sizing.spec (inclui `size` inválido) | passou |
+| TAM-28 | widget-sizing.spec; dashboard-tools.spec (conflito na 3ª operação não grava nada) | passou |
+| TAM-29 | widget-sizing.spec, dashboard-tools.spec; descartável: mesma aba e outra aba com 5x3 | passou |
+| TAM-30 | widget-sizing.spec (coluna 12 para P, M, G; sobreposição; criar e redimensionar por ref) | passou |
+| TAM-31 | dashboard-tools.spec; texto conferido contra a matriz | passou (ver observações) |
+| TAM-32 | widget-size-refusals.spec | passou |
+| TAM-33 | widget-size-refusals.spec | passou |
+
+## Outras verificações no Chromium (sem teste automatizado)
+
+- Matriz P/M/G em 1280, 768 e 390, claro e escuro, visualização e edição: sem sobreposição de cards nem rolagem horizontal.
+- Rolar a página com o dedo no corpo do card: rola em KPI, área, pizza e mapa P. Lista e tabela rolam por dentro; mapa M/G arrasta o mapa.
+- CSV em P, M e G leva todas as linhas e colunas (tabela, pizza, lista); PNG sai no tamanho do card, inclusive do mapa.
+- Clique para filtrar em P e M: filtra em lista, barras, pizza, radial, mapa e tabela; radar só em M (P não tem rótulos). Linha e área: ver a 8ª rodada.
+- Mapa com pontos em quatro continentes: todos dentro do quadro na carga inicial em P, M e G. Trocas G/M/P nos dois sentidos reenquadram.
+- Setas para cima e para baixo: cerca de 90 mil movimentos aleatórios (teste descartável) sem sobreposição, sem seta sem efeito e sem pular além do vizinho.
+
+## Testes existentes alterados
+
+- AssistantDashboard CHAT-02: 816 px ainda prova que o painel não estreita a grade. Sem perda.
+- CrossFilterRows XFL-02/04: mesmas asserções em G. Desde 6154770, seis testes cobrem lista, tabela e barras em P e M; com o clique deslocado uma linha (mutação temporária), os seis falham. Os demais tipos em P e M foram conferidos só no Chromium.
+
+## 4ª rodada (8d781c5)
+
+- Barras horizontais em P, M e G, claro e escuro, incluindo M de layout que cai em P (4x4 em edição a 1024; 6x4 em 300 px): uma barra por categoria e clique na linha certa. Passou.
+- Aviso da pizza em G com linhas nulas: passou (teste).
+- Varredura no Chromium: 288 casos (opções de mapeamento, P/M/G; dados normais, uma linha, nulos, zeros e negativos), contando formas desenhadas. Única divergência: radar com uma linha só não mostra nada, como na `main`.
+- A mesma varredura com o componente de a3823ec acusa o defeito das barras horizontais (11 casos).
+
+### Falha (TAM-24)
+
+Widget M ou G, barras horizontais, categorias com mais de 11 caracteres (ex.: "Loja do Centro Histórico"). Esperado: começo do nome e reticências. Obtido: o começo sai cortado pela borda ("oja do Ce…"), de 2 a 19 px. Na `main`, nomes com várias palavras quebravam em linhas. Provável: `CartesianChartView.tsx`, `MAX_TICK.y = 11` contra `width={72}` do `YAxis`. No radar M a 390 px os rótulos laterais também são cortados (até 19 px; na `main`, até 109 px).
+
+## 5ª rodada (d086109)
+
+- Eixo Y e radar, M e G, 1280 e 390, claro e escuro, nomes com frase, sem espaço e com letras largas: nada sai do SVG e a dica traz o nome inteiro. A falha da 4ª rodada está corrigida.
+- Clique nos 6 rótulos do radar a 1280 e 390: filtra pelo nome inteiro. PNG sai com o mesmo corte da tela. Redimensionar e trocar P/M/G recalcula.
+- **Falha (TAM-24)**: linha ou área G a 1280 com alguma categoria de mais de 16 caracteres: o último rótulo do eixo X vira só "…" (mesmo "Sul" ou "WW"). Em 8d781c5 aparecia o nome, passando da borda (até 42 px). Provável: `CategoryTick.tsx`, `labelRoom` com âncora no meio dá `2 * (largura - x)`, quase zero no último ponto.
+- Menor: o rótulo de baixo do radar encosta no vértice da grade; o `dy` saiu do tick. Provável: `PolarChartViews.tsx`, `axisTick`.
+- Já existia em 8d781c5: no eixo X, letras largas fazem rótulos vizinhos se sobreporem (o intervalo conta caracteres).
+
+## 8ª rodada (a30e3d2)
+
+- Clique do mouse em linha e área, com o ponteiro parado sobre o ponto antes (Chromium, todos os pontos; uma série, várias e empilhada; P, M e G; 1280 e 390): filtra o valor do ponto e o segundo clique desfaz; destaque e Enter filtram como antes; sem "Ao clicar", nada é clicável. Corrige o defeito que as rodadas 1 a 7 não viram: o clique automático não esperava o ponto ativo aparecer.
+- P: nenhum ponto cortado, inclusive o menor, o primeiro e o último; capturas em claro e escuro.
+- Radial em G: aviso só com categorias válidas (testes TAM-10 em `WD`).
+- Eixo X em M e G (datas, meses, departamentos a 1280): sem sobreposição nem corte.
+
+## 7ª rodada (4012fca)
+
+- Eixo X, varredura de 5040 cards (linha, área e barras; M e G; 1440, 1280, 1024, 768 e 390; 1 a 60 categorias): nada fora do SVG, nenhum rótulo só com "…", nenhuma sobreposição, folga sempre de 4 px ou mais e nenhum rótulo pulado que caberia com essa folga. As duas falhas da 6ª rodada estão corrigidas.
+- Casos nomeados (datas, meses, departamentos, UFs) a 1280 e 390, claro e escuro: capturas sem corte nem aperto; tooltip no primeiro e no último ponto; clique em barra filtra; PNG igual à tela. Com rótulos de ponta muito largos (letras `W`, 390 px), o traçado chega a 55% da largura do card.
+- Eixo Y horizontal e radar (120 casos) e barras horizontais: sem regressão.
+- Matriz P/M/G em edição e toque: não repetidos nesta rodada.
+- MCP: TAM-32 e TAM-33 pela suíte `api`; os demais campos desconhecidos continuam ignorados.
+
+## 6ª rodada (0dcbd1d)
+
+### Rótulos
+
+- 120 casos (eixo Y, radar e eixo X de barras, linha e área; M e G; 1280 e 390; claro e escuro): nada fora do SVG, nenhum rótulo só com "…", dica certa. Radar com folga no rótulo de baixo; clique nos 6 rótulos filtra certo. Os dois testes da 5ª rodada passam.
+- Varredura de 864 casos (2 a 31 categorias; meses, datas, UFs e nomes), comparada com d086109 e `main`, achou duas regressões de 06a946b:
+  1. **Sobreposição no último rótulo de linha e área, a 1280**: o rótulo encostado na borda anda para dentro e cobre o anterior. 5 datas em M: 6 px ("04/04/202605/05/2026"); 9 datas em M: 5 px; "Departamento 0..7" em G: 6 px; 12 meses por extenso em G: 1 px. Provável: `density.ts` (`placeLabel`) sem que `tickInterval` considere o deslocamento.
+  2. **Rótulos comuns pulados**: em 22 casos aparecem menos rótulos que em d086109, onde havia 9 px ou mais de folga. 12 meses em M a 1280: 6 em vez de 12, sem "dez" (na `main`, 12); UFs em G: 14 de 27 em vez de 27; datas em G: 6 de 11 em vez de 11; UFs a 390: 5 de 9 em vez de 9. Provável: `chart-data.ts`, `tickInterval`, que soma os 16 px de folga à medida real quando ela passa de 7 px por letra. Teste: `TAM-24 doze meses de três letras...` (falha).
+
+### Merge e MCP
+
+- `origin/main` (588251e) está contida no HEAD; o diff de `.specs/STATE.md` só acrescenta AD-152 e AD-153.
+- Recusados sem gravar: `size` inválido, conflito com `w`/`h`, fora da coluna 12, x ou y negativo, sobreposição, versão velha, quem só vê, sem acesso, Visualizador; `create_dashboard` recusado não deixa dashboard. Não há modo de simulação.
+- Layouts criados pelo MCP abrem no web a 1280, 768 e 390 com o botão certo marcado, sem sobreposição nem corte.
+
+## Ajustes do revisor (6154770)
+
+| Item | Prova | Resultado |
+| ---- | ----- | --------- |
+| "Outros" em M e G com `--foreground` | Chromium, claro e escuro; contraste com o card 13,9 e 14,1 (antes 1,2); "Resto" em P continua `--muted` | passou |
+| Anel de foco de P/M/G | Chromium, Tab, botão ativo e inativos, claro e escuro | passou |
+| "Use as setas para mover" | WS (`aria-describedby`, id único, nome inalterado; ausente em visualização e abaixo de 560 px); falha sem o commit | passou |
+| Clique para filtrar em P e M | CrossFilterRows (6 testes) | passou |
+
+Matriz P/M/G em edição repetida em 1280, 768 e 390, claro e escuro: sem sobreposição nem rolagem horizontal.
+
+## Falhas da 1ª rodada, corrigidas em 7dce4ae
+
+1. Mapa fora do quadro ao ir para Pequeno (TAM-02, TAM-15).
+2. Percentuais contraditórios na pizza (TAM-09). A regra nova está na spec, como ajuste pós-aprovação confirmado pelo usuário ("Manter fatia Outros"). Os testes de pizza em `WD` seguem essa regra.
+3. Seta para baixo pulando dois widgets (TAM-20).
+
+## Observações (não bloqueiam)
+
+- Enter filtra, mas o foco vai para o `body` quando o widget recarrega, e um segundo Enter não desfaz sem voltar ao ponto. Igual em barras e em ad98500.
+- A 390 px, o ponteiro na borda exata do traçado pode não abrir o tooltip do último ponto; o clique filtra. Igual em ad98500.
+- A 768 px de janela a grade mede 480 px: vale o arranjo de celular, sem arrasto. Está de acordo com TAM-17.
+- Aumentar um P para M pode empurrar um vizinho grande várias linhas para baixo (sem sobrepor).
+- O radial em P destaca o maior item de todas as linhas, que o G (12 primeiras) pode não listar. Segue a matriz.
+- A fatia "Outros" agora se distingue, mas quando é grande (70% ou 88%) chama mais atenção que as séries: quase branca no escuro, quase preta no claro. Escolha visual.

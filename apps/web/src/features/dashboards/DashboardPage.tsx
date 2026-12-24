@@ -80,6 +80,7 @@ import {
   addWidget,
   connectionSwitchNeedsConfirm,
   type DashboardDraft,
+  moveWidget,
   removeFilter,
   removeTab,
   removeWidget,
@@ -88,6 +89,7 @@ import {
   setLayout,
   setName,
   setRefreshInterval,
+  setWidgetSize,
   updateFilter,
   updateWidget,
 } from './draft'
@@ -606,6 +608,19 @@ function DashboardViewBody({
                         onLayoutChange: (layouts) =>
                           editor.change((current) =>
                             setLayout(current, shownTab.id, layouts),
+                          ),
+                        onResizeWidget: (widgetId, size) =>
+                          editor.change((current) =>
+                            setWidgetSize(current, shownTab.id, widgetId, size),
+                          ),
+                        onMoveWidget: (widgetId, direction) =>
+                          editor.change((current) =>
+                            moveWidget(
+                              current,
+                              shownTab.id,
+                              widgetId,
+                              direction,
+                            ),
                           ),
                         onEditWidget: setEditingWidgetId,
                         ai:

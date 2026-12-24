@@ -840,6 +840,22 @@
 - **Reason**: Quem invadiu a conta e segue logado autorizaria o aplicativo de novo; `:parametro` e `@parametro` gravavam widgets quebrados; `MULTI_SELECT` e `DATE_RANGE` sem padrão eram recusados apesar de a ferramenta dizer que é opcional.
 - **Trade-off**: Trocar a senha desloga os outros navegadores do usuário. Conferir a sobreposição só no fim deixa trocar dois widgets de lugar, mas a recusa aponta a última operação que posicionou o widget, não necessariamente a que causou o conflito.
 
+### AD-152 (active)
+- **Decision**: O widget tem três tamanhos fixos em colunas × linhas: Pequeno 3×2, Médio 6×4 e Grande 12×5. Eles substituem o redimensionamento livre; arrastar continua. O arranjo é do dashboard, igual para todos. Layouts já salvos não são migrados. Refina AD-011 e AD-046.
+- **Reason**: Pedido do usuário por três tamanhos; opções recomendadas aprovadas com o mockup: "brabo curti, pode implementar".
+- **Trade-off**: Quem ajustava a medida exata perde essa liberdade. Os testes da alça de redimensionamento e do widget novo 4×4 mudam de expectativa.
+- **Scope**: tamanhos-widgets, dashboards-consultas, ia-dashboard.
+- **Date**: 2026-12-24
+- **Status**: active
+
+### AD-153 (active)
+- **Decision**: A quantidade de conteúdo do widget segue o menor entre o tamanho escolhido e o que cabe no card medido.
+- **Reason**: O pedido é que todos sejam responsivos e que o tamanho menor mostre menos. Suposição do design, visível no mockup aprovado.
+- **Trade-off**: Um widget Grande no celular mostra menos do que no desktop.
+- **Scope**: tamanhos-widgets.
+- **Date**: 2026-12-24
+- **Status**: active
+
 ## Handoff
 
 - **Feature**: MVP do NinBI, oito features em `.specs/features/`, nesta ordem de dependência:

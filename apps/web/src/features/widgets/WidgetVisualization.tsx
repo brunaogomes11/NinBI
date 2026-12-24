@@ -4,6 +4,7 @@ import {
   type QueryResultDto,
   type WidgetVisualization as Visualization,
   type WidgetMapping,
+  type WidgetSize,
 } from '@ninbi/contracts'
 import { type ReactNode, useMemo } from 'react'
 import { clickValue, selectedRows } from '@/features/filters/cross-filter'
@@ -20,7 +21,9 @@ import {
   buildCategories,
   buildRadar,
   categoryRows,
+  MAX_CATEGORIES,
 } from './mapping/chart-data'
+import { pieCut } from './mapping/density'
 import {
   buildKpi,
   buildList,
@@ -30,6 +33,7 @@ import {
 import { validateMapping } from './mapping/suggest'
 import { ResultTable } from './ResultTable'
 import type { RowInteraction } from './row-interaction'
+import { WidgetMessage } from './WidgetMessage'
 
 export interface WidgetVisualizationProps {
   result: QueryResultDto
@@ -38,6 +42,8 @@ export interface WidgetVisualizationProps {
   /** O widget que clica: o "Ao clicar" só vale com `interactive` (visualização, não edição). */
   widgetId?: string
   interactive?: boolean
+  /** Quanto mostrar (TAM-06); sem ele, tudo, como na prévia do editor. */
+  density?: WidgetSize
 }
 
 const NO_ROWS: number[] = []
@@ -98,22 +104,6 @@ function withRows(
   return base ? { ...base, rows } : undefined
 }
 
-function Message({
-  children,
-  error,
-}: {
-  children: ReactNode
-  error?: boolean
-}) {
-  return error ? (
-    <p role="alert" className="text-sm text-destructive">
-      {children}
-    </p>
-  ) : (
-    <p className="text-sm text-muted-foreground">{children}</p>
-  )
-}
-
 /** Dá ao gráfico uma área de altura definida dentro do corpo do card. */
 function Fill({ children }: { children: ReactNode }) {
   return (
@@ -125,16 +115,20 @@ function Fill({ children }: { children: ReactNode }) {
 
 function Drawn<T>({
   built,
+  density,
   children,
 }: {
   built: Built<T>
+  density: WidgetSize
   children: (data: T, notice?: string) => ReactNode
 }) {
   if (!built.ok) {
     return built.reason === 'empty' ? (
-      <Message>{MESSAGES.queryNoData}</Message>
+      <WidgetMessage density={density}>{MESSAGES.queryNoData}</WidgetMessage>
     ) : (
-      <Message error>{built.message}</Message>
+      <WidgetMessage density={density} error>
+        {built.message}
+      </WidgetMessage>
     )
   }
   return <Fill>{children(built.data, built.notice)}</Fill>
@@ -145,10 +139,12 @@ function MapBody({
   result,
   mapping,
   base,
+  density,
 }: {
   result: QueryResultDto
   mapping: WidgetMapping['MAP']
   base: ClickBase | null
+  density: WidgetSize
 }) {
   const built = useMemo(
     () => buildMapPoints(result, mapping),
@@ -159,12 +155,22 @@ function MapBody({
     [base, result, mapping],
   )
   return (
-    <Drawn built={built}>
+    <Drawn built={built} density={density}>
       {(points, notice) => (
-        <MapView points={points} notice={notice} interaction={interaction} />
+        <MapView
+          points={points}
+          notice={notice}
+          interaction={interaction}
+          density={density}
+        />
       )}
     </Drawn>
   )
+}
+
+/** O radial pequeno e médio resume todas as linhas; o grande mantém o corte de 12. */
+function categoryLimit(density: WidgetSize): number {
+  return density === 'G' ? MAX_CATEGORIES : Number.POSITIVE_INFINITY
 }
 
 /** Mostra o resultado na visualização do widget; sem mapeamento completo, cai na tabela (VIZ-12, VIZ-13, VIZ-18). */
@@ -174,6 +180,7 @@ export function WidgetVisualization({
   config,
   widgetId,
   interactive,
+  density = 'G',
 }: WidgetVisualizationProps) {
   const crossFilter = config.crossFilter as CrossFilterConfig | undefined
   const base = useClickBase(result, crossFilter, widgetId, interactive)
@@ -185,9 +192,13 @@ export function WidgetVisualization({
     validateMapping(v, mapping as Parameters<typeof validateMapping>[1])
   ) {
     return result.rows.length === 0 ? (
-      <Message>{MESSAGES.queryNoData}</Message>
+      <WidgetMessage density={density}>{MESSAGES.queryNoData}</WidgetMessage>
     ) : (
-      <ResultTable result={result} interaction={withRows(base, NO_ROWS)} />
+      <ResultTable
+        result={result}
+        interaction={withRows(base, NO_ROWS)}
+        density={density}
+      />
     )
   }
 
@@ -197,13 +208,14 @@ export function WidgetVisualization({
     case 'LINE': {
       const m = mapping as WidgetMapping['BAR']
       return (
-        <Drawn built={buildCartesian(result, m)}>
+        <Drawn built={buildCartesian(result, m)} density={density}>
           {(data) => (
             <CartesianChartView
               visualization={v}
               data={data}
               mapping={m}
               interaction={withRows(base, NO_ROWS)}
+              density={density}
             />
           )}
         </Drawn>
@@ -211,28 +223,47 @@ export function WidgetVisualization({
     }
     case 'PIE': {
       const m = mapping as WidgetMapping['PIE']
+      // Todas as linhas: a porcentagem é sobre o total, em qualquer tamanho (TAM-09).
+      const all = Number.POSITIVE_INFINITY
       return (
-        <Drawn built={buildCategories(result, m, 'PIE')}>
-          {(data, notice) => (
-            <PieChartView
-              data={data}
-              donut={m.donut}
-              notice={notice}
-              interaction={withRows(base, categoryRows(result, m, 'PIE'))}
-            />
-          )}
+        <Drawn built={buildCategories(result, m, 'PIE', all)} density={density}>
+          {(data) => {
+            const rows = categoryRows(result, m, 'PIE', all)
+            const cut = pieCut(rows, MAX_CATEGORIES, density)
+            return (
+              <PieChartView
+                data={data}
+                donut={m.donut}
+                notice={cut.notice}
+                interaction={withRows(base, rows)}
+                density={density}
+                largeCount={cut.large}
+              />
+            )
+          }}
         </Drawn>
       )
     }
     case 'RADIAL': {
       const m = mapping as WidgetMapping['RADIAL']
+      const limit = categoryLimit(density)
+      // Como na pizza, o aviso conta só as categorias válidas (TAM-10).
+      const valid = categoryRows(result, m, 'RADIAL', Number.POSITIVE_INFINITY)
+      const { notice } = pieCut(valid, MAX_CATEGORIES, density)
       return (
-        <Drawn built={buildCategories(result, m, 'RADIAL')}>
-          {(data, notice) => (
+        <Drawn
+          built={buildCategories(result, m, 'RADIAL', limit)}
+          density={density}
+        >
+          {(data) => (
             <RadialChartView
               data={data}
               notice={notice}
-              interaction={withRows(base, categoryRows(result, m, 'RADIAL'))}
+              interaction={withRows(
+                base,
+                categoryRows(result, m, 'RADIAL', limit),
+              )}
+              density={density}
             />
           )}
         </Drawn>
@@ -241,29 +272,39 @@ export function WidgetVisualization({
     case 'RADAR': {
       const m = mapping as WidgetMapping['RADAR']
       return (
-        <Drawn built={buildRadar(result, m)}>
+        <Drawn built={buildRadar(result, m)} density={density}>
           {(data, notice) => (
             <RadarChartView
               data={data}
               series={m.series}
               notice={notice}
               interaction={withRows(base, NO_ROWS)}
+              density={density}
             />
           )}
         </Drawn>
       )
     }
-    case 'KPI':
+    case 'KPI': {
+      const m = mapping as WidgetMapping['KPI']
       return (
-        <Drawn built={buildKpi(result, mapping as WidgetMapping['KPI'])}>
-          {(data) => <KpiView data={data} />}
+        <Drawn built={buildKpi(result, m)} density={density}>
+          {(data) => <KpiView data={data} column={m.value} density={density} />}
         </Drawn>
       )
+    }
     case 'LIST':
       return (
-        <Drawn built={buildList(result, mapping as WidgetMapping['LIST'])}>
+        <Drawn
+          built={buildList(result, mapping as WidgetMapping['LIST'])}
+          density={density}
+        >
           {(data) => (
-            <ListView data={data} interaction={withRows(base, NO_ROWS)} />
+            <ListView
+              data={data}
+              interaction={withRows(base, NO_ROWS)}
+              density={density}
+            />
           )}
         </Drawn>
       )
@@ -273,6 +314,7 @@ export function WidgetVisualization({
           result={result}
           mapping={mapping as WidgetMapping['MAP']}
           base={base}
+          density={density}
         />
       )
   }

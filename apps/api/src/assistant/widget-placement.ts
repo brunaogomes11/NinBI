@@ -1,4 +1,9 @@
-import { GRID_COLUMNS, type WidgetLayoutDto } from '@ninbi/contracts'
+import {
+  GRID_COLUMNS,
+  sizeForWidth,
+  WIDGET_SIZES,
+  type WidgetLayoutDto,
+} from '@ninbi/contracts'
 
 const MIN_SIZE = 2
 const MAX_HEIGHT = 12
@@ -20,6 +25,27 @@ function overlaps(a: WidgetLayoutDto, b: WidgetLayoutDto): boolean {
   )
 }
 
+/** A medida pedida pela IA arredondada para um dos três tamanhos; sem largura, o médio (TAM-25). */
+export function sizedRequest(
+  wanted: Partial<WidgetLayoutDto>,
+): Partial<WidgetLayoutDto> {
+  const width = whole(wanted.w) ?? WIDGET_SIZES.M.w
+  return { ...wanted, ...WIDGET_SIZES[sizeForWidth(width)] }
+}
+
+/**
+ * O layout que um `move_widget` ou `resize_widget` pede. Só o redimensionamento
+ * arredonda: mover não muda a medida de um widget salvo.
+ */
+export function changedRequest(
+  current: WidgetLayoutDto,
+  change: Partial<WidgetLayoutDto>,
+  resize: boolean,
+): Partial<WidgetLayoutDto> {
+  const wanted = { ...current, ...change }
+  return resize ? sizedRequest(wanted) : wanted
+}
+
 /** Posição de um widget na grade de 12 colunas, sem sobrepor os ocupados (GEN-04). */
 export function placeWidget(
   occupied: WidgetLayoutDto[],
@@ -32,7 +58,20 @@ export function placeWidget(
     (max, item) => Math.max(max, item.y + item.h),
     0,
   )
-  const layout = { x, y: Math.max(0, whole(wanted.y) ?? below), w, h }
+  return pushDown(occupied, {
+    x,
+    y: Math.max(0, whole(wanted.y) ?? below),
+    w,
+    h,
+  })
+}
+
+/** Desce o widget até não sobrepor ninguém, sem mudar a medida. */
+export function pushDown(
+  occupied: WidgetLayoutDto[],
+  wanted: WidgetLayoutDto,
+): WidgetLayoutDto {
+  const layout = { ...wanted }
   while (occupied.some((item) => overlaps(layout, item))) layout.y += 1
   return layout
 }
