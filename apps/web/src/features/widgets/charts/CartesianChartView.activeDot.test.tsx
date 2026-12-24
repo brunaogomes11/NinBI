@@ -53,3 +53,41 @@ describe('ponto de destaque de linha e área', () => {
     expect(document.querySelector('[data-row-index]')).toBeNull()
   })
 })
+
+describe('pontos do Pequeno', () => {
+  it.each(['LINE', 'AREA'] as const)(
+    'XFL-02 em %s, o primeiro, o último e o menor ficam inteiros no gráfico',
+    async (visualization) => {
+      const { container } = render(
+        <CartesianChartView
+          visualization={visualization}
+          data={data}
+          mapping={{ x: 'mes', series: ['vendas'] }}
+          density="P"
+          interaction={{
+            rows: [0, 1, 2],
+            selected: new Set(),
+            onRowClick: () => {},
+          }}
+        />,
+      )
+      const dots = await waitFor(() => {
+        const found = container.querySelectorAll('circle[data-row-index]')
+        expect(found).toHaveLength(3)
+        return [...found]
+      })
+      const svg = container.querySelector('.recharts-surface') as SVGElement
+      const width = Number(svg.getAttribute('width'))
+      const height = Number(svg.getAttribute('height'))
+      for (const dot of dots) {
+        const [cx, cy, r] = ['cx', 'cy', 'r'].map((name) =>
+          Number(dot.getAttribute(name)),
+        ) as [number, number, number]
+        expect(cx - r).toBeGreaterThanOrEqual(0)
+        expect(cx + r).toBeLessThanOrEqual(width)
+        expect(cy - r).toBeGreaterThanOrEqual(0)
+        expect(cy + r).toBeLessThanOrEqual(height)
+      }
+    },
+  )
+})

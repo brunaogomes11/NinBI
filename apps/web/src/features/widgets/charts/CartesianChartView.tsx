@@ -124,6 +124,16 @@ function miniParts(
   return [<YAxis key="y" hide domain={['dataMin', 'dataMax']} />, tooltip]
 }
 
+/**
+ * Folga do traçado. Sem eixos, linha e área do P encostariam os pontos das pontas
+ * e o de menor valor na borda, cortando-os pela metade (XFL-02).
+ */
+function chartMargin(mini: boolean, bars: boolean, space: XAxisSpace) {
+  const { left, right } = space
+  if (!mini || bars) return { top: 8, right, bottom: 0, left }
+  return { top: 8, right, bottom: 8, left: 8 }
+}
+
 /** Margens e intervalo do eixo X; só o gráfico em pé, com eixos, reserva borda. */
 function axisSpace(
   data: CartesianPoint[],
@@ -246,7 +256,7 @@ export function CartesianChartView({
   const space = axisSpace(view.data, visualization, !mini && !horizontal, width)
   const common = {
     data: view.data,
-    margin: { top: 8, right: space.right, bottom: 0, left: space.left },
+    margin: chartMargin(mini, visualization === 'BAR', space),
   }
   const children = mini
     ? miniParts(visualization, horizontal)
