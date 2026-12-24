@@ -94,6 +94,13 @@ function isValidDate(text: unknown): text is string {
   )
 }
 
+/** Valor de um filtro sem nada escolhido: lista vazia, intervalo aberto ou nulo, conforme o tipo. */
+export function emptyFilterValue(type: FilterType): FilterValue {
+  if (type === 'MULTI_SELECT') return []
+  if (type === 'DATE_RANGE') return { start: null, end: null }
+  return null
+}
+
 const isScalar = (v: unknown): v is FilterScalar =>
   typeof v === 'string' ||
   typeof v === 'boolean' ||

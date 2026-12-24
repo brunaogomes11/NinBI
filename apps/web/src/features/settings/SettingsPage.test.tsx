@@ -58,26 +58,33 @@ describe('SettingsPage', () => {
     expect(router.state.location.pathname).toBe('/configuracoes/conexoes')
   })
 
-  it('CFG-02 abas na ordem Conexões, Usuários, Dashboards, LLM', async () => {
+  it('CFG-02 abas na ordem Conexões, Usuários, Dashboards, LLM, Aplicativos', async () => {
     expect(SETTINGS_TABS.map((tab) => tab.label)).toEqual([
       'Conexões',
       'Usuários',
       'Dashboards',
       'LLM',
+      'Aplicativos',
     ])
 
-    // Com a aba "LLM" ligada (AD-086): o Admin vê as quatro abas; o Editor, só Conexões.
+    // Com a aba "Aplicativos" ligada (AD-146): ela vale para todo papel.
     const admin = openSettings('/configuracoes/conexoes')
     expect(
       (await screen.findAllByRole('tab')).map((tab) => tab.textContent),
-    ).toEqual(['Conexões', 'Usuários', 'Dashboards', 'LLM'])
+    ).toEqual(['Conexões', 'Usuários', 'Dashboards', 'LLM', 'Aplicativos'])
     admin.unmount()
 
     const editor = openSettings('/configuracoes/conexoes', 'EDITOR')
     expect(
       (await screen.findAllByRole('tab')).map((tab) => tab.textContent),
-    ).toEqual(['Conexões'])
+    ).toEqual(['Conexões', 'Aplicativos'])
     editor.unmount()
+
+    const viewer = openSettings('/configuracoes/aplicativos', 'VIEWER')
+    expect(
+      (await screen.findAllByRole('tab')).map((tab) => tab.textContent),
+    ).toEqual(['Aplicativos'])
+    viewer.unmount()
 
     for (const tab of SETTINGS_TABS) tab.available = true
     openSettings('/configuracoes/usuarios')
@@ -87,6 +94,7 @@ describe('SettingsPage', () => {
       'Usuários',
       'Dashboards',
       'LLM',
+      'Aplicativos',
     ])
   })
 

@@ -27,12 +27,12 @@ Sem medida (jsdom), `density` é o tamanho do layout.
 
 ## Testes existentes que mudam de expectativa
 
-Os de alça de redimensionamento (`DashboardGrid`/edição) e de widget novo 4×4 (`draft.test.ts`), além dos de posição da IA. Trocar a expectativa sem afrouxar asserções, registrado em AD-141 (como em AD-041).
+Os de alça de redimensionamento (`DashboardGrid`/edição) e de widget novo 4×4 (`draft.test.ts`), além dos de posição da IA. Trocar a expectativa sem afrouxar asserções, registrado em AD-152 (como em AD-041).
 
 ## Decisões
 
-- AD-141: três tamanhos fixos substituem o redimensionamento livre (refina AD-011 e AD-046).
-- AD-142: conteúdo = menor entre o tamanho do layout e o que cabe no card.
+- AD-152: três tamanhos fixos substituem o redimensionamento livre (refina AD-011 e AD-046).
+- AD-153: conteúdo = menor entre o tamanho do layout e o que cabe no card.
 
 ## Riscos
 

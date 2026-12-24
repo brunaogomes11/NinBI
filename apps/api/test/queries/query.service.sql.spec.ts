@@ -93,6 +93,41 @@ describe('QueryService com conexão SQL', () => {
     expect(exact.rows).toHaveLength(3)
   })
 
+  it('limite menor pedido por quem chama (sondagem do MCP) devolve o limite usado e não conta como truncado no log', async () => {
+    const t = await setup([{ provide: QUERY_MAX_ROWS, useValue: 3 }])
+    const lines: string[] = []
+    const spy = vi
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation((message: unknown) => {
+        if (typeof message === 'string' && message.startsWith('query '))
+          lines.push(message)
+      })
+    try {
+      t.pg.whenRead('FROM pedidos', [{ i: 1 }, { i: 2 }])
+      const sample = await t.service.run({
+        userId: 'user-1',
+        connectionId: t.connection.id,
+        cypher: 'SELECT i FROM pedidos',
+        maxRows: 1,
+      })
+      expect(t.pg.calls.at(-1)?.opts?.maxRows).toBe(2)
+      expect(sample).toEqual({
+        columns: ['i'],
+        rows: [[1]],
+        truncated: true,
+        rowLimit: 1,
+      })
+      expect(lines.at(-1)).toContain('result=ok')
+
+      // Acima do limite da instalação continua truncado no log.
+      t.pg.whenRead('FROM pedidos', [{ i: 1 }, { i: 2 }, { i: 3 }, { i: 4 }])
+      await t.run('SELECT i FROM pedidos')
+      expect(lines.at(-1)).toContain('result=truncated')
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
   it('SQX-13 erro do banco SQL aparece a quem edita e genérico a quem só vê', async () => {
     const t = await setup()
     t.pg.whenRead(

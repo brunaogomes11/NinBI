@@ -1,3 +1,4 @@
+import { isIP } from 'node:net'
 import { z } from 'zod'
 
 export const DEFAULT_MAP_TILE_URL =
@@ -19,6 +20,64 @@ const mapConfigSchema = z.object({
   NINBI_MAP_ATTRIBUTION: z.string().default('© OpenStreetMap'),
 })
 
+/** Endereço público do NinBI (AD-142): origem http(s), sem caminho, sem barra no fim. Vazio desliga o MCP. */
+const publicUrlSchema = z.object({
+  NINBI_PUBLIC_URL: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => (value ? value : null))
+    .refine((value) => {
+      if (value === null) return true
+      try {
+        const url = new URL(value)
+        return (
+          (url.protocol === 'https:' || url.protocol === 'http:') &&
+          url.origin === value &&
+          !url.username &&
+          !url.password
+        )
+      } catch {
+        return false
+      }
+    }, 'NINBI_PUBLIC_URL deve ser só a origem http(s), sem caminho nem barra no fim (ex.: https://bi.empresa.com)'),
+})
+
+const NAMED_PROXIES = new Set(['loopback', 'linklocal', 'uniquelocal'])
+
+function isProxyEntry(entry: string): boolean {
+  if (NAMED_PROXIES.has(entry)) return true
+  const [address, bits, ...rest] = entry.split('/')
+  if (rest.length || !address || isIP(address) === 0) return false
+  if (bits === undefined) return true
+  const max = isIP(address) === 4 ? 32 : 128
+  return /^\d+$/.test(bits) && Number(bits) <= max
+}
+
+/**
+ * Proxies confiáveis para ler o IP do cliente de `X-Forwarded-For` (limites por IP do OAuth).
+ * Vazio: ninguém, o IP é o da conexão. Número: quantos proxies à frente. Lista: endereços,
+ * redes (CIDR) ou loopback/linklocal/uniquelocal. `true` é recusado: aceitaria cabeçalho forjado.
+ */
+const trustProxySchema = z.object({
+  NINBI_TRUST_PROXY: z
+    .string()
+    .optional()
+    .transform((value, ctx): number | string[] | false => {
+      const trimmed = value?.trim() ?? ''
+      if (!trimmed) return false
+      if (/^\d+$/.test(trimmed)) return Number(trimmed)
+      const entries = trimmed.split(',').map((entry) => entry.trim())
+      if (entries.every(isProxyEntry)) return entries
+      ctx.addIssue({
+        code: 'custom',
+        message:
+          'NINBI_TRUST_PROXY deve ser o número de proxies à frente (ex.: 1) ou uma lista de endereços e redes (ex.: loopback, 10.0.0.0/8)',
+      })
+      return z.NEVER
+    }),
+})
+
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(8080),
   DATABASE_URL: z.string().min(1),
@@ -30,6 +89,8 @@ const envSchema = z.object({
   WEB_DIST_DIR: z.string().min(1).optional(),
   ...queryLimitsSchema.shape,
   ...mapConfigSchema.shape,
+  ...publicUrlSchema.shape,
+  ...trustProxySchema.shape,
 })
 
 export type Env = z.infer<typeof envSchema>
@@ -78,4 +139,18 @@ export function loadMapConfig(source: NodeJS.ProcessEnv = process.env): {
     tileUrl: env.NINBI_MAP_TILE_URL,
     attribution: env.NINBI_MAP_ATTRIBUTION,
   }
+}
+
+/** Endereço público do NinBI para o MCP e o OAuth; nulo quando a variável não foi definida. */
+export function loadPublicUrl(
+  source: NodeJS.ProcessEnv = process.env,
+): string | null {
+  return publicUrlSchema.parse(source).NINBI_PUBLIC_URL
+}
+
+/** Valor para `trust proxy` do Express; `false` quando a variável não foi definida. */
+export function loadTrustProxy(
+  source: NodeJS.ProcessEnv = process.env,
+): number | string[] | false {
+  return trustProxySchema.parse(source).NINBI_TRUST_PROXY
 }

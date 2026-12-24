@@ -21,7 +21,7 @@ Hoje o widget é arrastado e redimensionado livremente (grade de 12 colunas, mí
 
 ## Conflito com decisão ativa
 
-**AD-011** diz que o usuário "arrasta e redimensiona os widgets" numa grade. Três tamanhos fixos trocam o redimensionamento livre. Troca aprovada com o design; registrada em AD-141, que refina AD-011 e AD-046.
+**AD-011** diz que o usuário "arrasta e redimensiona os widgets" numa grade. Três tamanhos fixos trocam o redimensionamento livre. Troca aprovada com o design; registrada em AD-152, que refina AD-011 e AD-046.
 
 ## Out of Scope
 

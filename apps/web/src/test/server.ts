@@ -17,4 +17,8 @@ export const server = setupServer(
     HttpResponse.json([]),
   ),
   http.get('/api/sidebar', () => HttpResponse.json({ items: [], shared: [] })),
+  http.get('/api/oauth/mcp-info', () =>
+    HttpResponse.json({ enabled: true, url: 'https://bi.teste/mcp' }),
+  ),
+  http.get('/api/oauth/grants', () => HttpResponse.json([])),
 )

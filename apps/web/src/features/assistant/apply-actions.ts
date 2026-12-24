@@ -1,8 +1,8 @@
 import {
   type AssistantAction,
   type DashboardFilter,
+  emptyFilterValue,
   extractParameterNames,
-  type FilterType,
   type QueryLanguage,
   type QueryResultDto,
   type WidgetDto,
@@ -52,12 +52,6 @@ function findWidget(draft: DashboardDraft, widgetId: string) {
     const widget = tab.widgets.find((candidate) => candidate.id === widgetId)
     if (widget) return { tabId: tab.id, widget }
   }
-  return null
-}
-
-function defaultFor(type: FilterType): DashboardFilter['defaultValue'] {
-  if (type === 'MULTI_SELECT') return []
-  if (type === 'DATE_RANGE') return { start: null, end: null }
   return null
 }
 
@@ -169,7 +163,7 @@ function applyOne(
         merged.type !== current.type &&
         action.filter.defaultValue === undefined
       ) {
-        merged.defaultValue = defaultFor(merged.type)
+        merged.defaultValue = emptyFilterValue(merged.type)
       }
       return updateFilter(draft, current.id, merged)
     }

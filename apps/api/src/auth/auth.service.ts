@@ -8,6 +8,7 @@ import { and, eq, sql } from 'drizzle-orm'
 import { AppError } from '../common/app-error'
 import { type AppDatabase, DB } from '../database/database.module'
 import { users } from '../database/schema'
+import { OAuthGrantsService } from '../oauth/oauth-grants.service'
 import { LoginThrottleService } from './login-throttle.service'
 import { PasswordHasher } from './password-hasher'
 import { SessionService } from './session.service'
@@ -20,6 +21,7 @@ export class AuthService {
     @Inject(DB) private readonly db: AppDatabase,
     @Inject(PasswordHasher) private readonly hasher: PasswordHasher,
     @Inject(SessionService) private readonly sessions: SessionService,
+    @Inject(OAuthGrantsService) private readonly grants: OAuthGrantsService,
     @Inject(LoginThrottleService)
     private readonly throttle: LoginThrottleService,
   ) {}
@@ -90,11 +92,18 @@ export class AuthService {
     }
   }
 
-  async changePassword(
-    userId: string,
-    currentPassword: string,
-    newPassword: string,
-  ): Promise<void> {
+  /**
+   * Troca a senha e corta todo acesso aberto com a antiga, menos a sessão de quem trocou: as
+   * outras sessões e os aplicativos MCP (AD-148). Sem isso, quem invadiu a conta e segue logado
+   * em outro navegador autorizaria o aplicativo de novo.
+   */
+  async changePassword(input: {
+    userId: string
+    sessionToken: string
+    currentPassword: string
+    newPassword: string
+  }): Promise<void> {
+    const { userId, currentPassword, newPassword } = input
     const [user] = await this.db
       .select()
       .from(users)
@@ -116,6 +125,8 @@ export class AuthService {
         updatedAt: new Date(),
       })
       .where(eq(users.id, userId))
+    await this.sessions.revokeOthersForUser(userId, input.sessionToken)
+    await this.grants.revokeAllForUser(userId)
   }
 
   async setInitialPassword(userId: string, newPassword: string): Promise<void> {

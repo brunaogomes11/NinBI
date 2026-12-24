@@ -14,6 +14,7 @@ import { SetupPage } from '@/features/auth/SetupPage'
 import { SchemaPage } from '@/features/connections/SchemaPage'
 import { DashboardPage } from '@/features/dashboards/DashboardPage'
 import { HomePage } from '@/features/home/HomePage'
+import { AuthorizePage } from '@/features/oauth/AuthorizePage'
 import {
   SettingsIndexRedirect,
   SettingsPage,
@@ -46,6 +47,8 @@ export const appRoutes: RouteObject[] = [
           {
             element: <RequirePasswordChanged />,
             children: [
+              // Consentimento OAuth do servidor MCP: fora do shell, como o login.
+              { path: '/oauth/autorizar', element: <AuthorizePage /> },
               {
                 element: <AppShell />,
                 children: [

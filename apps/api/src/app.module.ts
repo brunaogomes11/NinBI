@@ -13,6 +13,8 @@ import { HealthModule } from './health/health.module'
 import { LlmModule } from './llm/llm.module'
 import { MapConfigModule } from './map-config/map-config.module'
 import { McpModule } from './mcp/mcp.module'
+import { McpServerModule } from './mcp-server/mcp-server.module'
+import { OAuthModule } from './oauth/oauth.module'
 import { QueriesModule } from './queries/queries.module'
 import { SchemaModule } from './schema/schema.module'
 import { SetupModule } from './setup/setup.module'
@@ -39,6 +41,8 @@ import { WebModule } from './web/web.module'
     LlmModule,
     MapConfigModule,
     McpModule,
+    McpServerModule,
+    OAuthModule,
     QueriesModule,
     SchemaModule,
     SetupModule,

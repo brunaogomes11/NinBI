@@ -2,7 +2,7 @@ import type { WidgetLayout } from './dashboards'
 
 export type WidgetSize = 'P' | 'M' | 'G'
 
-/** Os três tamanhos, em colunas × linhas da grade (AD-141). */
+/** Os três tamanhos, em colunas × linhas da grade (AD-152). */
 export const WIDGET_SIZES: Record<WidgetSize, { w: number; h: number }> = {
   P: { w: 3, h: 2 },
   M: { w: 6, h: 4 },
@@ -51,7 +51,7 @@ function fittingSize({ width, height }: Box): WidgetSize {
 
 /**
  * Quanto conteúdo o card mostra: o menor entre o tamanho do layout e o que cabe
- * (TAM-06, AD-142). Sem medida (card ainda sem tamanho), vale o tamanho do layout.
+ * (TAM-06, AD-153). Sem medida (card ainda sem tamanho), vale o tamanho do layout.
  */
 export function densityFor(size: WidgetSize, box: Box | null): WidgetSize {
   if (!box || box.width <= 0 || box.height <= 0) return size
