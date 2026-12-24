@@ -1,8 +1,6 @@
 # Tamanhos de Widget Specification
 
-**Approved**:
-
-> Rascunho da rodada 1. Os critérios assumem a opção recomendada de cada pergunta aberta.
+**Approved**: 2026-12-24 - user: "brabo curti, pode implementar" (resposta ao mockup e às 4 perguntas; vale a opção recomendada de cada uma)
 
 ## Problem Statement
 
@@ -23,13 +21,13 @@ Hoje o widget é arrastado e redimensionado livremente (grade de 12 colunas, mí
 
 ## Conflito com decisão ativa
 
-**AD-011** diz que o usuário "arrasta e redimensiona os widgets" numa grade. Três tamanhos fixos trocam o redimensionamento livre. O rascunho assume essa troca (pergunta 1); se aprovada, um novo AD refina AD-011 e AD-046.
+**AD-011** diz que o usuário "arrasta e redimensiona os widgets" numa grade. Três tamanhos fixos trocam o redimensionamento livre. Troca aprovada com o design; registrada em AD-141, que refina AD-011 e AD-046.
 
 ## Out of Scope
 
 | Feature | Reason |
 | ------- | ------ |
-| Layout diferente por usuário | Pergunta 2; a recomendação é um layout por dashboard |
+| Layout diferente por usuário | Pergunta 2: um layout por dashboard |
 | Layout salvo por dispositivo (tablet, celular) | O arranjo menor é derivado do salvo |
 | "Ver tudo" / abrir o widget em tela cheia | Não foi pedido |
 | Tipos novos de gráfico | AD-009 |
@@ -62,18 +60,18 @@ Avisos "+N" e "Mostrando X de N" só aparecem quando algo foi de fato omitido.
 
 | Assumption / decision | Chosen default | Rationale | Confirmed? |
 | --------------------- | -------------- | --------- | ---------- |
-| Redimensionamento livre | Sai; ficam os botões P, M, G | Pedido "3 tipos" | n (pergunta 1) |
-| Quem monta o visual | Quem tem permissão de editar; vale para todos que veem | AD-043, AD-048 | n (pergunta 2) |
-| Conteúdo do Pequeno | Número-resumo e minigráfico | Legível em 228 × 176 px | n (pergunta 3) |
-| Dimensões dos tamanhos | 3×2, 6×4, 12×5 | Quatro P ou dois M por linha | n (pergunta 4) |
-| Conteúdo × espaço real | Usa o menor entre o tamanho escolhido e o que cabe | "Todas responsivas" | n |
-| Tablet e celular | Rearranjo só de exibição; o salvo não muda | Evita estragar o arranjo de desktop | n |
-| Edição abaixo de 560 px | Troca tamanho; não arrasta | 12 colunas em 358 px não servem | n |
-| Dashboards já salvos | Mantêm `x`, `y`, `w`, `h`; nada é migrado; nenhum botão fica marcado se a medida não for um dos três | Sem surpresa para quem já montou | n |
-| Widget novo | M (6 × 4), no lugar do atual 4 × 4 | Um dos três tamanhos | n |
-| IA e assistente | `create_widget`, `resize_widget` e geração de dashboard arredondam para o tamanho mais próximo | Mesma regra para todos | n |
-| Clique para filtrar | Vale nas marcas visíveis que representam uma linha; "Outros" e "resto" não filtram | XFL-02 | n |
-| Exportação | CSV leva tudo; PNG leva o que está na tela | AD-108 | n |
+| Redimensionamento livre | Sai; ficam os botões P, M, G | Pedido "3 tipos" | y (pergunta 1) |
+| Quem monta o visual | Quem tem permissão de editar; vale para todos que veem | AD-043, AD-048 | y (pergunta 2) |
+| Conteúdo do Pequeno | Número-resumo e minigráfico | Legível em 228 × 176 px | y (pergunta 3) |
+| Dimensões dos tamanhos | 3×2, 6×4, 12×5 | Quatro P ou dois M por linha | y (pergunta 4) |
+| Conteúdo × espaço real | Usa o menor entre o tamanho escolhido e o que cabe | "Todas responsivas" | n - suposição do design, não perguntada |
+| Tablet e celular | Rearranjo só de exibição; o salvo não muda | Evita estragar o arranjo de desktop | n - suposição do design, não perguntada |
+| Edição abaixo de 560 px | Troca tamanho; não arrasta | 12 colunas em 358 px não servem | n - suposição do design, não perguntada |
+| Dashboards já salvos | Mantêm `x`, `y`, `w`, `h`; nada é migrado; nenhum botão fica marcado se a medida não for um dos três | Sem surpresa para quem já montou | n - suposição do design, não perguntada |
+| Widget novo | M (6 × 4), no lugar do atual 4 × 4 | Um dos três tamanhos | n - suposição do design, não perguntada |
+| IA e assistente | `create_widget`, `resize_widget` e geração de dashboard arredondam para o tamanho mais próximo | Mesma regra para todos | n - suposição do design, não perguntada |
+| Clique para filtrar | Vale nas marcas visíveis que representam uma linha; "Outros" e "resto" não filtram | XFL-02 | n - suposição do design, não perguntada |
+| Exportação | CSV leva tudo; PNG leva o que está na tela | AD-108 | n - suposição do design, não perguntada |
 
 ## Acceptance Criteria
 
@@ -95,4 +93,4 @@ Avisos "+N" e "Mostrando X de N" só aparecem quando algo foi de fato omitido.
 16. WHEN um título, categoria, célula ou item não cabe THEN o sistema SHALL cortar com reticências e manter o texto inteiro na dica [TAM-24]
 17. WHEN a IA cria ou redimensiona um widget THEN o resultado SHALL ser um dos três tamanhos: P se `w ≤ 3`; G se `w ≥ 9`; senão M [TAM-25]
 
-**Open questions:** 1 a 4 (redimensionamento livre, layout por usuário, conteúdo do Pequeno, dimensões).
+**Open questions:** none - as 4 foram resolvidas na aprovação.

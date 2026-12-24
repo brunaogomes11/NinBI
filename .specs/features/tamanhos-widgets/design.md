@@ -1,7 +1,7 @@
 # Tamanhos de Widget Design
 
 **Spec**: `.specs/features/tamanhos-widgets/spec.md`
-**Status**: Draft
+**Status**: Approved (2026-12-24)
 **Mockup**: `.specs/features/tamanhos-widgets/mockup.html` (o mapa é um substituto esquemático; no produto continua o Leaflet)
 
 ## Arquitetura
@@ -27,12 +27,12 @@ Sem medida (jsdom), `density` é o tamanho do layout.
 
 ## Testes existentes que mudam de expectativa
 
-Os de alça de redimensionamento (`DashboardGrid`/edição) e de widget novo 4×4 (`draft.test.ts`), além dos de posição da IA. Trocar a expectativa sem afrouxar asserções, registrado no novo AD (como em AD-041).
+Os de alça de redimensionamento (`DashboardGrid`/edição) e de widget novo 4×4 (`draft.test.ts`), além dos de posição da IA. Trocar a expectativa sem afrouxar asserções, registrado em AD-141 (como em AD-041).
 
-## Decisões propostas (registrar após aprovação)
+## Decisões
 
-- AD novo: três tamanhos fixos substituem o redimensionamento livre (refina AD-011 e AD-046).
-- AD novo: conteúdo = menor entre o tamanho do layout e o que cabe no card.
+- AD-141: três tamanhos fixos substituem o redimensionamento livre (refina AD-011 e AD-046).
+- AD-142: conteúdo = menor entre o tamanho do layout e o que cabe no card.
 
 ## Riscos
 
