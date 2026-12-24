@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common'
 import { APP_GUARD } from '@nestjs/core'
+import { OAuthModule } from '../oauth/oauth.module'
 import { AuthController } from './auth.controller'
 import { AuthService } from './auth.service'
 import { LoginThrottleService } from './login-throttle.service'
@@ -9,6 +10,7 @@ import { SessionGuard } from './session.guard'
 import { SessionService } from './session.service'
 
 @Module({
+  imports: [OAuthModule],
   controllers: [AuthController],
   providers: [
     AuthService,

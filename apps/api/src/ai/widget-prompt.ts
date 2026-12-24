@@ -229,7 +229,14 @@ export function buildWidgetMessages(input: {
   ]
 }
 
-function errorText(error: QueryErrorInfo, dialect: PromptDialect): string {
+/**
+ * O erro de execução como pode ir a um modelo de fora: a mensagem só em erro de sintaxe do
+ * dialeto; nos demais, só o código, porque a mensagem pode trazer valores do banco (FIX-04).
+ */
+export function errorText(
+  error: QueryErrorInfo,
+  dialect: PromptDialect,
+): string {
   if (error.code !== 'QUERY_FAILED') return error.message
   if (error.dbCode && syntaxCodes(dialect).has(error.dbCode)) {
     return error.message

@@ -365,3 +365,73 @@ export type LlmSettingsRow = typeof llmSettings.$inferSelect
 export type TeamRow = typeof teams.$inferSelect
 export type DashboardShareRow = typeof dashboardShares.$inferSelect
 export type AssistantMessageRow = typeof assistantMessages.$inferSelect
+
+export const oauthClientKindEnum = pgEnum('oauth_client_kind', [
+  'DYNAMIC',
+  'METADATA_DOCUMENT',
+])
+export const oauthTokenKindEnum = pgEnum('oauth_token_kind', [
+  'ACCESS',
+  'REFRESH',
+])
+
+/** Cliente OAuth do MCP: registro dinâmico (UUID) ou Client ID Metadata Document (URL https). */
+export const oauthClients = pgTable('oauth_clients', {
+  id: text('id').primaryKey(),
+  kind: oauthClientKindEnum('kind').notNull(),
+  name: varchar('name', { length: 100 }).notNull(),
+  redirectUris: jsonb('redirect_uris').$type<string[]>().notNull(),
+  metadataFetchedAt: timestamptz('metadata_fetched_at'),
+  createdAt: timestamptz('created_at').notNull(),
+})
+
+/** Autorização de um usuário a um cliente: o "aplicativo autorizado" (MCPS-08). */
+export const oauthGrants = pgTable(
+  'oauth_grants',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    clientId: text('client_id')
+      .notNull()
+      .references(() => oauthClients.id, { onDelete: 'cascade' }),
+    createdAt: timestamptz('created_at').notNull(),
+    lastUsedAt: timestamptz('last_used_at'),
+    revokedAt: timestamptz('revoked_at'),
+  },
+  (table) => [
+    uniqueIndex('oauth_grants_active_uq')
+      .on(table.userId, table.clientId)
+      .where(sql`${table.revokedAt} IS NULL`),
+    index('oauth_grants_user_id_idx').on(table.userId),
+  ],
+)
+
+export const oauthCodes = pgTable('oauth_codes', {
+  codeHash: text('code_hash').primaryKey(),
+  grantId: uuid('grant_id')
+    .notNull()
+    .references(() => oauthGrants.id, { onDelete: 'cascade' }),
+  redirectUri: text('redirect_uri').notNull(),
+  codeChallenge: text('code_challenge').notNull(),
+  resource: text('resource').notNull(),
+  expiresAt: timestamptz('expires_at').notNull(),
+  usedAt: timestamptz('used_at'),
+})
+
+export const oauthTokens = pgTable(
+  'oauth_tokens',
+  {
+    tokenHash: text('token_hash').primaryKey(),
+    grantId: uuid('grant_id')
+      .notNull()
+      .references(() => oauthGrants.id, { onDelete: 'cascade' }),
+    kind: oauthTokenKindEnum('kind').notNull(),
+    resource: text('resource').notNull(),
+    expiresAt: timestamptz('expires_at').notNull(),
+    replacedAt: timestamptz('replaced_at'),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (table) => [index('oauth_tokens_grant_id_idx').on(table.grantId)],
+)

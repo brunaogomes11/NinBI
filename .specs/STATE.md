@@ -770,6 +770,76 @@
 - **Date**: 2026-11-17
 - **Status**: active
 
+### AD-141 (active)
+- **Decision**: O NinBI é seu próprio servidor de autorização OAuth 2.1 para o MCP: metadados RFC 9728 e RFC 8414 em `/.well-known` (fora do prefixo `api`), registro dinâmico (RFC 7591) e Client ID Metadata Documents, só clientes públicos com PKCE `S256`, consentimento numa página do SPA (`/oauth/autorizar`) sobre a sessão por cookie. Tokens opacos de 32 bytes guardados como SHA-256 (padrão de `sessions`): acesso 1 h, refresh 30 d com rotação; reuso de código ou de refresh girado revoga o grant. Um escopo só, `ninbi`; o poder vem do papel do usuário, conferido a cada chamada.
+- **Reason**: Usuário escolheu OAuth 2.1 (mcp-server Q de autenticação) e aprovou CIMD + registro dinâmico (Q2). Self-hosted (AD-001) desaconselha exigir um servidor de autorização externo; o SDK v2 só cobre o lado do servidor de recurso.
+- **Trade-off**: Código de OAuth próprio para manter e auditar; busca do CIMD é uma saída de rede para URL informada pelo cliente (SSRF mitigado em design).
+- **Scope**: mcp-server.
+- **Date**: 2026-12-21
+- **Status**: active
+
+### AD-142 (active)
+- **Decision**: `NINBI_PUBLIC_URL` é a única fonte de `issuer`, `resource` (`<url>/mcp`) e dos endpoints dos metadados. Sem ela o MCP fica desligado (`/mcp` e `/.well-known` respondem 404) e a aba "Aplicativos" avisa.
+- **Reason**: A spec MCP exige `resource` canônico; derivar do cabeçalho `Host` atrás de proxy é frágil e falsificável.
+- **Trade-off**: Mais uma variável obrigatória para quem quer o MCP.
+- **Scope**: mcp-server.
+- **Date**: 2026-12-21
+- **Status**: active
+
+### AD-143 (active)
+- **Decision**: `/mcp` é Streamable HTTP sem estado: `createMcpHandler` de `@modelcontextprotocol/server@2.4.0` monta um `McpServer` por requisição para o usuário do token, resposta JSON, sem SSE nem sessão MCP; `GET`/`DELETE` respondem 405. Corpo até 1 MB, 120 chamadas por minuto por grant, `Origin` só o de `NINBI_PUBLIC_URL` quando presente. As ferramentas listadas dependem do papel.
+- **Reason**: Usuário escolheu "HTTP em /mcp na API". Sem estado escala com várias réplicas da API e não exige guardar sessão.
+- **Trade-off**: Sem notificações do servidor para o cliente (nenhuma ferramenta precisa).
+- **Scope**: mcp-server.
+- **Date**: 2026-12-21
+- **Status**: active
+
+### AD-144 (active)
+- **Decision**: Dashboards são alterados pelo MCP por `edit_dashboard { dashboardId, version, operations[] }`, com 13 operações no vocabulário do assistente (AD-122) mas com a consulta escrita pela IA, aplicadas em ordem por `applyOperations` (puro), tudo ou nada, e gravadas por `DashboardsService.save` com a versão informada (AD-043). Consulta com escrita recusa a chamada (validador do tipo da conexão). Widgets de fonte MCP só aceitam mover, remover e título.
+- **Reason**: MCPS-20 a MCPS-22; não expor o documento inteiro evita a IA reescrever o que não entendeu; mesma gravação garante o conflito de versão com a interface (MCPS-24).
+- **Trade-off**: Duas listas de operações parecidas (assistente e MCP) para manter.
+- **Scope**: mcp-server.
+- **Date**: 2026-12-21
+- **Status**: active
+
+### AD-145 (active)
+- **Decision**: Todo widget criado ou com consulta alterada pelo MCP é executado uma vez (`maxRows: 1`, prazo padrão, valores padrão dos filtros, até 20 por chamada) e a IA recebe só os nomes das colunas ou o erro, nunca linhas. Erro de execução não impede a gravação. O schema devolvido por `get_connection_schema` inclui os exemplos de valores já guardados (AD-039), como no assistente.
+- **Reason**: Q1 aprovada: sem retorno a IA salva widgets quebrados; sem linhas o provedor do cliente não recebe dados de negócio.
+- **Trade-off**: Uma execução por widget alterado no banco do usuário; exemplos do schema ainda chegam ao cliente (desligáveis por elemento).
+- **Scope**: mcp-server.
+- **Date**: 2026-12-21
+- **Status**: active
+
+### AD-146 (active)
+- **Decision**: A aba "Aplicativos" de Configurações vale para todo papel (`permission: null` em `SETTINGS_TABS`), então o Visualizador passa a ver o item Configurações na sidebar só com essa aba. `edit_dashboard` não é registrado para o Visualizador (ACL-02).
+- **Reason**: Todo usuário pode autorizar um cliente MCP e precisa revogá-lo (MCPS-08).
+- **Trade-off**: Muda ROLE-04: a sidebar do Visualizador ganha Configurações.
+
+### AD-147 (active)
+- **Decision**: Correções da revisão do PR `brunaogomes11/NinBI#1`. (1) O erro da sondagem segue a regra FIX-04: mensagem só em erro de sintaxe do dialeto, nos demais só o código do banco. (2) A sondagem tem prazo total de 30 s por chamada; o que não couber volta `skipped`. (3) `create_dashboard` ensaia as operações num rascunho antes de criar e remove o dashboard se a gravação falhar. (4) `/mcp` lê o corpo até 1 MB e responde 413 em JSON-RPC acima disso. (5) `NINBI_TRUST_PROXY` liga o `trust proxy` do Express (número de proxies ou lista; `true` recusado); vazio ignora `X-Forwarded-For`. (6) `set_connection` revalida também os filtros por consulta. (7) Tokens e códigos vencidos são apagados a cada emissão, no máximo uma vez por hora.
+- **Reason**: Revisão do PR: vazamento de valores do banco, dashboard vazio em criação recusada, limite de registro global atrás de proxy, 500 em corpo acima de 100 KB.
+- **Trade-off**: Atrás de proxy, sem `NINBI_TRUST_PROXY` o limite de registro continua valendo para a instalação inteira; o compose do Coolify já vem com 1.
+
+### AD-148 (active)
+- **Decision**: Trocar a própria senha (`POST /api/auth/password`) e receber senha provisória do Admin (`reset-password`) revogam todos os aplicativos autorizados do usuário, como desativar já fazia. A primeira senha depois da provisória não revoga de novo: não há aplicativo a revogar, porque a provisória já revogou e não autoriza nada (MCPS-03).
+- **Reason**: Pergunta da revisão do PR `brunaogomes11/NinBI#1`, respondida pelo usuário ("Sim revogar"): quem autorizou um aplicativo com a conta invadida não pode manter o acesso depois da troca.
+- **Trade-off**: Trocar a senha obriga a autorizar de novo cada cliente MCP.
+
+### AD-149 (active)
+- **Decision**: Sugestões da segunda revisão do PR `brunaogomes11/NinBI#1`. (1) Toda resposta da API e do web leva `Content-Security-Policy: frame-ancestors 'none'` e `X-Frame-Options: DENY`. (2) Clientes OAuth sem nenhum grant são apagados uma semana depois do registro, na limpeza por hora, que agora também roda a cada registro. (3) Limite de linhas menor pedido por quem chama (`maxRows` da sondagem) devolve `rowLimit` com o limite usado e é registrado como `result=ok`; `truncated` no log continua sendo só o limite da instalação. (4) "Copiar" na aba Aplicativos seleciona o campo quando o navegador não oferece a área de transferência (http fora do localhost).
+- **Reason**: Defesa contra clickjacking que não dependa só do cookie SameSite=Lax; registro dinâmico sem crescer sem fim; log de consultas fiel; NinBI por http na rede local.
+- **Trade-off**: O NinBI não pode ser embutido em iframe (não era recurso do produto). Um cliente que se registra e só é autorizado depois de uma semana precisa se registrar de novo.
+
+### AD-150 (active)
+- **Decision**: `get_dashboard` do servidor MCP devolve os filtros completos: valor padrão, opções fixas e consulta das opções.
+- **Reason**: Palavras do usuário: "Manter filtros completos". A IA do cliente precisa desses valores para alterar filtros sem adivinhar.
+- **Trade-off**: Valores digitados no dashboard (opções fixas e valor padrão, que costumam vir dos dados) chegam à IA do cliente MCP. Não é resultado de consulta, então AD-005 não se aplica; o assistente interno continua recebendo só nome, parâmetro e tipo.
+
+### AD-151 (active)
+- **Decision**: Correções da terceira revisão do PR `brunaogomes11/NinBI#1`. (1) Trocar a própria senha encerra também as outras sessões do usuário e mantém a de quem trocou, além de revogar os aplicativos (completa AD-148). (2) A descrição de `edit_dashboard` ensina filtros só como `$parametro`, o único estilo que `bindSqlParams` troca, com o exemplo `$nome IS NULL OR coluna = $nome`. (3) Filtro criado sem valor padrão recebe o vazio do tipo (`emptyFilterValue` em `@ninbi/contracts`, a mesma regra do assistente do web), e trocar o tipo sem dar padrão zera o padrão. (4) O limite de 1 MB vale para `/mcp/` e `/MCP`, que o Express leva ao mesmo controller. (5) Widget posto em cima de outro na mesma aba é recusado; a conferência é no fim da chamada e só nos widgets que a chamada criou ou moveu.
+- **Reason**: Quem invadiu a conta e segue logado autorizaria o aplicativo de novo; `:parametro` e `@parametro` gravavam widgets quebrados; `MULTI_SELECT` e `DATE_RANGE` sem padrão eram recusados apesar de a ferramenta dizer que é opcional.
+- **Trade-off**: Trocar a senha desloga os outros navegadores do usuário. Conferir a sobreposição só no fim deixa trocar dois widgets de lugar, mas a recusa aponta a última operação que posicionou o widget, não necessariamente a que causou o conflito.
+
 ## Handoff
 
 - **Feature**: MVP do NinBI, oito features em `.specs/features/`, nesta ordem de dependência:
@@ -786,6 +856,7 @@
 - **In-progress** (file:line): none
 - **Next step**: Design e Tasks de `fundacao-auth`, depois as demais features na ordem acima. A verificação de telas está dispensada (AD-023).
 - **Fontes SQL** (2026-11-16): `features/fontes-sql` tem spec aprovada, design e tasks (39 tasks, 83 checks) em rascunho aguardando aprovação; só começa depois de `interatividade` terminar (mesmos módulos). Decisões: AD-135 (substitui AD-002), AD-136, AD-137.
+- **MCP Server** (2026-12-21): `features/mcp-server` implementada (T1 a T14), na branch `claude/youthful-lamport-8u3g5e`. Servidor OAuth 2.1 próprio, `/mcp` com 8 ferramentas, página `/oauth/autorizar` e aba Aplicativos. Prova manual com a API compilada sobre Postgres 16 em `proofs.md`; revisão independente pendente. Decisões: AD-141 a AD-151 (AD-147 a AD-151: revisões do PR).
 - **Blockers**: none
 - **Uncommitted files**: `.specs/` inteiro (o projeto ainda não é um repositório git)
 - **Branch**: none

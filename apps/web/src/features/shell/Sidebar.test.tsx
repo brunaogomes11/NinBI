@@ -67,10 +67,11 @@ describe('Sidebar', () => {
   it.each([
     ['ADMIN', true],
     ['EDITOR', true],
-    ['VIEWER', false],
+    ['VIEWER', true],
   ] as const)(
-    // Com a aba "Conexões" ligada (AD-041), o Editor também vê Configurações.
-    'ROLE-04 só Admin vê Configurações na sidebar (%s)',
+    // Com a aba "Conexões" ligada (AD-041), o Editor também vê Configurações;
+    // com a aba "Aplicativos" (AD-146), o Visualizador também.
+    'ROLE-04 quem vê Configurações na sidebar (%s)',
     async (role, visible) => {
       await renderSidebar(role)
       await screen.findByRole('button', { name: 'Claro' })

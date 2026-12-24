@@ -7,7 +7,14 @@ import { ServeStaticModule } from '@nestjs/serve-static'
     ServeStaticModule.forRootAsync({
       useFactory: () => {
         const rootPath = process.env.WEB_DIST_DIR
-        return rootPath ? [{ rootPath, exclude: ['/api/{*path}'] }] : []
+        return rootPath
+          ? [
+              {
+                rootPath,
+                exclude: ['/api/{*path}', '/mcp', '/.well-known/{*path}'],
+              },
+            ]
+          : []
       },
     }),
   ],
