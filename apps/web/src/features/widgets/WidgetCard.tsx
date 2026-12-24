@@ -11,6 +11,7 @@ import {
   type KeyboardEvent,
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
 } from 'react'
@@ -234,7 +235,9 @@ function WidgetMenu({
 }
 
 const SIZE_BUTTON =
-  'h-6 min-w-6 rounded-control px-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-ring'
+  // O anel é interno, porque o grupo recorta o que passa da borda do botão; no ativo ele
+  // entra mais, para sobrar fundo ciano em volta e o anel escuro aparecer.
+  'h-6 min-w-6 rounded-control px-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
 
 /** Os botões P, M e G; nenhum fica marcado numa medida livre (TAM-01, TAM-02). */
 function SizeButtons({
@@ -262,7 +265,8 @@ function SizeButtons({
           onClick={() => onResize(size)}
           className={cn(
             SIZE_BUTTON,
-            chosen === size && 'bg-primary text-primary-foreground',
+            chosen === size &&
+              'bg-primary text-primary-foreground focus-visible:-outline-offset-4 focus-visible:outline-primary-foreground',
           )}
         >
           {size}
@@ -289,6 +293,7 @@ function CardTitle({
   onMove?: (direction: MoveDirection) => void
   className?: string
 }) {
+  const hintId = useId()
   if (!onMove) {
     return (
       <h3 className={cn('truncate font-semibold', className)} title={title}>
@@ -303,23 +308,30 @@ function CardTitle({
     onMove(direction)
   }
   return (
-    <h3
-      className={cn(
-        DRAG_HANDLE_CLASS,
-        'cursor-move touch-none select-none font-semibold',
-        className,
-      )}
-    >
-      <button
-        type="button"
-        title={title}
-        aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"
-        onKeyDown={move}
-        className="block w-full cursor-move truncate text-left font-semibold"
+    <>
+      <h3
+        className={cn(
+          DRAG_HANDLE_CLASS,
+          'cursor-move touch-none select-none font-semibold',
+          className,
+        )}
       >
-        {title}
-      </button>
-    </h3>
+        <button
+          type="button"
+          title={title}
+          aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"
+          aria-describedby={hintId}
+          onKeyDown={move}
+          className="block w-full cursor-move truncate text-left font-semibold"
+        >
+          {title}
+        </button>
+      </h3>
+      {/* fora do h3, para não entrar no nome do título */}
+      <span id={hintId} className="sr-only">
+        {MESSAGES.widgetMoveHint}
+      </span>
+    </>
   )
 }
 

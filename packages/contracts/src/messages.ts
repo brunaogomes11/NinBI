@@ -125,6 +125,7 @@ export const MESSAGES = {
     `Mostrando ${shown} de ${total} categorias`,
   widgetSizeNames: { P: 'Pequeno', M: 'Médio', G: 'Grande' },
   widgetSizeGroup: (title: string) => `Tamanho de ${title}`,
+  widgetMoveHint: 'Use as setas para mover',
   moreCategories: (n: number) =>
     n === 1 ? '+1 categoria' : `+${n} categorias`,
   moreItems: (n: number) => (n === 1 ? '+1 item' : `+${n} itens`),

@@ -63,16 +63,18 @@ export function PieChartView({
     items.map((item) => item.label),
     'c',
   )
+  // O "Resto" do P é o fundo da rosca; "Outros" é uma categoria da legenda e precisa de
+  // contraste com o card sem repetir a cor de nenhuma série.
+  const aggregate = density === 'P' ? 'var(--muted)' : 'var(--foreground)'
   const slices = items.map((item, i) => ({
     ...item,
     key: `c${i}`,
-    fill: item.index === null ? 'var(--muted)' : `var(--color-c${i})`,
+    fill: item.index === null ? aggregate : `var(--color-c${i})`,
   }))
   const clickable = sliceInteraction(items, interaction)
   const legend = items.map((item, i) => ({
     key: `c${i}`,
-    color:
-      item.index === null ? 'var(--muted)' : (config[`c${i}`]?.color ?? ''),
+    color: item.index === null ? aggregate : (config[`c${i}`]?.color ?? ''),
     label: item.label,
     detail:
       density === 'G'
