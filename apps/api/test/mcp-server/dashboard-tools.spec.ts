@@ -612,6 +612,43 @@ describe('ferramentas de dashboard', () => {
     ])
   })
 
+  it('TAM-28 size em conflito com w/h numa operação posterior não grava nenhuma', async () => {
+    const created = toolJson(
+      await call(editorMcp, 'create_dashboard', {
+        name: 'Atômico',
+        connectionId,
+      }),
+    ) as { dashboardId: string; version: number }
+    const refused = toolJson(
+      await call(editorMcp, 'edit_dashboard', {
+        dashboardId: created.dashboardId,
+        version: created.version,
+        operations: [
+          { type: 'rename_dashboard', name: 'Mudou' },
+          { type: 'create_tab', ref: 'nova', name: 'Nova' },
+          {
+            type: 'create_widget',
+            tabId: 'nova',
+            title: 'Conflito',
+            query: 'SELECT sum(valor) AS total FROM pedidos',
+            visualization: 'TABLE',
+            size: 'P',
+            layout: { x: 0, y: 0, w: 6 },
+          },
+        ],
+      }),
+    )
+    expect(refused.code).toBe('INVALID_OPERATION')
+    expect(refused.message).toContain('size P é 3x2')
+    const read = toolJson(
+      await call(editorMcp, 'get_dashboard', {
+        dashboardId: created.dashboardId,
+      }),
+    ) as { name: string; version: number; tabs: unknown[] }
+    expect(read).toMatchObject({ name: 'Atômico', version: created.version })
+    expect(read.tabs).toHaveLength(1)
+  })
+
   it('MCPS-26 nenhuma resposta traz linhas de dados', () => {
     const text = JSON.stringify(results)
     expect(text).not.toContain('"rows"')

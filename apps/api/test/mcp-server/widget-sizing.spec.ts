@@ -218,4 +218,32 @@ describe('tamanho do widget pelo MCP', () => {
     expect(refusal).toContain('sobrepõe o widget "B"')
     expect(refusal).toContain('ficou no tamanho M (6x4)')
   })
+
+  it('TAM-27 tamanho fora de P, M e G é recusado antes de aplicar', () => {
+    for (const size of ['X', 'm', null, 2]) {
+      expect(
+        dashboardOperationsSchema.safeParse([create({ size })]).success,
+      ).toBe(false)
+    }
+  })
+
+  it.each([
+    ['P', 10],
+    ['M', 7],
+    ['G', 1],
+  ] as const)('TAM-30 %s que passa da coluna 12 é recusado', (size, x) => {
+    expect(
+      reason(draft(FREE), create({ size, layout: { x, y: 0 } })),
+    ).toContain(`e x + w <= 12; o tamanho do widget é ${size} (`)
+  })
+
+  it('TAM-30 widget criado e redimensionado na mesma chamada sai com o tamanho final', () => {
+    const result = apply(draft(FREE), create({ ref: 'novo', size: 'P' }), {
+      type: 'move_widget',
+      widgetId: 'novo',
+      size: 'G',
+    })
+    expect(layoutOf(result, 'Novo')).toEqual({ x: 0, y: 0, ...WIDGET_SIZES.G })
+    expect(result.placedWidgetIds).toHaveLength(1)
+  })
 })

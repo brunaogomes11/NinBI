@@ -387,6 +387,123 @@ describe('conteúdo do card por tamanho', () => {
     },
   )
 
+  // Opções de mapeamento fora do padrão: conta as formas desenhadas, não só os textos.
+  it.each([
+    ['P', 6],
+    ['M', 24],
+    ['G', 48],
+  ] as const)(
+    'TAM-08 barras empilhadas em %s desenham %i retângulos',
+    async (size, count) => {
+      const { container } = open('BAR', size, MONTHS, {
+        mapping: { x: 'mes', series: SERIES, stacked: true, horizontal: false },
+      })
+      await waitFor(() =>
+        expect(
+          container.querySelectorAll('.recharts-bar-rectangle path'),
+        ).toHaveLength(count),
+      )
+    },
+  )
+
+  it.each([
+    ['P', 1],
+    ['M', 3],
+    ['G', 4],
+  ] as const)(
+    'TAM-07 área empilhada em %s desenha %i áreas',
+    async (size, count) => {
+      const { container } = open('AREA', size, MONTHS, {
+        mapping: { x: 'mes', series: SERIES, stacked: true },
+      })
+      await waitFor(() =>
+        expect(
+          container.querySelectorAll('path.recharts-area-area'),
+        ).toHaveLength(count),
+      )
+    },
+  )
+
+  it.each([
+    ['P', 2],
+    ['M', 5],
+    ['G', 13],
+  ] as const)('TAM-09 donut em %s desenha %i fatias', async (size, count) => {
+    const { container } = open('PIE', size, CATEGORIES, {
+      mapping: { category: 'c', value: 'v', donut: true },
+    })
+    await waitFor(() =>
+      expect(
+        container.querySelectorAll('.recharts-pie-sector path'),
+      ).toHaveLength(count),
+    )
+  })
+
+  it.each(['P', 'M', 'G'] as const)(
+    'TAM-12 KPI sem variação em %s não desenha o chip',
+    async (size) => {
+      const { container } = open('KPI', size, resultOf(['total'], [[7]]), {
+        mapping: { value: 'total', change: null },
+      })
+      expect(await screen.findByText('7')).toBeInTheDocument()
+      expect(container.querySelector('[data-direction]')).toBeNull()
+    },
+  )
+
+  it.each(['P', 'M', 'G'] as const)(
+    'TAM-14 lista em %s sem texto secundário nem valores só mostra o principal',
+    async (size) => {
+      const { container } = open('LIST', size, resultOf(['n'], [['Um']]), {
+        mapping: { primary: 'n', secondary: null, values: [] },
+      })
+      await screen.findByText('Um')
+      expect(container.querySelectorAll('li p')).toHaveLength(1)
+      expect(container.querySelectorAll('li > span')).toHaveLength(0)
+    },
+  )
+
+  it('TAM-15 mapa G sem coluna de rótulo desenha os pontos sem chip', async () => {
+    const { container } = open(
+      'MAP',
+      'G',
+      resultOf(['lat', 'lon'], [[-3, -60]]),
+      {
+        mapping: { lat: 'lat', lon: 'lon', label: null },
+      },
+    )
+    await waitFor(() =>
+      expect(container.querySelectorAll('.leaflet-marker-icon')).toHaveLength(
+        1,
+      ),
+    )
+    expect(container.querySelector('.leaflet-marker-icon')).toHaveTextContent(
+      '',
+    )
+  })
+
+  it.each(['LINE', 'AREA'])(
+    'TAM-24 o último rótulo do eixo X de %s não vira só reticências',
+    async (visualization) => {
+      const names = ['Loja do Centro Histórico', 'Leste', 'Sul']
+      const { container } = open(
+        visualization,
+        'G',
+        resultOf(
+          ['mes', 'a'],
+          names.map((name, i) => [name, i + 1]),
+        ),
+        { mapping: { x: 'mes', series: ['a'], stacked: false } },
+      )
+      // os ticks do eixo X são os textos que não são número
+      const labels = () =>
+        [...container.querySelectorAll('.recharts-surface text')]
+          .map((tick) => tick.lastChild?.textContent ?? '')
+          .filter((text) => Number.isNaN(Number(text.replace(',', '.'))))
+      await waitFor(() => expect(labels()).toHaveLength(3))
+      expect(labels().at(-1)).toBe('Sul')
+    },
+  )
+
   it.each([
     [279, 500, 'P'],
     [280, 500, 'M'],
