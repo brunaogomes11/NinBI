@@ -1,3 +1,4 @@
+import { MESSAGES, type WidgetSize } from '@ninbi/contracts'
 import { useEffect, useId, useRef, useState } from 'react'
 import {
   Area,
@@ -24,7 +25,10 @@ import {
   seriesColor,
   tickInterval,
 } from '../mapping/chart-data'
+import { cartesianCut, headline, shortLabel } from '../mapping/density'
 import { type RowInteraction, rowProps } from '../row-interaction'
+import { WidgetNote } from '../WidgetMessage'
+import { categoryTick } from './CategoryTick'
 import { AXIS_PROPS, GRID_PROPS, NinbiTooltip } from './chart-theme'
 
 export interface CartesianMapping {
@@ -40,7 +44,10 @@ export interface CartesianChartViewProps {
   mapping: CartesianMapping
   /** Presente quando o widget tem "Ao clicar" e a página está em visualização. */
   interaction?: RowInteraction
+  density?: WidgetSize
 }
+
+const MAX_TICK = { x: 16, y: 11 } as const
 
 interface DotProps {
   cx?: number
@@ -81,30 +88,29 @@ function useWidth() {
   return { ref, width }
 }
 
-export function CartesianChartView({
-  visualization,
-  data,
-  mapping,
-  interaction,
-}: CartesianChartViewProps) {
-  const { ref, width } = useWidth()
-  const gradientId = `area-${useId().replace(/:/g, '')}`
-  const config = buildChartConfig(mapping.series)
-  const keys = mapping.series.map((_, i) => `s${i}`)
-  const stackId = mapping.stacked ? 'a' : undefined
-  const horizontal = visualization === 'BAR' && mapping.horizontal === true
+/** O P não tem eixos, grade nem legenda; linha e área usam a faixa dos próprios valores. */
+function miniParts(visualization: CartesianChartViewProps['visualization']) {
+  return [
+    visualization === 'BAR' ? null : (
+      <YAxis key="y" hide domain={['dataMin', 'dataMax']} />
+    ),
+    <ChartTooltip key="tooltip" content={<NinbiTooltip />} />,
+  ]
+}
+
+function fullParts(
+  data: CartesianPoint[],
+  seriesCount: number,
+  horizontal: boolean,
+  width: number | null,
+) {
+  const labels = data.map((point) => point.xLabel)
   const interval = tickInterval(
-    data.map((point) => point.xLabel),
+    labels.map((label) => shortLabel(label, MAX_TICK.x)),
     width ?? Number.POSITIVE_INFINITY,
   )
-  const single = data.length === 1
-  const oneSeries = keys.length === 1
-
-  const common = {
-    data,
-    margin: { top: 8, right: 8, bottom: 0, left: 0 },
-  }
-  const children = [
+  const long = (max: number) => labels.some((label) => label.length > max)
+  return [
     <CartesianGrid
       key="grid"
       {...GRID_PROPS}
@@ -124,6 +130,7 @@ export function CartesianChartView({
         dataKey="xLabel"
         interval={interval}
         {...AXIS_PROPS}
+        {...(long(MAX_TICK.x) && { tick: categoryTick(MAX_TICK.x) })}
         tickMargin={8}
       />
     ),
@@ -135,6 +142,7 @@ export function CartesianChartView({
         interval={0}
         width={72}
         {...AXIS_PROPS}
+        {...(long(MAX_TICK.y) && { tick: categoryTick(MAX_TICK.y) })}
       />
     ) : (
       <YAxis
@@ -145,101 +153,168 @@ export function CartesianChartView({
       />
     ),
     <ChartTooltip key="tooltip" content={<NinbiTooltip />} />,
-    keys.length > 1 ? (
+    seriesCount > 1 ? (
       <ChartLegend key="legend" content={<ChartLegendContent />} />
     ) : null,
   ]
+}
+
+/** O número do P: último valor ou, nas barras, o maior de todos (TAM-07, TAM-08). */
+function Headline({
+  visualization,
+  data,
+  all,
+}: {
+  visualization: CartesianChartViewProps['visualization']
+  /** As linhas desenhadas e todas as do resultado: o maior pode estar fora do corte. */
+  data: CartesianPoint[]
+  all: CartesianPoint[]
+}) {
+  const top = headline(visualization, visualization === 'BAR' ? all : data)
+  if (!top) return null
+  const label =
+    visualization === 'BAR' ? MESSAGES.largestItem(top.label) : top.label
+  return (
+    <p className="flex min-w-0 shrink-0 items-baseline gap-1.5">
+      <span className="shrink-0 font-semibold text-lg tabular-nums">
+        {formatNumber(top.value)}
+      </span>
+      <span className="truncate text-muted-foreground text-xs" title={label}>
+        {label}
+      </span>
+    </p>
+  )
+}
+
+export function CartesianChartView({
+  visualization,
+  data,
+  mapping,
+  interaction,
+  density = 'G',
+}: CartesianChartViewProps) {
+  const { ref, width } = useWidth()
+  const gradientId = `area-${useId().replace(/:/g, '')}`
+  const view = cartesianCut(visualization, data, mapping.series, density)
+  const mini = density === 'P'
+  const config = buildChartConfig(view.series)
+  const keys = view.series.map((_, i) => `s${i}`)
+  const stackId = mapping.stacked ? 'a' : undefined
+  const horizontal = visualization === 'BAR' && mapping.horizontal === true
+  const single = view.data.length === 1
+  const oneSeries = keys.length === 1
+
+  const common = {
+    data: view.data,
+    margin: { top: 8, right: 8, bottom: 0, left: 0 },
+  }
+  const children = mini
+    ? miniParts(visualization)
+    : fullParts(view.data, keys.length, horizontal, width)
 
   return (
-    <div ref={ref} className="h-full min-h-0 w-full">
-      <ChartContainer config={config} className="h-full w-full aspect-auto">
-        {visualization === 'AREA' ? (
-          <AreaChart {...common}>
-            {oneSeries && (
-              <defs>
-                <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                  <stop
-                    offset="0%"
-                    stopColor="var(--brand-teal)"
-                    stopOpacity={0.45}
-                  />
-                  <stop
-                    offset="100%"
-                    stopColor="var(--brand-cyan)"
-                    stopOpacity={0.05}
-                  />
-                </linearGradient>
-              </defs>
-            )}
-            {children}
-            {keys.map((key, i) => (
-              <Area
-                key={key}
-                dataKey={key}
-                name={mapping.series[i]}
-                type="monotone"
-                stackId={stackId}
-                stroke={seriesColor(i)}
-                strokeWidth={2}
-                fill={oneSeries ? `url(#${gradientId})` : `var(--color-${key})`}
-                fillOpacity={oneSeries ? 1 : 0.35}
-                dot={
-                  interaction
-                    ? clickableDot(interaction, seriesColor(i))
-                    : single
-                }
-                connectNulls={false}
-                isAnimationActive={false}
-              />
-            ))}
-          </AreaChart>
-        ) : visualization === 'LINE' ? (
-          <LineChart {...common}>
-            {children}
-            {keys.map((key, i) => (
-              <Line
-                key={key}
-                dataKey={key}
-                name={mapping.series[i]}
-                type="monotone"
-                stroke={`var(--color-${key})`}
-                strokeWidth={2}
-                dot={
-                  interaction
-                    ? clickableDot(interaction, `var(--color-${key})`)
-                    : single
-                }
-                connectNulls={false}
-                isAnimationActive={false}
-              />
-            ))}
-          </LineChart>
-        ) : (
-          <BarChart {...common} layout={horizontal ? 'vertical' : 'horizontal'}>
-            {children}
-            {keys.map((key, i) => (
-              <Bar
-                key={key}
-                dataKey={key}
-                name={mapping.series[i]}
-                stackId={stackId}
-                fill={`var(--color-${key})`}
-                radius={stackId ? 0 : 4}
-                isAnimationActive={false}
-              >
-                {interaction &&
-                  data.map((_, row) => (
-                    <Cell
-                      // biome-ignore lint/suspicious/noArrayIndexKey: a posição é a linha do resultado
-                      key={`${key}-${row}`}
-                      {...rowProps(interaction, row)}
+    <div className="flex h-full min-h-0 w-full flex-col gap-1">
+      {mini && (
+        <Headline visualization={visualization} data={view.data} all={data} />
+      )}
+      <div ref={ref} className="min-h-0 flex-1">
+        <ChartContainer config={config} className="h-full w-full aspect-auto">
+          {visualization === 'AREA' ? (
+            <AreaChart {...common}>
+              {oneSeries && (
+                <defs>
+                  <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                    <stop
+                      offset="0%"
+                      stopColor="var(--brand-teal)"
+                      stopOpacity={0.45}
                     />
-                  ))}
-              </Bar>
-            ))}
-          </BarChart>
-        )}
-      </ChartContainer>
+                    <stop
+                      offset="100%"
+                      stopColor="var(--brand-cyan)"
+                      stopOpacity={0.05}
+                    />
+                  </linearGradient>
+                </defs>
+              )}
+              {children}
+              {keys.map((key, i) => (
+                <Area
+                  key={key}
+                  dataKey={key}
+                  name={view.series[i]}
+                  type="monotone"
+                  stackId={stackId}
+                  stroke={seriesColor(i)}
+                  strokeWidth={2}
+                  fill={
+                    oneSeries ? `url(#${gradientId})` : `var(--color-${key})`
+                  }
+                  fillOpacity={oneSeries ? 1 : 0.35}
+                  dot={
+                    interaction
+                      ? clickableDot(interaction, seriesColor(i))
+                      : single
+                  }
+                  connectNulls={false}
+                  isAnimationActive={false}
+                />
+              ))}
+            </AreaChart>
+          ) : visualization === 'LINE' ? (
+            <LineChart {...common}>
+              {children}
+              {keys.map((key, i) => (
+                <Line
+                  key={key}
+                  dataKey={key}
+                  name={view.series[i]}
+                  type="monotone"
+                  stroke={`var(--color-${key})`}
+                  strokeWidth={2}
+                  dot={
+                    interaction
+                      ? clickableDot(interaction, `var(--color-${key})`)
+                      : single
+                  }
+                  connectNulls={false}
+                  isAnimationActive={false}
+                />
+              ))}
+            </LineChart>
+          ) : (
+            <BarChart
+              {...common}
+              layout={horizontal ? 'vertical' : 'horizontal'}
+            >
+              {children}
+              {keys.map((key, i) => (
+                <Bar
+                  key={key}
+                  dataKey={key}
+                  name={view.series[i]}
+                  stackId={stackId}
+                  fill={`var(--color-${key})`}
+                  radius={stackId ? 0 : 4}
+                  isAnimationActive={false}
+                >
+                  {interaction &&
+                    view.data.map((_, row) => (
+                      <Cell
+                        // biome-ignore lint/suspicious/noArrayIndexKey: a posição é a linha do resultado
+                        key={`${key}-${row}`}
+                        {...rowProps(interaction, row)}
+                      />
+                    ))}
+                </Bar>
+              ))}
+            </BarChart>
+          )}
+        </ChartContainer>
+      </div>
+      {view.notices.map((notice) => (
+        <WidgetNote key={notice}>{notice}</WidgetNote>
+      ))}
     </div>
   )
 }

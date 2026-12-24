@@ -1,0 +1,175 @@
+import { MESSAGES, type WidgetSize } from '@ninbi/contracts'
+import type { CartesianPoint, CategoryItem } from './chart-data'
+
+/** O que cada tamanho mostra de cada visualização (matriz tipo × tamanho). */
+
+type Cartesian = 'AREA' | 'BAR' | 'LINE'
+
+const SERIES_LIMIT = {
+  cartesian: { P: 1, M: 3, G: Number.POSITIVE_INFINITY },
+  radar: { P: 1, M: 2, G: Number.POSITIVE_INFINITY },
+} as const
+
+const BAR_LIMIT = { P: 6, M: 8, G: Number.POSITIVE_INFINITY } as const
+
+/** As séries desenhadas e o aviso das que ficaram de fora (só em M: P mostra só a primeira). */
+export function cutSeries(
+  series: string[],
+  kind: keyof typeof SERIES_LIMIT,
+  density: WidgetSize,
+): { series: string[]; notice?: string } {
+  const shown = series.slice(0, SERIES_LIMIT[kind][density])
+  return {
+    series: shown,
+    notice:
+      density === 'M' && shown.length < series.length
+        ? MESSAGES.seriesCut(shown.length, series.length)
+        : undefined,
+  }
+}
+
+function categoryNotice(
+  shown: number,
+  total: number,
+  density: WidgetSize,
+): string | undefined {
+  if (shown >= total) return undefined
+  return density === 'P'
+    ? MESSAGES.moreCategories(total - shown)
+    : MESSAGES.categoriesCut(shown, total)
+}
+
+// SPEC_DEVIATION: a célula de barras da matriz só cita o aviso de categorias, mas o M
+// também corta em 3 séries; o aviso de séries aparece para não omitir dados em silêncio.
+export function cartesianCut(
+  visualization: Cartesian,
+  data: CartesianPoint[],
+  series: string[],
+  density: WidgetSize,
+): { data: CartesianPoint[]; series: string[]; notices: string[] } {
+  const cut = cutSeries(series, 'cartesian', density)
+  const rows =
+    visualization === 'BAR' ? data.slice(0, BAR_LIMIT[density]) : data
+  return {
+    data: rows,
+    series: cut.series,
+    notices: [
+      cut.notice,
+      categoryNotice(rows.length, data.length, density),
+    ].filter((notice): notice is string => notice !== undefined),
+  }
+}
+
+/** O número em destaque do P: o último valor (área, linha) ou o maior (barras) da 1ª série. */
+export function headline(
+  visualization: Cartesian,
+  data: CartesianPoint[],
+): { value: number; label: string } | null {
+  let chosen: { value: number; label: string } | null = null
+  for (const point of data) {
+    const value = point.s0
+    if (value === null || value === undefined) continue
+    if (visualization !== 'BAR' || !chosen || value > chosen.value) {
+      chosen = { value, label: point.xLabel }
+    }
+  }
+  return chosen
+}
+
+export interface Slice {
+  label: string
+  value: number
+  /** Posição do item em `data`; `null` no agregado ("Outros", "Resto"), que não filtra. */
+  index: number | null
+}
+
+const PIE_LARGEST = { P: 1, M: 4 } as const
+
+/** P: o maior × o resto; M: os 4 maiores + "Outros"; G: os itens como vieram. */
+export function pieSlices(data: CategoryItem[], density: WidgetSize): Slice[] {
+  const slices = data.map(({ label, value }, index) => ({
+    label,
+    value,
+    index: index as number | null,
+  }))
+  if (density === 'G') return slices
+  const sorted = [...slices].sort((a, b) => b.value - a.value)
+  const kept = sorted.slice(0, PIE_LARGEST[density])
+  const rest = sorted.slice(kept.length)
+  if (rest.length === 0) return kept
+  return [
+    ...kept,
+    {
+      label: density === 'P' ? MESSAGES.pieRest : MESSAGES.pieOthers,
+      value: rest.reduce((sum, slice) => sum + slice.value, 0),
+      index: null,
+    },
+  ]
+}
+
+export function percentOf(value: number, slices: Slice[]): string {
+  const total = slices.reduce((sum, slice) => sum + slice.value, 0)
+  return `${total === 0 ? 0 : Math.round((value / total) * 100)}%`
+}
+
+const RADIAL_LIMIT = { P: 3, M: 5, G: Number.POSITIVE_INFINITY } as const
+
+/** As primeiras barras do radial, o maior item de todos e o aviso dos que faltam. */
+export function radialCut(data: CategoryItem[], density: WidgetSize) {
+  const shown = data.slice(0, RADIAL_LIMIT[density])
+  const largest = data.reduce<CategoryItem | undefined>(
+    (best, item) => (!best || item.value > best.value ? item : best),
+    undefined,
+  )
+  const hidden = data.length - shown.length
+  return {
+    shown,
+    largest,
+    more: hidden > 0 ? MESSAGES.moreItems(hidden) : undefined,
+  }
+}
+
+const TABLE_COLUMNS = { P: 2, M: 4, G: Number.POSITIVE_INFINITY } as const
+const PREVIEW_ROWS = 2
+
+/** Colunas mostradas, linhas fixas do P (`null`: paginadas) e o aviso do que ficou de fora. */
+export function tableCut(
+  columnCount: number,
+  rowCount: number,
+  density: WidgetSize,
+): { columns: number; rows: number | null; notice?: string } {
+  const columns = Math.min(columnCount, TABLE_COLUMNS[density])
+  if (density !== 'P') {
+    return {
+      columns,
+      rows: null,
+      notice:
+        columns < columnCount
+          ? MESSAGES.columnsCut(columns, columnCount)
+          : undefined,
+    }
+  }
+  const rows = Math.min(rowCount, PREVIEW_ROWS)
+  const hidden = [
+    rowCount > rows ? MESSAGES.moreRows(rowCount - rows) : null,
+    columnCount > columns ? MESSAGES.moreColumns(columnCount - columns) : null,
+  ].filter((part): part is string => part !== null)
+  return { columns, rows, notice: hidden.join(' · ') || undefined }
+}
+
+const LIST_PREVIEW = 3
+
+export function listCut(count: number, density: WidgetSize) {
+  const shown = density === 'P' ? Math.min(count, LIST_PREVIEW) : count
+  return {
+    shown,
+    values: density === 'G' ? 2 : 1,
+    secondary: density !== 'P',
+    more: shown < count ? MESSAGES.moreItems(count - shown) : undefined,
+  }
+}
+
+/** Corta um rótulo de eixo com reticências; o texto inteiro vai na dica (TAM-24). */
+export function shortLabel(label: string, max: number): string {
+  return label.length > max ? `${label.slice(0, max - 1)}…` : label
+}

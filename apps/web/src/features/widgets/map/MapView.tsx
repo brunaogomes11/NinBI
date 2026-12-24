@@ -1,4 +1,4 @@
-import { MESSAGES } from '@ninbi/contracts'
+import { MESSAGES, type WidgetSize } from '@ninbi/contracts'
 import L from 'leaflet'
 import { useEffect, useMemo, useState } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -14,9 +14,13 @@ import {
 import { formatNumber } from '@/lib/format'
 import { type MapPoint, mapViewport } from '../mapping/simple-data'
 import { type RowInteraction, rowHtmlProps } from '../row-interaction'
+import { WidgetNote } from '../WidgetMessage'
 import { useMapConfig } from './useMapConfig'
 
 const FIT_PADDING: L.PointTuple = [24, 24]
+/** Num mapa baixo (o do P) a folga menor evita que os pontos se amontoem. */
+const FIT_PADDING_SMALL: L.PointTuple = [8, 8]
+const SMALL_MAP_HEIGHT = 160
 const FIT_MAX_ZOOM = 12
 
 /** Marcador em forma de chip com o rótulo; sem rótulo, um ponto (MAP-02). */
@@ -66,20 +70,39 @@ function ZoomTracker() {
   return null
 }
 
-/** Enquadra todos os marcadores (MAP-05). */
+/** Enquadra todos os marcadores, também quando o card muda de tamanho (MAP-05). */
 function FitViewport({ points }: { points: MapPoint[] }) {
   const map = useMap()
   useEffect(() => {
-    const viewport = mapViewport(points)
-    if ('bounds' in viewport) {
-      map.fitBounds(viewport.bounds, {
-        padding: FIT_PADDING,
-        maxZoom: FIT_MAX_ZOOM,
-        animate: false,
-      })
-    } else {
-      map.setView(viewport.center, viewport.zoom, { animate: false })
+    const frame = () => {
+      const viewport = mapViewport(points)
+      const { clientHeight: available } = map.getContainer()
+      const small = available > 0 && available < SMALL_MAP_HEIGHT
+      if ('bounds' in viewport) {
+        map.fitBounds(viewport.bounds, {
+          padding: small ? FIT_PADDING_SMALL : FIT_PADDING,
+          maxZoom: FIT_MAX_ZOOM,
+          animate: false,
+        })
+      } else {
+        map.setView(viewport.center, viewport.zoom, { animate: false })
+      }
     }
+    frame()
+    if (typeof ResizeObserver === 'undefined') return
+    const container = map.getContainer()
+    let { clientWidth: width, clientHeight: height } = container
+    // O Leaflet só acompanha a janela: a troca de tamanho do card passa por aqui.
+    const observer = new ResizeObserver(() => {
+      const { clientWidth, clientHeight } = container
+      if (clientWidth === width && clientHeight === height) return
+      width = clientWidth
+      height = clientHeight
+      map.invalidateSize({ animate: false })
+      frame()
+    })
+    observer.observe(container)
+    return () => observer.disconnect()
   }, [map, points])
   return null
 }
@@ -99,16 +122,57 @@ export interface MapViewProps {
   points: MapPoint[]
   notice?: string
   interaction?: RowInteraction
+  density?: WidgetSize
 }
 
-/** Mapa de tiles com um marcador por ponto, zoom e arrasto (MAP-01 a MAP-09). */
-export function MapView({ points, notice, interaction }: MapViewProps) {
+/** No P o mapa é uma figura: sem arrasto nem zoom. */
+const STATIC_MAP = {
+  dragging: false,
+  scrollWheelZoom: false,
+  doubleClickZoom: false,
+  touchZoom: false,
+  boxZoom: false,
+  keyboard: false,
+} as const
+
+const LIVE_MAP = { dragging: true, scrollWheelZoom: true } as const
+
+function PointTooltip({ point }: { point: MapPoint }) {
+  return (
+    <Tooltip direction="top">
+      <div className="flex flex-col text-xs">
+        {point.sameSpotLabels.map((label, i) => (
+          <span
+            // biome-ignore lint/suspicious/noArrayIndexKey: rótulos na ordem do resultado
+            key={i}
+            className="font-medium"
+          >
+            {label}
+          </span>
+        ))}
+        <span>{`${formatNumber(point.lat)}, ${formatNumber(point.lon)}`}</span>
+      </div>
+    </Tooltip>
+  )
+}
+
+/** Mapa de tiles com um marcador por ponto, zoom e arrasto (MAP-01 a MAP-09, TAM-15). */
+export function MapView({
+  points,
+  notice,
+  interaction,
+  density = 'G',
+}: MapViewProps) {
+  const mini = density === 'P'
+  const labelled = density === 'G'
   const config = useMapConfig()
   const [tilesFailed, setTilesFailed] = useState(false)
   const icons = useMemo(
     () =>
-      points.map((point, index) => markerIcon(point.label, index, interaction)),
-    [points, interaction],
+      points.map((point, index) =>
+        markerIcon(labelled ? point.label : null, index, interaction),
+      ),
+    [points, interaction, labelled],
   )
   const first = mapViewport(points)
   const initial =
@@ -120,17 +184,20 @@ export function MapView({ points, notice, interaction }: MapViewProps) {
     <div className="flex h-full min-h-0 w-full flex-col gap-1">
       <div className="relative min-h-0 flex-1 overflow-hidden rounded-control">
         <MapContainer
+          // As opções de arrasto e zoom do Leaflet só valem na criação do mapa.
+          key={mini ? 'static' : 'live'}
           center={initial.center}
           zoom={initial.zoom}
           zoomControl={false}
-          scrollWheelZoom
-          dragging
+          {...(mini ? STATIC_MAP : LIVE_MAP)}
           className="h-full w-full"
         >
-          <ZoomControl
-            zoomInTitle="Aumentar zoom"
-            zoomOutTitle="Diminuir zoom"
-          />
+          {!mini && (
+            <ZoomControl
+              zoomInTitle="Aumentar zoom"
+              zoomOutTitle="Diminuir zoom"
+            />
+          )}
           <ZoomTracker />
           <FitViewport points={points} />
           {config.data && (
@@ -159,26 +226,14 @@ export function MapView({ points, notice, interaction }: MapViewProps) {
                   : undefined
               }
             >
-              <Tooltip direction="top">
-                <div className="flex flex-col text-xs">
-                  {point.sameSpotLabels.map((label, i) => (
-                    <span
-                      // biome-ignore lint/suspicious/noArrayIndexKey: rótulos na ordem do resultado
-                      key={i}
-                      className="font-medium"
-                    >
-                      {label}
-                    </span>
-                  ))}
-                  <span>{`${formatNumber(point.lat)}, ${formatNumber(point.lon)}`}</span>
-                </div>
-              </Tooltip>
+              {!mini && <PointTooltip point={point} />}
             </Marker>
           ))}
         </MapContainer>
         {(tilesFailed || config.isError) && <TileFailureNotice />}
       </div>
-      {notice && <p className="text-xs text-muted-foreground">{notice}</p>}
+      {mini && <WidgetNote>{MESSAGES.mapPoints(points.length)}</WidgetNote>}
+      {notice && <WidgetNote density={density}>{notice}</WidgetNote>}
     </div>
   )
 }
