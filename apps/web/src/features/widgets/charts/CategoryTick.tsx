@@ -1,5 +1,5 @@
 import { type SVGProps, useEffect, useState } from 'react'
-import { fitLabel, placeLabel, shortLabel } from '../mapping/density'
+import { fitLabel, labelRoom, shortLabel } from '../mapping/density'
 import { measureText } from './measure-text'
 
 export interface CategoryTickProps {
@@ -12,6 +12,9 @@ export interface CategoryTickProps {
   /** Só o radar entrega: de que lado do ponto o rótulo fica. */
   verticalAnchor?: 'start' | 'middle' | 'end'
 }
+
+/** Folga entre o fim do texto e a borda, para o arredondamento do desenho. */
+const EDGE = 2
 
 /** O deslocamento que o Recharts aplica ao tick padrão do radar. */
 const RADAR_DY = { start: '0.71em', middle: '0.355em', end: '0em' } as const
@@ -41,15 +44,17 @@ export function TickLabel({
   const label = String(payload?.value ?? '')
   const width =
     chartWidth ?? (cx === undefined ? Number.POSITIVE_INFINITY : 2 * Number(cx))
-  const text = maxChars ? shortLabel(label, maxChars) : label
-  const place = placeLabel(Number(x), textAnchor, measureText(text), width)
-  const shown = fitLabel(text, place.room, measureText)
+  const shown = fitLabel(
+    maxChars ? shortLabel(label, maxChars) : label,
+    labelRoom(Number(x), textAnchor, width) - EDGE,
+    measureText,
+  )
   return (
     <text
-      x={place.x}
+      x={x}
       y={y}
       dy={verticalAnchor && RADAR_DY[verticalAnchor]}
-      textAnchor={place.anchor}
+      textAnchor={textAnchor}
       fill="var(--muted-foreground)"
       fontSize={12}
       {...attrs}

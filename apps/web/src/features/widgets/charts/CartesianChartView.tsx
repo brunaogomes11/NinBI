@@ -23,9 +23,13 @@ import {
   buildChartConfig,
   type CartesianPoint,
   seriesColor,
-  tickInterval,
 } from '../mapping/chart-data'
 import { cartesianCut, headline, shortLabel } from '../mapping/density'
+import {
+  VALUE_AXIS_WIDTH,
+  type XAxisSpace,
+  xAxisSpace,
+} from '../mapping/x-axis'
 import { type RowInteraction, rowProps } from '../row-interaction'
 import { WidgetNote } from '../WidgetMessage'
 import { categoryTick, useFontsReady } from './CategoryTick'
@@ -112,18 +116,27 @@ function miniParts(
   return [<YAxis key="y" hide domain={['dataMin', 'dataMax']} />, tooltip]
 }
 
-function fullParts(
+/** Margens e intervalo do eixo X; só o gráfico em pé, com eixos, reserva borda. */
+function axisSpace(
   data: CartesianPoint[],
+  visualization: CartesianChartViewProps['visualization'],
+  upright: boolean,
+  width: number | null,
+): XAxisSpace {
+  return xAxisSpace({
+    labels: data.map((point) => shortLabel(point.xLabel, MAX_X_TICK)),
+    chartWidth: upright ? width : null,
+    band: visualization === 'BAR',
+    measure: measureText,
+  })
+}
+
+function fullParts(
   seriesCount: number,
   horizontal: boolean,
   width: number | null,
+  interval: number,
 ) {
-  const labels = data.map((point) => point.xLabel)
-  const interval = tickInterval(
-    labels.map((label) => shortLabel(label, MAX_X_TICK)),
-    width ?? Number.POSITIVE_INFINITY,
-    measureText,
-  )
   return [
     <CartesianGrid
       key="grid"
@@ -164,7 +177,7 @@ function fullParts(
     ) : (
       <YAxis
         key="y"
-        width={56}
+        width={VALUE_AXIS_WIDTH}
         {...AXIS_PROPS}
         tickFormatter={(value: number) => formatNumber(value)}
       />
@@ -222,13 +235,14 @@ export function CartesianChartView({
   const single = view.data.length === 1
   const oneSeries = keys.length === 1
 
+  const space = axisSpace(view.data, visualization, !mini && !horizontal, width)
   const common = {
     data: view.data,
-    margin: { top: 8, right: 8, bottom: 0, left: 0 },
+    margin: { top: 8, right: space.right, bottom: 0, left: space.left },
   }
   const children = mini
     ? miniParts(visualization, horizontal)
-    : fullParts(view.data, keys.length, horizontal, width)
+    : fullParts(keys.length, horizontal, width, space.interval)
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col gap-1">

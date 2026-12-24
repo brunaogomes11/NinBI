@@ -227,35 +227,13 @@ export function fitLabel(
   return cut()
 }
 
-/** Folga entre o fim do texto e a borda, para o arredondamento do desenho. */
-const EDGE = 2
-
-export type LabelAnchor = 'start' | 'middle' | 'end' | 'inherit' | undefined
-
-export interface LabelPlace {
-  x: number
-  anchor: LabelAnchor
-  /** Largura que o texto pode ocupar sem sair do gráfico. */
-  room: number
-}
-
-/**
- * Onde desenhar um rótulo de eixo. O centrado que passaria de uma borda encosta
- * nela (âncora no fim à direita, no começo à esquerda), sem perder o nome
- * (TAM-24); os demais cortam no espaço entre a âncora e a borda.
- */
-export function placeLabel(
+/** Largura que um rótulo de eixo pode ocupar sem sair do gráfico (TAM-24). */
+export function labelRoom(
   x: number,
-  anchor: LabelAnchor,
-  textWidth: number,
+  anchor: 'start' | 'middle' | 'end' | 'inherit' | undefined,
   chartWidth: number,
-): LabelPlace {
-  if (anchor === 'end') return { x, anchor, room: x - EDGE }
-  if (anchor !== 'middle') return { x, anchor, room: chartWidth - x - EDGE }
-  const room = chartWidth - 2 * EDGE
-  if (x + textWidth / 2 > chartWidth - EDGE) {
-    return { x: chartWidth - EDGE, anchor: 'end', room }
-  }
-  if (x - textWidth / 2 < EDGE) return { x: EDGE, anchor: 'start', room }
-  return { x, anchor, room }
+): number {
+  if (anchor === 'end') return x
+  if (anchor === 'middle') return 2 * Math.min(x, chartWidth - x)
+  return chartWidth - x
 }

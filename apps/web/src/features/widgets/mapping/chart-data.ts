@@ -200,29 +200,39 @@ export function buildChartConfig(
 
 const CHAR_WIDTH_PX = 7
 const LABEL_PADDING_PX = 16
+const LABEL_GAP_PX = 4
+
+/** Se, mostrando um rótulo a cada `step`, os vizinhos mostrados não se encostam. */
+function fits(widths: number[], step: number, slot: number): boolean {
+  return widths.every((width, i) => {
+    if (i % step !== 0) return true
+    const next = widths[i + step]
+    return (
+      next === undefined || (width + next) / 2 + LABEL_GAP_PX <= step * slot
+    )
+  })
+}
 
 /**
  * Menor `n` tal que um rótulo a cada `n + 1` cabe na largura sem sobreposição.
- * A medida do texto só pesa quando passa da estimativa (letras largas).
+ * Com `measure`, cada par de vizinhos mostrados é conferido pela largura medida,
+ * com os rótulos centrados em fatias iguais de `widthPx`; sem ela, vale a
+ * estimativa por caractere.
  */
 export function tickInterval(
   labels: string[],
   widthPx: number,
-  measure: (label: string) => number = () => 0,
+  measure?: (label: string) => number,
 ): number {
   if (labels.length === 0) return 0
-  const widest = Math.max(
-    ...labels.map((label) =>
-      Math.max(CHAR_WIDTH_PX * label.length, measure(label)),
-    ),
-  )
-  const labelWidth = widest + LABEL_PADDING_PX
+  const longest = Math.max(...labels.map((label) => label.length))
+  const estimate = CHAR_WIDTH_PX * longest + LABEL_PADDING_PX
+  const widths = measure ? labels.map(measure) : []
+  const room = (step: number) =>
+    measure
+      ? fits(widths, step, widthPx / labels.length)
+      : Math.ceil(labels.length / step) * estimate <= widthPx
   let interval = 0
-  while (
-    interval < labels.length &&
-    Math.ceil(labels.length / (interval + 1)) * labelWidth > widthPx
-  ) {
-    interval += 1
-  }
+  while (interval < labels.length && !room(interval + 1)) interval += 1
   return interval
 }

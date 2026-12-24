@@ -4,11 +4,11 @@ import {
   cutSeries,
   fitLabel,
   headline,
+  labelRoom,
   listCut,
   percentOf,
   pieCut,
   pieSlices,
-  placeLabel,
   radialCut,
   shortLabel,
   tableCut,
@@ -175,25 +175,9 @@ describe('conteúdo por tamanho', () => {
   })
 
   it('TAM-24 o espaço do rótulo vai da âncora até a borda', () => {
-    expect(placeLabel(80, 'end', 40, 300).room).toBe(78)
-    expect(placeLabel(250, 'start', 40, 300).room).toBe(48)
-  })
-
-  it('TAM-24 o rótulo centrado que passaria da borda encosta nela', () => {
-    expect(placeLabel(150, 'middle', 40, 300)).toEqual({
-      x: 150,
-      anchor: 'middle',
-      room: 296,
-    })
-    expect(placeLabel(290, 'middle', 40, 300)).toEqual({
-      x: 298,
-      anchor: 'end',
-      room: 296,
-    })
-    expect(placeLabel(10, 'middle', 40, 300)).toEqual({
-      x: 2,
-      anchor: 'start',
-      room: 296,
-    })
+    expect(labelRoom(80, 'end', 300)).toBe(80)
+    expect(labelRoom(250, 'start', 300)).toBe(50)
+    expect(labelRoom(40, 'middle', 300)).toBe(80)
+    expect(labelRoom(280, 'middle', 300)).toBe(40)
   })
 })
