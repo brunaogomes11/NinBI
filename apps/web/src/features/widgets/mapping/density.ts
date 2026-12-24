@@ -207,3 +207,33 @@ export function listCut(count: number, density: WidgetSize) {
 export function shortLabel(label: string, max: number): string {
   return label.length > max ? `${label.slice(0, max - 1)}…` : label
 }
+
+export type TextMeasure = (text: string) => number
+
+/**
+ * O começo do rótulo com reticências, cortado até caber em `maxWidth` px (TAM-24).
+ * Letras têm larguras diferentes: quem decide é o medidor, não a contagem.
+ */
+export function fitLabel(
+  label: string,
+  maxWidth: number,
+  measure: TextMeasure,
+): string {
+  if (measure(label) <= maxWidth) return label
+  const letters = Array.from(label)
+  let kept = letters.length - 1
+  const cut = () => `${letters.slice(0, kept).join('').trimEnd()}…`
+  while (kept > 0 && measure(cut()) > maxWidth) kept -= 1
+  return cut()
+}
+
+/** A largura que um rótulo ancorado em `x` tem até a borda do gráfico. */
+export function labelRoom(
+  x: number,
+  anchor: 'start' | 'middle' | 'end' | 'inherit' | undefined,
+  chartWidth: number,
+): number {
+  if (anchor === 'end') return x
+  if (anchor === 'middle') return 2 * Math.min(x, chartWidth - x)
+  return chartWidth - x
+}

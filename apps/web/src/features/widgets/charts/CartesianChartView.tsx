@@ -28,7 +28,7 @@ import {
 import { cartesianCut, headline, shortLabel } from '../mapping/density'
 import { type RowInteraction, rowProps } from '../row-interaction'
 import { WidgetNote } from '../WidgetMessage'
-import { categoryTick } from './CategoryTick'
+import { categoryTick, useFontsReady } from './CategoryTick'
 import { AXIS_PROPS, GRID_PROPS, NinbiTooltip } from './chart-theme'
 
 export interface CartesianMapping {
@@ -47,7 +47,9 @@ export interface CartesianChartViewProps {
   density?: WidgetSize
 }
 
-const MAX_TICK = { x: 16, y: 11 } as const
+const MAX_X_TICK = 16
+/** Espaço dos nomes das barras horizontais; cabe em 390 px sem espremer as barras. */
+const CATEGORY_AXIS_WIDTH = 88
 
 interface DotProps {
   cx?: number
@@ -117,10 +119,10 @@ function fullParts(
 ) {
   const labels = data.map((point) => point.xLabel)
   const interval = tickInterval(
-    labels.map((label) => shortLabel(label, MAX_TICK.x)),
+    labels.map((label) => shortLabel(label, MAX_X_TICK)),
     width ?? Number.POSITIVE_INFINITY,
   )
-  const long = (max: number) => labels.some((label) => label.length > max)
+  const long = labels.some((label) => label.length > MAX_X_TICK)
   return [
     <CartesianGrid
       key="grid"
@@ -141,7 +143,12 @@ function fullParts(
         dataKey="xLabel"
         interval={interval}
         {...AXIS_PROPS}
-        {...(long(MAX_TICK.x) && { tick: categoryTick(MAX_TICK.x) })}
+        {...(long && {
+          tick: categoryTick({
+            chartWidth: width ?? undefined,
+            maxChars: MAX_X_TICK,
+          }),
+        })}
         tickMargin={8}
       />
     ),
@@ -151,9 +158,9 @@ function fullParts(
         type="category"
         dataKey="xLabel"
         interval={0}
-        width={72}
+        width={CATEGORY_AXIS_WIDTH}
         {...AXIS_PROPS}
-        {...(long(MAX_TICK.y) && { tick: categoryTick(MAX_TICK.y) })}
+        tick={categoryTick()}
       />
     ) : (
       <YAxis
@@ -205,6 +212,7 @@ export function CartesianChartView({
   density = 'G',
 }: CartesianChartViewProps) {
   const { ref, width } = useWidth()
+  useFontsReady()
   const gradientId = `area-${useId().replace(/:/g, '')}`
   const view = cartesianCut(visualization, data, mapping.series, density)
   const mini = density === 'P'

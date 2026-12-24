@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   cartesianCut,
   cutSeries,
+  fitLabel,
   headline,
+  labelRoom,
   listCut,
   percentOf,
   pieCut,
@@ -157,5 +159,25 @@ describe('conteúdo por tamanho', () => {
   it('TAM-24 rótulo longo ganha reticências', () => {
     expect(shortLabel('curto', 10)).toBe('curto')
     expect(shortLabel('um rótulo comprido', 10)).toBe('um rótulo…')
+  })
+
+  it('TAM-24 o rótulo é cortado pela largura medida, não pela contagem', () => {
+    // medidor injetado: "W" vale 12 px, o resto 6 px
+    const measure = (text: string) =>
+      Array.from(text).reduce((sum, c) => sum + (c === 'W' ? 12 : 6), 0)
+    expect(fitLabel('Sul', 60, measure)).toBe('Sul')
+    expect(fitLabel('Loja do Centro', 60, measure)).toBe('Loja do C…')
+    expect(fitLabel('WWWWWWWW', 60, measure)).toBe('WWWW…')
+    // o espaço antes das reticências sai, e um par substituto não é partido
+    expect(fitLabel('Loja do Centro', 36, measure)).toBe('Loja…')
+    expect(fitLabel('🏬🏬🏬🏬', 18, measure)).toBe('🏬🏬…')
+    expect(fitLabel('abc', 0, measure)).toBe('…')
+  })
+
+  it('TAM-24 o espaço do rótulo vai da âncora até a borda', () => {
+    expect(labelRoom(80, 'end', 300)).toBe(80)
+    expect(labelRoom(250, 'start', 300)).toBe(50)
+    expect(labelRoom(40, 'middle', 300)).toBe(80)
+    expect(labelRoom(280, 'middle', 300)).toBe(40)
   })
 })

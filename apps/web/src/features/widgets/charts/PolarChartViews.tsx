@@ -15,14 +15,16 @@ import {
   type CategoryItem,
   type RadarPoint,
 } from '../mapping/chart-data'
-import { cutSeries, radialCut, shortLabel } from '../mapping/density'
+import { cutSeries, radialCut } from '../mapping/density'
 import { type RowInteraction, rowProps } from '../row-interaction'
 import { WidgetNote } from '../WidgetMessage'
-import { categoryTick } from './CategoryTick'
+import {
+  type CategoryTickProps,
+  TickLabel,
+  useFontsReady,
+} from './CategoryTick'
 import { NinbiTooltip } from './chart-theme'
 import { LegendList } from './LegendList'
-
-const MAX_TICK = 14
 
 export interface RadarChartViewProps {
   data: RadarPoint[]
@@ -32,45 +34,22 @@ export interface RadarChartViewProps {
   density?: WidgetSize
 }
 
-interface TickProps {
-  x?: number | string
-  y?: number | string
-  index?: number
-  textAnchor?: 'start' | 'middle' | 'end' | 'inherit'
-  payload?: { value?: string | number }
-}
-
 /** Rótulo de eixo clicável do radar (XFL-02). */
 function clickableTick(interaction: RowInteraction) {
-  return ({ x, y, index = 0, textAnchor, payload }: TickProps) => {
-    return (
-      <text
-        key={`tick-${index}`}
-        x={x}
-        y={y}
-        textAnchor={textAnchor}
-        fill="var(--muted-foreground)"
-        fontSize={12}
-        {...rowProps(interaction, index)}
-      >
-        <title>{payload?.value}</title>
-        {shortLabel(String(payload?.value ?? ''), MAX_TICK)}
-      </text>
-    )
-  }
+  return (props: CategoryTickProps) => (
+    <TickLabel
+      key={`tick-${props.index ?? 0}`}
+      {...props}
+      attrs={rowProps(interaction, props.index ?? 0)}
+    />
+  )
 }
 
-/** Rótulos dos eixos: nenhum no P, clicáveis com "Ao clicar", cortados se longos. */
-function axisTick(
-  data: RadarPoint[],
-  density: WidgetSize,
-  interaction?: RowInteraction,
-) {
+/** Rótulos dos eixos: nenhum no P; nos outros, cortados para caber e clicáveis com "Ao clicar". */
+function axisTick(density: WidgetSize, interaction?: RowInteraction) {
   if (density === 'P') return false
   if (interaction) return clickableTick(interaction)
-  return data.some((point) => point.axis.length > MAX_TICK)
-    ? categoryTick(MAX_TICK)
-    : { fill: 'var(--muted-foreground)', fontSize: 12 }
+  return (props: CategoryTickProps) => <TickLabel {...props} />
 }
 
 /** Radar: um eixo por linha e um polígono por série (CHART-11, TAM-11). */
@@ -81,6 +60,7 @@ export function RadarChartView({
   interaction,
   density = 'G',
 }: RadarChartViewProps) {
+  useFontsReady()
   const cut = cutSeries(series, 'radar', density)
   const config = buildChartConfig(cut.series)
   return (
@@ -102,7 +82,7 @@ export function RadarChartView({
             <PolarGrid stroke="var(--border)" />
             <PolarAngleAxis
               dataKey="axis"
-              tick={axisTick(data, density, interaction)}
+              tick={axisTick(density, interaction)}
             />
             {cut.series.map((name, i) => (
               <Radar
