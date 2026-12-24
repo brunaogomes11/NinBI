@@ -1,6 +1,19 @@
-import { MESSAGES, type WidgetDto } from '@ninbi/contracts'
+import {
+  exactSize,
+  MESSAGES,
+  sizeOfLayout,
+  WIDGET_SIZE_ORDER,
+  type WidgetDto,
+  type WidgetSize,
+} from '@ninbi/contracts'
 import { MoreHorizontal } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,15 +33,18 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { AskAiPanel } from '@/features/ai/AskAiPanel'
 import type { AiGenerationState } from '@/features/ai/useAiGenerations'
+import type { MoveDirection } from '@/features/dashboards/grid-layout'
 import { WidgetExportMenu } from '@/features/export/WidgetExportMenu'
 import { formatClock } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { ResultTable } from './ResultTable'
+import { useCardDensity } from './useCardDensity'
 import {
   hasWidgetQuery,
   useWidgetResult,
   type WidgetEditSource,
 } from './useWidgetResult'
+import { WidgetMessage, WidgetNote } from './WidgetMessage'
 import { WidgetVisualization } from './WidgetVisualization'
 
 /** Classe da alça de arrasto do widget na grade: só o título arrasta (GRID-02). */
@@ -46,6 +62,10 @@ export interface WidgetCardProps {
 export interface WidgetCardEdit extends WidgetEditSource {
   onEdit?: () => void
   onRemove?: () => void
+  /** Os botões P, M e G (TAM-01). */
+  onResize?: (size: WidgetSize) => void
+  /** Presente só onde o widget se arrasta: o título vira alça e aceita as setas (TAM-20). */
+  onMove?: (direction: MoveDirection) => void
   /** Presente só para quem pode usar a IA (`ai.use`): "Pedir à IA" no menu e o painel no card. */
   ai?: WidgetAi
 }
@@ -61,7 +81,13 @@ export interface WidgetAi {
   onCancel: () => void
 }
 
-function Body({ dashboardId, version, widget, edit }: WidgetCardProps) {
+function Body({
+  dashboardId,
+  version,
+  widget,
+  edit,
+  density,
+}: WidgetCardProps & { density: WidgetSize }) {
   const query = useWidgetResult(dashboardId, version, widget, edit)
   // Quem só vê não recebe o Cypher (`cypher` nulo) e nunca lê a mensagem crua do servidor (TBL-12).
   const canSeeErrors =
@@ -69,19 +95,20 @@ function Body({ dashboardId, version, widget, edit }: WidgetCardProps) {
 
   if (!hasWidgetQuery(widget, edit)) {
     return (
-      <p className="text-sm text-muted-foreground">{MESSAGES.widgetNoQuery}</p>
+      <WidgetMessage density={density}>{MESSAGES.widgetNoQuery}</WidgetMessage>
     )
   }
   if (query.isError && !query.data) {
     return (
       <div className="flex flex-col items-start gap-2">
-        <p role="alert" className="text-sm text-destructive">
+        <WidgetMessage density={density} error>
           {canSeeErrors ? query.error.message : MESSAGES.widgetLoadFailed}
-        </p>
+        </WidgetMessage>
         <Button
           type="button"
           variant="outline"
           size="sm"
+          className="shrink-0"
           onClick={() => query.refetch()}
         >
           Tentar novamente
@@ -100,15 +127,17 @@ function Body({ dashboardId, version, widget, edit }: WidgetCardProps) {
   }
   // Falha de uma atualização: os dados anteriores ficam e a hora da falha aparece (RFR-10).
   const refreshFailed = query.isError ? (
-    <p className="text-muted-foreground text-xs">
+    <WidgetNote density={density}>
       {MESSAGES.refreshFailedAt(formatClock(query.errorUpdatedAt))}
-    </p>
+    </WidgetNote>
   ) : null
   if (query.data.rows.length === 0) {
     return (
       <>
-        <p className="text-sm text-muted-foreground">{MESSAGES.queryNoData}</p>
-        {query.data.columnTypes && <ResultTable result={query.data} />}
+        <WidgetMessage density={density}>{MESSAGES.queryNoData}</WidgetMessage>
+        {query.data.columnTypes && (
+          <ResultTable result={query.data} density={density} />
+        )}
         {refreshFailed}
       </>
     )
@@ -118,9 +147,9 @@ function Body({ dashboardId, version, widget, edit }: WidgetCardProps) {
       {query.data.columnTypes &&
         query.data.truncated &&
         widget.visualization !== 'TABLE' && (
-          <p className="text-sm text-muted-foreground">
+          <WidgetMessage density={density}>
             {MESSAGES.rowsTruncated(query.data.rowLimit)}
-          </p>
+          </WidgetMessage>
         )}
       <WidgetVisualization
         result={query.data}
@@ -128,6 +157,7 @@ function Body({ dashboardId, version, widget, edit }: WidgetCardProps) {
         config={widget.config}
         widgetId={widget.id}
         interactive={edit === undefined}
+        density={density}
       />
       {refreshFailed}
     </>
@@ -203,6 +233,122 @@ function WidgetMenu({
   )
 }
 
+const SIZE_BUTTON =
+  'h-6 min-w-6 rounded-control px-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-ring'
+
+/** Os botões P, M e G; nenhum fica marcado numa medida livre (TAM-01, TAM-02). */
+function SizeButtons({
+  widget,
+  onResize,
+}: {
+  widget: WidgetDto
+  onResize: (size: WidgetSize) => void
+}) {
+  const chosen = exactSize(widget.layout)
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: grupo de botões de alternância, não um fieldset de formulário
+    <div
+      role="group"
+      aria-label={MESSAGES.widgetSizeGroup(widget.title)}
+      className="flex shrink-0 overflow-hidden rounded-control border border-border"
+    >
+      {WIDGET_SIZE_ORDER.map((size) => (
+        <button
+          key={size}
+          type="button"
+          aria-label={MESSAGES.widgetSizeNames[size]}
+          aria-pressed={chosen === size}
+          title={MESSAGES.widgetSizeNames[size]}
+          onClick={() => onResize(size)}
+          className={cn(
+            SIZE_BUTTON,
+            chosen === size && 'bg-primary text-primary-foreground',
+          )}
+        >
+          {size}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+const ARROWS: Record<string, MoveDirection> = {
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+}
+
+/** O título do card: onde o widget se move, é a alça de arrasto e aceita as setas. */
+function CardTitle({
+  title,
+  onMove,
+  className,
+}: {
+  title: string
+  onMove?: (direction: MoveDirection) => void
+  className?: string
+}) {
+  if (!onMove) {
+    return (
+      <h3 className={cn('truncate font-semibold', className)} title={title}>
+        {title}
+      </h3>
+    )
+  }
+  const move = (event: KeyboardEvent) => {
+    const direction = ARROWS[event.key]
+    if (!direction) return
+    event.preventDefault()
+    onMove(direction)
+  }
+  return (
+    <h3
+      className={cn(
+        DRAG_HANDLE_CLASS,
+        'cursor-move touch-none select-none font-semibold',
+        className,
+      )}
+    >
+      <button
+        type="button"
+        title={title}
+        aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"
+        onKeyDown={move}
+        className="block w-full cursor-move truncate text-left font-semibold"
+      >
+        {title}
+      </button>
+    </h3>
+  )
+}
+
+/** Cabeçalho em edição: título, P/M/G e o menu; em visualização, título e exportação. */
+function CardHeader({
+  widget,
+  edit,
+  onAskAi,
+}: {
+  widget: WidgetDto
+  edit?: WidgetCardEdit
+  onAskAi: () => void
+}) {
+  if (!edit) return <CardTitle title={widget.title} className="pr-8" />
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <CardTitle
+        title={widget.title}
+        onMove={edit.onMove}
+        className="min-w-0 flex-1"
+      />
+      {edit.onResize && (
+        <SizeButtons widget={widget} onResize={edit.onResize} />
+      )}
+      <WidgetMenu title={widget.title} edit={edit} onAskAi={onAskAi} />
+    </div>
+  )
+}
+
 /** O painel "Pedir à IA" dentro do card: abre pelo menu e fecha quando a geração acaba (AIQ-12). */
 function CardAi({
   ai,
@@ -254,20 +400,22 @@ export function WidgetCard(props: WidgetCardProps) {
   const [askOpen, setAskOpen] = useState(false)
   const closeAsk = useCallback(() => setAskOpen(false), [])
   const cardRef = useRef<HTMLDivElement>(null)
+  const density = useCardDensity(cardRef, sizeOfLayout(props.widget.layout))
   return (
     <div
       ref={cardRef}
       data-visualization={props.widget.visualization}
-      className="ocean-widget relative flex h-full min-h-0 flex-col gap-3 rounded-card bg-card p-4"
+      data-density={density}
+      className={cn(
+        'ocean-widget relative flex h-full min-h-0 flex-col rounded-card bg-card',
+        density === 'P' ? 'gap-2 p-3' : 'gap-3 p-4',
+      )}
     >
-      <h3
-        className={cn(
-          'truncate pr-8 font-semibold',
-          props.edit && `${DRAG_HANDLE_CLASS} cursor-move`,
-        )}
-      >
-        {props.widget.title}
-      </h3>
+      <CardHeader
+        widget={props.widget}
+        edit={props.edit}
+        onAskAi={() => setAskOpen(true)}
+      />
       {!props.edit && (
         <WidgetExportMenu
           dashboardId={props.dashboardId}
@@ -276,20 +424,13 @@ export function WidgetCard(props: WidgetCardProps) {
           cardRef={cardRef}
         />
       )}
-      {props.edit && (
-        <div className="absolute top-2 right-2">
-          <WidgetMenu
-            title={props.widget.title}
-            edit={props.edit}
-            onAskAi={() => setAskOpen(true)}
-          />
+      {props.edit?.ai && (
+        <div className="min-h-0 overflow-y-auto empty:hidden">
+          <CardAi ai={props.edit.ai} open={askOpen} onClose={closeAsk} />
         </div>
       )}
-      {props.edit?.ai && (
-        <CardAi ai={props.edit.ai} open={askOpen} onClose={closeAsk} />
-      )}
       <div className="flex min-h-0 flex-1 flex-col">
-        <Body {...props} />
+        <Body {...props} density={density} />
       </div>
     </div>
   )

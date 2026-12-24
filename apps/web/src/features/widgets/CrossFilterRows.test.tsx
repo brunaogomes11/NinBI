@@ -20,7 +20,7 @@ const FILTER_ID = '6b0c2f3e-6a52-4a63-9a40-9d1d6f5d1a11'
 
 let restoreSize: () => void
 beforeEach(() => {
-  restoreSize = mockElementSize(400, 300)
+  restoreSize = mockElementSize(900, 500)
 })
 afterEach(() => restoreSize())
 
@@ -50,7 +50,8 @@ function dashboardWith(
             title: 'Itens',
             visualization,
             config: { ...config, crossFilter: { filterId: FILTER_ID, column } },
-            layout: { x: 0, y: 0, w: 8, h: 6 },
+            // grande: é o tamanho em que o mapa mostra os rótulos (TAM-15)
+            layout: { x: 0, y: 0, w: 12, h: 6 },
           }),
         ],
       },

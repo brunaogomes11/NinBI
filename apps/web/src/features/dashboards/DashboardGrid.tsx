@@ -3,6 +3,7 @@ import {
   MESSAGES,
   type WidgetDto,
   type WidgetLayout,
+  type WidgetSize,
 } from '@ninbi/contracts'
 import { Plus } from 'lucide-react'
 import ReactGridLayout, {
@@ -13,25 +14,26 @@ import 'react-grid-layout/css/styles.css'
 import { Button } from '@/components/ui/button'
 import type { AiGenerationState } from '@/features/ai/useAiGenerations'
 import type { WidgetEditSource } from '@/features/widgets/useWidgetResult'
-import { DRAG_HANDLE_CLASS, WidgetCard } from '@/features/widgets/WidgetCard'
+import {
+  DRAG_HANDLE_CLASS,
+  WidgetCard,
+  type WidgetCardEdit,
+} from '@/features/widgets/WidgetCard'
+import { displayLayout, gridTier, type MoveDirection } from './grid-layout'
 import { useContainerWidth } from './useContainerWidth'
 
 const ROW_HEIGHT = 80
 const MARGIN = [16, 16] as const
 
-function toLayoutItem(widget: WidgetDto): LayoutItem {
-  return {
-    i: widget.id,
-    ...widget.layout,
-    minW: 2,
-    minH: 2,
-    maxW: GRID_COLUMNS,
-  }
+function toLayoutItem({ i, ...layout }: LayoutItem): LayoutItem {
+  return { i, ...layout, minW: 2, minH: 2, maxW: GRID_COLUMNS }
 }
 
 /** Ações de edição da grade: presentes só em modo de edição. */
 export interface GridEdit extends WidgetEditSource {
   onLayoutChange: (layouts: Record<string, WidgetLayout>) => void
+  onResizeWidget: (widgetId: string, size: WidgetSize) => void
+  onMoveWidget: (widgetId: string, direction: MoveDirection) => void
   onAddWidget: () => void
   onEditWidget: (widgetId: string) => void
   onRemoveWidget: (widgetId: string) => void
@@ -48,7 +50,35 @@ export interface GridAi {
   cancel: (widgetId: string) => void
 }
 
-/** Os widgets de uma aba numa grade de 12 colunas; arrastar e redimensionar só em edição (GRID-04). */
+/** Os controles que o card recebe em edição; mover pelas setas só onde se arrasta. */
+function cardEdit(
+  edit: GridEdit,
+  widget: WidgetDto,
+  movable: boolean,
+): WidgetCardEdit {
+  return {
+    connectionId: edit.connectionId,
+    language: edit.language,
+    onEdit: () => edit.onEditWidget(widget.id),
+    onRemove: () => edit.onRemoveWidget(widget.id),
+    onResize: (size) => edit.onResizeWidget(widget.id, size),
+    onMove: movable
+      ? (direction) => edit.onMoveWidget(widget.id, direction)
+      : undefined,
+    ai:
+      !widget.mcpCall && edit.ai
+        ? {
+            available: edit.ai.available,
+            busy: edit.ai.busy,
+            state: edit.ai.stateOf(widget.id),
+            onStart: (prompt) => edit.ai?.start(widget.id, prompt),
+            onCancel: () => edit.ai?.cancel(widget.id),
+          }
+        : undefined,
+  }
+}
+
+/** Os widgets de uma aba numa grade de 12 colunas; arrastar e trocar o tamanho só em edição (GRID-04). */
 export function DashboardGrid({
   dashboardId,
   version,
@@ -62,17 +92,13 @@ export function DashboardGrid({
   edit?: GridEdit
 }) {
   const { ref, width } = useContainerWidth()
-  const compact = !edit && width > 0 && width < 560
-  const layout = widgets.map(toLayoutItem)
-  if (compact) {
-    let nextRow = 0
-    for (const item of layout.sort((a, b) => a.y - b.y || a.x - b.x)) {
-      item.x = 0
-      item.y = nextRow
-      item.w = GRID_COLUMNS
-      nextRow += item.h
-    }
-  }
+  // Abaixo de 900 px o arranjo pode ser só de exibição: não se arrasta nem se grava (TAM-19).
+  const tier = gridTier(width, Boolean(edit))
+  const movable = Boolean(edit) && tier === 'wide'
+  const layout = displayLayout(
+    widgets.map((widget) => ({ id: widget.id, ...widget.layout })),
+    tier,
+  ).map(({ id, ...item }) => toLayoutItem({ i: id, ...item }))
 
   return (
     <div ref={ref} className="flex w-full flex-col gap-3">
@@ -101,14 +127,15 @@ export function DashboardGrid({
             maxRows: Number.POSITIVE_INFINITY,
           }}
           dragConfig={{
-            enabled: Boolean(edit),
+            enabled: movable,
             bounded: false,
             threshold: 3,
             handle: `.${DRAG_HANDLE_CLASS}`,
           }}
-          resizeConfig={{ enabled: Boolean(edit), handles: edit ? ['se'] : [] }}
+          resizeConfig={{ enabled: false, handles: [] }}
           compactor={verticalCompactor}
           onLayoutChange={(layout) =>
+            tier === 'wide' &&
             edit?.onLayoutChange(
               Object.fromEntries(
                 layout.map(({ i, x, y, w, h }) => [i, { x, y, w, h }]),
@@ -122,25 +149,7 @@ export function DashboardGrid({
                 dashboardId={dashboardId}
                 version={version}
                 widget={widget}
-                edit={
-                  edit && {
-                    connectionId: edit.connectionId,
-                    language: edit.language,
-                    onEdit: () => edit.onEditWidget(widget.id),
-                    onRemove: () => edit.onRemoveWidget(widget.id),
-                    ai:
-                      !widget.mcpCall && edit.ai
-                        ? {
-                            available: edit.ai.available,
-                            busy: edit.ai.busy,
-                            state: edit.ai.stateOf(widget.id),
-                            onStart: (prompt) =>
-                              edit.ai?.start(widget.id, prompt),
-                            onCancel: () => edit.ai?.cancel(widget.id),
-                          }
-                        : undefined,
-                  }
-                }
+                edit={edit && cardEdit(edit, widget, movable)}
               />
             </div>
           ))}

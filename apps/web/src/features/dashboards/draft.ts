@@ -7,10 +7,18 @@ import {
   filterParameterNames,
   MESSAGES,
   type RefreshInterval,
+  WIDGET_SIZES,
   type WidgetDto,
   type WidgetLayout,
+  type WidgetSize,
   type WidgetVisualization,
 } from '@ninbi/contracts'
+import {
+  type GridItem,
+  type MoveDirection,
+  moveItem,
+  resizeItem,
+} from './grid-layout'
 
 /** O dashboard como a pessoa o está editando, antes de salvar. */
 export interface DashboardDraft {
@@ -22,7 +30,7 @@ export interface DashboardDraft {
   refreshIntervalSec: number
 }
 
-const NEW_WIDGET_SIZE = { w: 4, h: 4 } as const
+const NEW_WIDGET_SIZE = WIDGET_SIZES.M
 
 export function fromDto(dto: DashboardDto): DashboardDraft {
   return structuredClone({
@@ -115,7 +123,7 @@ function mapTab(
   }
 }
 
-/** Widget 4 por 4, "Novo widget", abaixo do último da aba. */
+/** Widget médio, "Novo widget", abaixo do último da aba. */
 export function addWidget(
   draft: DashboardDraft,
   tabId: string,
@@ -212,6 +220,45 @@ export function setLayout(
       const layout = layouts[widget.id]
       return layout ? { ...widget, layout } : widget
     }),
+  )
+}
+
+function rearrange(
+  draft: DashboardDraft,
+  tabId: string,
+  change: (items: GridItem[]) => GridItem[],
+): DashboardDraft {
+  const tab = draft.tabs.find((candidate) => candidate.id === tabId)
+  if (!tab) return draft
+  const items = change(
+    tab.widgets.map((widget) => ({ id: widget.id, ...widget.layout })),
+  )
+  return setLayout(
+    draft,
+    tabId,
+    Object.fromEntries(items.map(({ id, ...layout }) => [id, layout])),
+  )
+}
+
+/** Troca o widget para P, M ou G, sem sobrepor os outros (TAM-02). */
+export function setWidgetSize(
+  draft: DashboardDraft,
+  tabId: string,
+  widgetId: string,
+  size: WidgetSize,
+): DashboardDraft {
+  return rearrange(draft, tabId, (items) => resizeItem(items, widgetId, size))
+}
+
+/** Move o widget pelas setas (TAM-20). */
+export function moveWidget(
+  draft: DashboardDraft,
+  tabId: string,
+  widgetId: string,
+  direction: MoveDirection,
+): DashboardDraft {
+  return rearrange(draft, tabId, (items) =>
+    moveItem(items, widgetId, direction),
   )
 }
 
