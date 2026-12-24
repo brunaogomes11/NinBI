@@ -78,7 +78,7 @@ export function visualizationGuide(): string {
 
 const SIZE_USES: Record<WidgetSize, string> = {
   P: 'Pequeno: um número ou um resumo. KPI, o maior item, minigráfico sem eixos, 2 linhas e 2 colunas de tabela, 3 itens de lista. Use para indicadores lado a lado.',
-  M: 'Médio: gráficos com eixos e legenda em versão reduzida (até 3 séries, 2 no radar; 8 barras; 4 colunas de tabela). É o padrão; use para a maioria dos gráficos.',
+  M: 'Médio: gráficos com eixos e legenda em versão reduzida (até 3 séries, 2 no radar; 8 barras; 4 colunas de tabela; pizza com os 4 maiores e "Outros"; 5 itens no radial). É o padrão; use para a maioria dos gráficos.',
   G: 'Grande: a linha inteira, com todas as séries e colunas (pizza e radial mostram até 12 itens). Use para séries longas, tabelas largas e o gráfico principal.',
 }
 

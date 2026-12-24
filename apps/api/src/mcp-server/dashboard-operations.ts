@@ -250,9 +250,18 @@ function checkLayout(index: number, layout: WidgetLayoutDto): WidgetLayoutDto {
 /** A medida pedida na operação, ou a recusa quando `size` e w/h discordam. */
 function boxOf(
   index: number,
-  operation: { size?: BoxRequest['size']; layout?: { w?: number; h?: number } },
+  operation: {
+    size?: BoxRequest['size']
+    layout?: { w?: number; h?: number; size?: unknown }
+  },
   current: WidgetBox | null,
 ): WidgetBox {
+  if (operation.layout?.size !== undefined) {
+    throw new OperationError(
+      index,
+      'size não vai dentro de layout: informe size na própria operação, ao lado de layout',
+    )
+  }
   const request = {
     size: operation.size,
     w: operation.layout?.w,
@@ -425,6 +434,12 @@ const HANDLERS: Handlers = {
     editor.changes.push(MESSAGES.assistantWidgetCreated(widget.title))
   },
   update_widget(editor, operation, index) {
+    if (operation.size !== undefined || operation.layout !== undefined) {
+      throw new OperationError(
+        index,
+        'update_widget não muda o tamanho nem a posição: use move_widget com size ou layout',
+      )
+    }
     const { widget } = editor.findWidget(index, operation.widgetId)
     for (const [field, what] of [
       ['query', 'consulta'],

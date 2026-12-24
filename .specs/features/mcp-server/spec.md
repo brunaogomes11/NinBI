@@ -97,7 +97,7 @@ Hoje só se cria e altera dashboards do NinBI pela interface (ou pelo assistente
 9. WHEN a IA lista as ferramentas THEN as descrições SHALL explicar as visualizações aceitas e o formato do mapeamento de colunas de cada uma, para a IA montar widgets válidos sem tentativa e erro. [MCPS-25]
 10. WHEN a IA cria ou altera a consulta de um widget THEN o NinBI SHALL executá-la uma vez e devolver só os nomes das colunas ou o erro da execução, sem nenhuma linha de dado. [MCPS-26]
 
-**Tamanhos de widget** (2026-12-24): as ferramentas informam e aceitam o tamanho P, M ou G de cada widget, e `w`/`h` pedidos viram um desses três. Critérios TAM-26 a TAM-31 em [tamanhos-widgets](../tamanhos-widgets/spec.md).
+**Tamanhos de widget** (2026-12-24): as ferramentas informam e aceitam o tamanho P, M ou G de cada widget, e `w`/`h` pedidos viram um desses três. Critérios TAM-26 a TAM-33 em [tamanhos-widgets](../tamanhos-widgets/spec.md).
 
 **Independent Test** — Pelo cliente MCP, pedir "crie um dashboard de vendas com um KPI de total e um gráfico de barras por mês"; abrir o NinBI e ver o painel; editar um widget na interface e conferir que a IA recebe conflito ao gravar com a versão antiga.
 

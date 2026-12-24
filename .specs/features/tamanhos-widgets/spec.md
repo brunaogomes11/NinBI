@@ -101,6 +101,8 @@ Avisos "+N" e "Mostrando X de N" só aparecem quando algo foi de fato omitido.
 21. WHEN a IA move um widget sem `size`, ou repetindo a `w`/`h` atual, THEN a medida SHALL NOT mudar, inclusive a livre [TAM-29]
 22. WHEN a medida de um widget é definida THEN SHALL continuar valendo `x + w <= 12` e a recusa por sobreposição, com o tamanho final na mensagem; a resposta de `edit_dashboard` e de `create_dashboard` SHALL trazer o tamanho e o layout finais dos widgets criados ou movidos. Só com `size`, o widget movido fica no lugar, recua se passar da borda e desce se bater em outro [TAM-30]
 23. WHEN a IA lista as ferramentas THEN as descrições SHALL informar a medida de P, M e G, o que cada um mostra e quando usar [TAM-31]
+24. IF `update_widget` traz `size` ou `layout` THEN o NinBI SHALL recusar a chamada, sem gravar nada, com uma mensagem que aponta `move_widget` [TAM-32]
+25. IF `size` vem dentro de `layout` THEN o NinBI SHALL recusar a chamada, sem gravar nada, com uma mensagem que diz para informar `size` na operação [TAM-33]
 
 **TAM-09, ajuste pós-aprovação** (2026-12-24, decidido na devolução 1 do testador e confirmado pelo usuário no mesmo dia: "Manter fatia Outros"): a porcentagem de uma fatia é sempre sobre o total de todas as linhas válidas, em P, M e G. Em G aparecem as 12 primeiras linhas, o aviso "Mostrando X de N categorias", que conta só as válidas, e uma fatia "Outros" com a soma das omitidas, que não filtra ao clicar.
 

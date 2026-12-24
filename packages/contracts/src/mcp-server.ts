@@ -19,6 +19,8 @@ const layout = z.object({
   y: z.number().int(),
   w: z.number().int().optional(),
   h: z.number().int().optional(),
+  /** Só para recusar com mensagem: `size` vai na operação (TAM-33). */
+  size: z.unknown().optional(),
 })
 const size = z.enum(Object.keys(WIDGET_SIZES) as [WidgetSize, ...WidgetSize[]])
 const config = z.record(z.string(), z.unknown())
@@ -58,6 +60,9 @@ export const dashboardOperationSchema = z.discriminatedUnion('type', [
     query: query.optional(),
     visualization: z.enum(WIDGET_VISUALIZATIONS).optional(),
     config: config.optional(),
+    // Só para recusar com mensagem: medida e posição são do move_widget (TAM-32).
+    size: z.unknown().optional(),
+    layout: z.unknown().optional(),
   }),
   z.object({
     type: z.literal('move_widget'),
