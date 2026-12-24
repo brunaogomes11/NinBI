@@ -5,6 +5,7 @@ import {
   headline,
   listCut,
   percentOf,
+  pieCut,
   pieSlices,
   radialCut,
   shortLabel,
@@ -91,6 +92,17 @@ describe('conteúdo por tamanho', () => {
       ['Outros', 35, null],
     ])
     expect(percentOf(30, large)).toBe(percentOf(30, pieSlices(categories, 'M')))
+  })
+
+  it('TAM-09 o aviso do G conta só categorias válidas', () => {
+    // 13 linhas, 9 delas nulas: só 4 categorias, e a da 13ª linha fica de fora
+    expect(pieCut([0, 1, 2, 12], 12, 'G')).toEqual({
+      large: 3,
+      notice: 'Mostrando 3 de 4 categorias',
+    })
+    // nada válido além das 12 primeiras linhas: sem aviso
+    expect(pieCut([0, 1, 2], 12, 'G').notice).toBeUndefined()
+    expect(pieCut([0, 1, 2, 12], 12, 'M').notice).toBeUndefined()
   })
 
   it('TAM-10 radial mostra 3 ou 5 barras e o maior de todos', () => {

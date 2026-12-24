@@ -127,6 +127,25 @@ export function percentOf(value: number, slices: Slice[]): string {
   return `${total === 0 ? 0 : Math.round((value / total) * 100)}%`
 }
 
+/**
+ * Quantas categorias o G lista (as válidas entre as `limit` primeiras linhas) e o aviso,
+ * que só aparece se alguma categoria válida ficou de fora. `rows` são as linhas válidas.
+ */
+export function pieCut(
+  rows: number[],
+  limit: number,
+  density: WidgetSize,
+): { large: number; notice?: string } {
+  const large = rows.filter((row) => row < limit).length
+  return {
+    large,
+    notice:
+      density === 'G' && large < rows.length
+        ? MESSAGES.categoriesCut(large, rows.length)
+        : undefined,
+  }
+}
+
 const RADIAL_LIMIT = { P: 3, M: 5, G: Number.POSITIVE_INFINITY } as const
 
 /** As primeiras barras do radial, o maior item de todos e o aviso dos que faltam. */

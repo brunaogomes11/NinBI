@@ -190,6 +190,21 @@ describe('conteúdo do card por tamanho', () => {
     expect(g.container.querySelectorAll('li')).toHaveLength(12)
   })
 
+  it('TAM-09 com linhas nulas o aviso do G conta só as categorias válidas', async () => {
+    const data = resultOf(
+      ['c', 'v'],
+      Array.from({ length: 13 }, (_, i) => [
+        `Loja ${i + 1}`,
+        i < 3 || i === 12 ? 10 : null,
+      ]),
+    )
+    const { container } = open('PIE', 'G', data)
+    expect(
+      await screen.findByText('Mostrando 3 de 4 categorias'),
+    ).toBeInTheDocument()
+    expect(container.querySelectorAll('li')).toHaveLength(4)
+  })
+
   it('TAM-09 o mesmo item tem o mesmo percentual em M e em G', async () => {
     const data = resultOf(
       ['c', 'v'],

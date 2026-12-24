@@ -88,14 +88,25 @@ function useWidth() {
   return { ref, width }
 }
 
-/** O P não tem eixos, grade nem legenda; linha e área usam a faixa dos próprios valores. */
-function miniParts(visualization: CartesianChartViewProps['visualization']) {
-  return [
-    visualization === 'BAR' ? null : (
-      <YAxis key="y" hide domain={['dataMin', 'dataMax']} />
-    ),
-    <ChartTooltip key="tooltip" content={<NinbiTooltip />} />,
-  ]
+/**
+ * O P não mostra eixos, grade nem legenda; linha e área usam a faixa dos próprios
+ * valores. As barras horizontais precisam dos dois eixos, mesmo escondidos: sem eles
+ * o Recharts trata a categoria como número.
+ */
+function miniParts(
+  visualization: CartesianChartViewProps['visualization'],
+  horizontal: boolean,
+) {
+  const tooltip = <ChartTooltip key="tooltip" content={<NinbiTooltip />} />
+  if (horizontal) {
+    return [
+      <XAxis key="x" type="number" hide />,
+      <YAxis key="y" type="category" dataKey="xLabel" hide />,
+      tooltip,
+    ]
+  }
+  if (visualization === 'BAR') return [tooltip]
+  return [<YAxis key="y" hide domain={['dataMin', 'dataMax']} />, tooltip]
 }
 
 function fullParts(
@@ -209,7 +220,7 @@ export function CartesianChartView({
     margin: { top: 8, right: 8, bottom: 0, left: 0 },
   }
   const children = mini
-    ? miniParts(visualization)
+    ? miniParts(visualization, horizontal)
     : fullParts(view.data, keys.length, horizontal, width)
 
   return (

@@ -23,6 +23,7 @@ import {
   categoryRows,
   MAX_CATEGORIES,
 } from './mapping/chart-data'
+import { pieCut } from './mapping/density'
 import {
   buildKpi,
   buildList,
@@ -167,13 +168,6 @@ function MapBody({
   )
 }
 
-/** Só o G corta linhas: ele lista as 12 primeiras e soma as outras. */
-function pieNotice(total: number, density: WidgetSize): string | undefined {
-  return density === 'G' && total > MAX_CATEGORIES
-    ? MESSAGES.categoriesCut(MAX_CATEGORIES, total)
-    : undefined
-}
-
 /** O radial pequeno e médio resume todas as linhas; o grande mantém o corte de 12. */
 function categoryLimit(density: WidgetSize): number {
   return density === 'G' ? MAX_CATEGORIES : Number.POSITIVE_INFINITY
@@ -235,14 +229,15 @@ export function WidgetVisualization({
         <Drawn built={buildCategories(result, m, 'PIE', all)} density={density}>
           {(data) => {
             const rows = categoryRows(result, m, 'PIE', all)
+            const cut = pieCut(rows, MAX_CATEGORIES, density)
             return (
               <PieChartView
                 data={data}
                 donut={m.donut}
-                notice={pieNotice(result.rows.length, density)}
+                notice={cut.notice}
                 interaction={withRows(base, rows)}
                 density={density}
-                largeCount={rows.filter((row) => row < MAX_CATEGORIES).length}
+                largeCount={cut.large}
               />
             )
           }}
