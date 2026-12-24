@@ -1,6 +1,6 @@
 # Tamanhos de Widget - Verificação
 
-**Data**: 2026-12-24 (testador, 2ª rodada) | **Código**: 7dce4ae | **Veredito**: APROVADO NOS TESTES
+**Data**: 2026-12-24 (testador, 3ª rodada) | **Código**: 6154770 | **Veredito**: APROVADO NOS TESTES
 
 ## Comandos
 
@@ -9,7 +9,7 @@
 | `pnpm lint` | passou |
 | `pnpm typecheck` | passou |
 | `contracts` test | passou, 131 |
-| `web` test | passou, 674 |
+| `web` test | passou, 685 |
 | `api` test (1ª rodada, fd6b4dc; 7dce4ae não toca a API) | passou, 539 |
 | `api` `widget-placement` (com o teste novo) | passou, 6 |
 | Integração | não verificado (sem Docker; fica para o CI) |
@@ -58,7 +58,18 @@ Os testes novos de componente contra c858ccc (sem a feature): 35 falharam na 1ª
 ## Testes existentes alterados
 
 - AssistantDashboard CHAT-02: 816 px ainda prova que o painel não estreita a grade. Sem perda.
-- CrossFilterRows XFL-02/04: mesmas asserções, mas em jsdom o clique agora só é coberto em G. P e M foram conferidos só no Chromium.
+- CrossFilterRows XFL-02/04: mesmas asserções em G. Desde 6154770, seis testes cobrem lista, tabela e barras em P e M; com o clique deslocado uma linha (mutação temporária), os seis falham. Os demais tipos em P e M foram conferidos só no Chromium.
+
+## Ajustes do revisor (6154770)
+
+| Item | Prova | Resultado |
+| ---- | ----- | --------- |
+| "Outros" em M e G com `--foreground` | Chromium, claro e escuro; contraste com o card 13,9 e 14,1 (antes 1,2); "Resto" em P continua `--muted` | passou |
+| Anel de foco de P/M/G | Chromium, Tab, botão ativo e inativos, claro e escuro | passou |
+| "Use as setas para mover" | WS (`aria-describedby`, id único, nome inalterado; ausente em visualização e abaixo de 560 px); falha sem o commit | passou |
+| Clique para filtrar em P e M | CrossFilterRows (6 testes) | passou |
+
+Matriz P/M/G em edição repetida em 1280, 768 e 390, claro e escuro: sem sobreposição nem rolagem horizontal.
 
 ## Falhas da 1ª rodada, corrigidas em 7dce4ae
 
@@ -72,4 +83,4 @@ Os testes novos de componente contra c858ccc (sem a feature): 35 falharam na 1ª
 - A 768 px de janela a grade mede 480 px: vale o arranjo de celular, sem arrasto. Está de acordo com TAM-17.
 - Aumentar um P para M pode empurrar um vizinho grande várias linhas para baixo (sem sobrepor).
 - O radial em P destaca o maior item de todas as linhas, que o G (12 primeiras) pode não listar. Segue a matriz.
-- A fatia "Outros" tem pouco contraste no tema escuro (cor `--muted`).
+- A fatia "Outros" agora se distingue, mas quando é grande (70% ou 88%) chama mais atenção que as séries: quase branca no escuro, quase preta no claro. Escolha visual.

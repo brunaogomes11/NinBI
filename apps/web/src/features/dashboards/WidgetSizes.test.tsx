@@ -1,4 +1,8 @@
-import type { DashboardDto, WidgetLayout } from '@ninbi/contracts'
+import {
+  type DashboardDto,
+  MESSAGES,
+  type WidgetLayout,
+} from '@ninbi/contracts'
 import { screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -195,6 +199,51 @@ describe('tamanhos na página do dashboard', () => {
     await view.user.keyboard('{ArrowRight}{ArrowRight}')
     expect(title).toHaveFocus()
     expect((await view.saved()).c).toMatchObject({ x: 2, w: 3, h: 2 })
+  })
+
+  const heading = (name: string) => screen.getByRole('heading', { name })
+
+  it('TAM-20 o título que se move é descrito pelas setas, com um id por widget e o mesmo nome', async () => {
+    restore = mockElementSize(700, 800)
+    open('/dashboards/d-1?editar=1')
+    await screen.findByText('Wa')
+    const ids = ['Wa', 'Wb', 'Wc', 'Wd'].map((name) => {
+      // nome exato: a descrição não entra no nome do botão nem no do título
+      const title = screen.getByRole('button', { name })
+      expect(title).toHaveAccessibleName(name)
+      expect(title).toHaveAccessibleDescription(MESSAGES.widgetMoveHint)
+      expect(heading(name)).toHaveAccessibleName(name)
+      const id = title.getAttribute('aria-describedby') as string
+      expect(document.querySelectorAll(`[id="${id}"]`)).toHaveLength(1)
+      return id
+    })
+    expect(new Set(ids).size).toBe(4)
+  })
+
+  it.each([
+    ['visualização na grade larga', '/dashboards/d-1', 1200],
+    ['visualização no tablet', '/dashboards/d-1', 700],
+    ['edição abaixo de 560 px', '/dashboards/d-1?editar=1', 559],
+  ])('TAM-20 sem descrição das setas em %s', async (_, path, width) => {
+    restore = mockElementSize(width, 800)
+    const { container } = open(path)
+    await screen.findByText('Wa')
+    expect(screen.queryByText(MESSAGES.widgetMoveHint)).not.toBeInTheDocument()
+    expect(
+      container.querySelector('h3 [aria-describedby], h3[aria-describedby]'),
+    ).toBeNull()
+    expect(heading('Wa')).toHaveAccessibleName('Wa')
+  })
+
+  it('TAM-20 a descrição sai e volta quando a grade passa por 560 px em edição', async () => {
+    restore = mockElementSize(560, 800)
+    open('/dashboards/d-1?editar=1')
+    await screen.findByText('Wa')
+    expect(screen.getAllByText(MESSAGES.widgetMoveHint)).toHaveLength(4)
+    resizeTo(559, 800)
+    expect(screen.queryByText(MESSAGES.widgetMoveHint)).not.toBeInTheDocument()
+    resizeTo(1200, 800)
+    expect(screen.getAllByText(MESSAGES.widgetMoveHint)).toHaveLength(4)
   })
 
   it('TAM-21 o título arrastável não deixa o toque rolar a página', async () => {
