@@ -81,6 +81,18 @@ describe('conteúdo por tamanho', () => {
     expect(pieSlices(categories.slice(0, 1), 'P')).toHaveLength(1)
   })
 
+  it('TAM-09 o G lista os primeiros, soma o resto e mantém a porcentagem', () => {
+    const large = pieSlices(categories, 'G', 4)
+    expect(large.map((s) => [s.label, s.value, s.index])).toEqual([
+      ['c0', 5, 0],
+      ['c1', 30, 1],
+      ['c2', 10, 2],
+      ['c3', 20, 3],
+      ['Outros', 35, null],
+    ])
+    expect(percentOf(30, large)).toBe(percentOf(30, pieSlices(categories, 'M')))
+  })
+
   it('TAM-10 radial mostra 3 ou 5 barras e o maior de todos', () => {
     const p = radialCut(categories, 'P')
     expect([p.shown.length, p.largest?.label, p.more]).toEqual([

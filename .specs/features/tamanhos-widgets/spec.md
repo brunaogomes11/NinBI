@@ -46,7 +46,7 @@ Hoje o widget é arrastado e redimensionado livremente (grade de 12 colunas, mí
 | ---- | ------- | ----- | ------ |
 | Área / Linha | Último valor da 1ª série e seu rótulo; minigráfico da 1ª série; sem eixos, grade, legenda | Eixos, grade, até 3 séries, legenda se ≥ 2, rótulos de X espaçados; aviso "Mostrando 3 de N séries" | Todas as séries, eixos, grade, legenda |
 | Barras | Maior valor da 1ª série e sua categoria; as 6 primeiras barras sem eixos; "+N categorias" | 8 primeiras categorias, até 3 séries, eixos; "Mostrando 8 de N categorias" | Todas as categorias e séries, eixos, legenda |
-| Pizza | Rosca "maior item × resto", com % e nome do maior | 4 maiores + "Outros", legenda com nome e % | Até 12 itens (regra atual), legenda com nome, valor e % |
+| Pizza | Rosca "maior item × resto", com % e nome do maior | 4 maiores + "Outros", legenda com nome e % | 12 primeiras linhas + "Outros" com a soma das omitidas, aviso "Mostrando 12 de N categorias"; legenda com nome, valor e % |
 | Radial | 3 primeiras barras; valor e nome do maior; "+N itens" | 5 primeiras, legenda; "+N itens" | Até 12 (regra atual), legenda |
 | Radar | 1ª série, sem rótulos de eixo nem legenda | Até 2 séries, rótulos e legenda; "Mostrando 2 de N séries" | Todas as séries, rótulos e legenda |
 | KPI | Valor (26 px) e chip de variação | Valor (38 px), chip e nome da coluna | Valor (48 px), chip e nome da coluna |
@@ -81,7 +81,7 @@ Avisos "+N" e "Mostrando X de N" só aparecem quando algo foi de fato omitido.
 4. WHEN o usuário salva e recarrega THEN cada widget SHALL ter os mesmos `x`, `y`, `w`, `h` [TAM-04]
 5. WHEN o tamanho é calculado de um layout salvo THEN ele SHALL ser P se `w ≤ 3` ou `h ≤ 2`; G se `w ≥ 9` e `h ≥ 5`; senão M [TAM-05]
 6. WHEN o card mede menos de 280 px de largura ou 240 px de altura THEN o conteúdo SHALL ser o de P; senão, com menos de 640 px de largura, no máximo o de M; o conteúdo nunca passa o do tamanho escolhido [TAM-06]
-7. WHEN a visualização é desenhada THEN ela SHALL seguir a célula correspondente da matriz (um critério de teste por tipo): área/linha [TAM-07], barras [TAM-08], pizza [TAM-09], radial [TAM-10], radar [TAM-11], KPI [TAM-12], tabela [TAM-13], lista [TAM-14], mapa [TAM-15]
+7. WHEN a visualização é desenhada THEN ela SHALL seguir a célula correspondente da matriz (um critério de teste por tipo): área/linha [TAM-07], barras [TAM-08], pizza [TAM-09, ver ajuste abaixo], radial [TAM-10], radar [TAM-11], KPI [TAM-12], tabela [TAM-13], lista [TAM-14], mapa [TAM-15]
 8. WHEN o tamanho muda THEN o sistema SHALL redesenhar sem executar a consulta de novo [TAM-16]
 9. WHEN a grade mede menos de 560 px THEN os widgets SHALL ficar um por linha, em ordem de `y` e `x`, com a altura salva, inclusive em edição, sem arrasto [TAM-17]
 10. WHEN a grade mede de 560 a 899 px em visualização THEN widgets P SHALL ocupar 6 colunas e M e G 12, em ordem de `y` e `x` [TAM-18]
@@ -92,5 +92,7 @@ Avisos "+N" e "Mostrando X de N" só aparecem quando algo foi de fato omitido.
 15. WHEN o widget está carregando, vazio, sem consulta ou com erro THEN nos três tamanhos SHALL mostrar as mensagens atuais; em P a mensagem SHALL ter no máximo 3 linhas, com o texto inteiro em `title`, e "Tentar novamente" SHALL continuar visível [TAM-23]
 16. WHEN um título, categoria, célula ou item não cabe THEN o sistema SHALL cortar com reticências e manter o texto inteiro na dica [TAM-24]
 17. WHEN a IA cria ou redimensiona um widget THEN o resultado SHALL ser um dos três tamanhos: P se `w ≤ 3`; G se `w ≥ 9`; senão M [TAM-25]
+
+**TAM-09, ajuste pós-aprovação** (2026-12-24, decidido pela sessão principal, não pelo usuário; devolução 1 do testador): a porcentagem de uma fatia é sempre sobre o total de todas as linhas válidas, em P, M e G. Em G aparecem as 12 primeiras linhas, o aviso "Mostrando 12 de N categorias" e uma fatia "Outros" com a soma das omitidas, que não filtra ao clicar.
 
 **Open questions:** none - as 4 foram resolvidas na aprovação.

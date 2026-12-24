@@ -38,10 +38,21 @@ function settle(item: GridItem, placed: GridItem[]): GridItem {
   return { ...item, y }
 }
 
-/** Compactação vertical; o item `pinned` fica onde está e os outros se ajeitam em volta. */
-function compact(items: GridItem[], pinned?: GridItem): GridItem[] {
+/**
+ * Compactação vertical; o item `pinned` fica onde está e os outros se ajeitam em volta.
+ * `first` entra antes de quem estiver na mesma linha, mesmo com `x` maior.
+ */
+function compact(
+  items: GridItem[],
+  pinned?: GridItem,
+  first?: string,
+): GridItem[] {
   const placed: GridItem[] = pinned ? [pinned] : []
-  for (const item of [...items].sort(byPosition)) {
+  const order = [...items].sort(
+    (a, b) =>
+      a.y - b.y || Number(b.id === first) - Number(a.id === first) || a.x - b.x,
+  )
+  for (const item of order) {
     if (item.id !== pinned?.id) placed.push(settle(item, placed))
   }
   return placed
@@ -113,9 +124,11 @@ export function moveItem(
   if (direction === 'up') return arrange(items, moved)
   // Para baixo ninguém fica fixo: o vizinho sobe para a vaga e o item entra depois dele.
   const settled = new Map(
-    compact(items.map((item) => (item.id === id ? moved : item))).map(
-      (item) => [item.id, item],
-    ),
+    compact(
+      items.map((item) => (item.id === id ? moved : item)),
+      undefined,
+      id,
+    ).map((item) => [item.id, item]),
   )
   return items.map((item) => settled.get(item.id) ?? item)
 }

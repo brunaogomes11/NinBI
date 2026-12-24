@@ -88,6 +88,8 @@ function FitViewport({ points }: { points: MapPoint[] }) {
         map.setView(viewport.center, viewport.zoom, { animate: false })
       }
     }
+    // Um mapa recriado na troca de tamanho pode ter lido o card antes de ele encolher.
+    map.invalidateSize({ animate: false })
     frame()
     if (typeof ResizeObserver === 'undefined') return
     const container = map.getContainer()

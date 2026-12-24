@@ -167,7 +167,14 @@ function MapBody({
   )
 }
 
-/** Pizza e radial pequenos e médios resumem todas as linhas; o grande mantém o corte de 12. */
+/** Só o G corta linhas: ele lista as 12 primeiras e soma as outras. */
+function pieNotice(total: number, density: WidgetSize): string | undefined {
+  return density === 'G' && total > MAX_CATEGORIES
+    ? MESSAGES.categoriesCut(MAX_CATEGORIES, total)
+    : undefined
+}
+
+/** O radial pequeno e médio resume todas as linhas; o grande mantém o corte de 12. */
 function categoryLimit(density: WidgetSize): number {
   return density === 'G' ? MAX_CATEGORIES : Number.POSITIVE_INFINITY
 }
@@ -222,24 +229,23 @@ export function WidgetVisualization({
     }
     case 'PIE': {
       const m = mapping as WidgetMapping['PIE']
-      const limit = categoryLimit(density)
+      // Todas as linhas: a porcentagem é sobre o total, em qualquer tamanho (TAM-09).
+      const all = Number.POSITIVE_INFINITY
       return (
-        <Drawn
-          built={buildCategories(result, m, 'PIE', limit)}
-          density={density}
-        >
-          {(data, notice) => (
-            <PieChartView
-              data={data}
-              donut={m.donut}
-              notice={notice}
-              interaction={withRows(
-                base,
-                categoryRows(result, m, 'PIE', limit),
-              )}
-              density={density}
-            />
-          )}
+        <Drawn built={buildCategories(result, m, 'PIE', all)} density={density}>
+          {(data) => {
+            const rows = categoryRows(result, m, 'PIE', all)
+            return (
+              <PieChartView
+                data={data}
+                donut={m.donut}
+                notice={pieNotice(result.rows.length, density)}
+                interaction={withRows(base, rows)}
+                density={density}
+                largeCount={rows.filter((row) => row < MAX_CATEGORIES).length}
+              />
+            )
+          }}
         </Drawn>
       )
     }

@@ -15,6 +15,8 @@ export interface PieChartViewProps {
   notice?: string
   interaction?: RowInteraction
   density?: WidgetSize
+  /** Quantos itens o G lista; os seguintes somam em "Outros". */
+  largeCount?: number
 }
 
 /** A linha de cada fatia: o agregado não filtra (XFL-02). */
@@ -54,8 +56,9 @@ export function PieChartView({
   notice,
   interaction,
   density = 'G',
+  largeCount,
 }: PieChartViewProps) {
-  const items = pieSlices(data, density)
+  const items = pieSlices(data, density, largeCount)
   const config = buildChartConfig(
     items.map((item) => item.label),
     'c',

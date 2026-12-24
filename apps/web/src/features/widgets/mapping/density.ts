@@ -85,26 +85,41 @@ export interface Slice {
 
 const PIE_LARGEST = { P: 1, M: 4 } as const
 
-/** P: o maior × o resto; M: os 4 maiores + "Outros"; G: os itens como vieram. */
-export function pieSlices(data: CategoryItem[], density: WidgetSize): Slice[] {
+function withRest(kept: Slice[], rest: Slice[], label: string): Slice[] {
+  if (rest.length === 0) return kept
+  const value = rest.reduce((sum, slice) => sum + slice.value, 0)
+  return [...kept, { label, value, index: null }]
+}
+
+/**
+ * P: o maior × o resto; M: os 4 maiores + "Outros"; G: os `large` primeiros como
+ * vieram + "Outros". Em todos, a soma das fatias é o total, e a porcentagem de um
+ * item é a mesma (TAM-09).
+ */
+export function pieSlices(
+  data: CategoryItem[],
+  density: WidgetSize,
+  large = data.length,
+): Slice[] {
   const slices = data.map(({ label, value }, index) => ({
     label,
     value,
     index: index as number | null,
   }))
-  if (density === 'G') return slices
+  if (density === 'G') {
+    return withRest(
+      slices.slice(0, large),
+      slices.slice(large),
+      MESSAGES.pieOthers,
+    )
+  }
   const sorted = [...slices].sort((a, b) => b.value - a.value)
-  const kept = sorted.slice(0, PIE_LARGEST[density])
-  const rest = sorted.slice(kept.length)
-  if (rest.length === 0) return kept
-  return [
-    ...kept,
-    {
-      label: density === 'P' ? MESSAGES.pieRest : MESSAGES.pieOthers,
-      value: rest.reduce((sum, slice) => sum + slice.value, 0),
-      index: null,
-    },
-  ]
+  const limit = PIE_LARGEST[density]
+  return withRest(
+    sorted.slice(0, limit),
+    sorted.slice(limit),
+    density === 'P' ? MESSAGES.pieRest : MESSAGES.pieOthers,
+  )
 }
 
 export function percentOf(value: number, slices: Slice[]): string {
