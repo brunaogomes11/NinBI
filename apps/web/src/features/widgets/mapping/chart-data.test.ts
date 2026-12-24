@@ -219,3 +219,12 @@ describe('chart-data', () => {
     expect(tickInterval(['abc', 'abc', 'abc', 'abc', 'abc'], 600)).toBe(0)
   })
 })
+
+describe('espaço dos rótulos do eixo X', () => {
+  it('TAM-24 letras mais largas que a estimativa pulam mais rótulos', () => {
+    const labels = ['WWWW', 'WWWW', 'WWWW', 'WWWW']
+    expect(tickInterval(labels, 200)).toBe(0)
+    expect(tickInterval(labels, 200, () => 60)).toBe(1)
+    expect(tickInterval(labels, 200, () => 10)).toBe(0)
+  })
+})

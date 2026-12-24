@@ -30,6 +30,7 @@ import { type RowInteraction, rowProps } from '../row-interaction'
 import { WidgetNote } from '../WidgetMessage'
 import { categoryTick, useFontsReady } from './CategoryTick'
 import { AXIS_PROPS, GRID_PROPS, NinbiTooltip } from './chart-theme'
+import { measureText } from './measure-text'
 
 export interface CartesianMapping {
   x: string
@@ -121,8 +122,8 @@ function fullParts(
   const interval = tickInterval(
     labels.map((label) => shortLabel(label, MAX_X_TICK)),
     width ?? Number.POSITIVE_INFINITY,
+    measureText,
   )
-  const long = labels.some((label) => label.length > MAX_X_TICK)
   return [
     <CartesianGrid
       key="grid"
@@ -143,11 +144,9 @@ function fullParts(
         dataKey="xLabel"
         interval={interval}
         {...AXIS_PROPS}
-        {...(long && {
-          tick: categoryTick({
-            chartWidth: width ?? undefined,
-            maxChars: MAX_X_TICK,
-          }),
+        tick={categoryTick({
+          chartWidth: width ?? undefined,
+          maxChars: MAX_X_TICK,
         })}
         tickMargin={8}
       />

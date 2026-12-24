@@ -201,11 +201,22 @@ export function buildChartConfig(
 const CHAR_WIDTH_PX = 7
 const LABEL_PADDING_PX = 16
 
-/** Menor `n` tal que um rótulo a cada `n + 1` cabe na largura sem sobreposição. */
-export function tickInterval(labels: string[], widthPx: number): number {
+/**
+ * Menor `n` tal que um rótulo a cada `n + 1` cabe na largura sem sobreposição.
+ * A medida do texto só pesa quando passa da estimativa (letras largas).
+ */
+export function tickInterval(
+  labels: string[],
+  widthPx: number,
+  measure: (label: string) => number = () => 0,
+): number {
   if (labels.length === 0) return 0
-  const longest = Math.max(...labels.map((label) => label.length))
-  const labelWidth = CHAR_WIDTH_PX * longest + LABEL_PADDING_PX
+  const widest = Math.max(
+    ...labels.map((label) =>
+      Math.max(CHAR_WIDTH_PX * label.length, measure(label)),
+    ),
+  )
+  const labelWidth = widest + LABEL_PADDING_PX
   let interval = 0
   while (
     interval < labels.length &&
