@@ -1,6 +1,6 @@
 # Tamanhos de Widget - Verificação
 
-**Data**: 2026-12-24 (testador, 7ª rodada) | **Código**: 4012fca | **Veredito**: APROVADO NOS TESTES
+**Data**: 2026-12-24 (testador, 8ª rodada) | **Código**: a30e3d2 | **Veredito**: APROVADO NOS TESTES
 
 ## Comandos
 
@@ -8,7 +8,7 @@
 | ------- | --------- |
 | `pnpm lint`, `pnpm build`, `pnpm typecheck`, `pnpm migrations:check` | passou |
 | `contracts` test | passou, 131 |
-| `web` test | passou, 745 |
+| `web` test | passou, 752 |
 | `api` test, sem integração | passou, 653 |
 | Integração | não verificado (sem Docker; fica para o CI) |
 
@@ -56,7 +56,7 @@ Node local 22 (o projeto pede 24). Chromium via Playwright contra o Vite com API
 - Matriz P/M/G em 1280, 768 e 390, claro e escuro, visualização e edição: sem sobreposição de cards nem rolagem horizontal.
 - Rolar a página com o dedo no corpo do card: rola em KPI, área, pizza e mapa P. Lista e tabela rolam por dentro; mapa M/G arrasta o mapa.
 - CSV em P, M e G leva todas as linhas e colunas (tabela, pizza, lista); PNG sai no tamanho do card, inclusive do mapa.
-- Clique para filtrar em P e M: filtra em lista, barras, pizza, radial, mapa e tabela; radar só em M (P não tem rótulos). Linha e área: ver a 7ª rodada.
+- Clique para filtrar em P e M: filtra em lista, barras, pizza, radial, mapa e tabela; radar só em M (P não tem rótulos). Linha e área: ver a 8ª rodada.
 - Mapa com pontos em quatro continentes: todos dentro do quadro na carga inicial em P, M e G. Trocas G/M/P nos dois sentidos reenquadram.
 - Setas para cima e para baixo: cerca de 90 mil movimentos aleatórios (teste descartável) sem sobreposição, sem seta sem efeito e sem pular além do vizinho.
 
@@ -83,6 +83,13 @@ Widget M ou G, barras horizontais, categorias com mais de 11 caracteres (ex.: "L
 - **Falha (TAM-24)**: linha ou área G a 1280 com alguma categoria de mais de 16 caracteres: o último rótulo do eixo X vira só "…" (mesmo "Sul" ou "WW"). Em 8d781c5 aparecia o nome, passando da borda (até 42 px). Provável: `CategoryTick.tsx`, `labelRoom` com âncora no meio dá `2 * (largura - x)`, quase zero no último ponto.
 - Menor: o rótulo de baixo do radar encosta no vértice da grade; o `dy` saiu do tick. Provável: `PolarChartViews.tsx`, `axisTick`.
 - Já existia em 8d781c5: no eixo X, letras largas fazem rótulos vizinhos se sobreporem (o intervalo conta caracteres).
+
+## 8ª rodada (a30e3d2)
+
+- Clique do mouse em linha e área, com o ponteiro parado sobre o ponto antes (Chromium, todos os pontos; uma série, várias e empilhada; P, M e G; 1280 e 390): filtra o valor do ponto e o segundo clique desfaz; destaque e Enter filtram como antes; sem "Ao clicar", nada é clicável. Corrige o defeito que as rodadas 1 a 7 não viram: o clique automático não esperava o ponto ativo aparecer.
+- P: nenhum ponto cortado, inclusive o menor, o primeiro e o último; capturas em claro e escuro.
+- Radial em G: aviso só com categorias válidas (testes TAM-10 em `WD`).
+- Eixo X em M e G (datas, meses, departamentos a 1280): sem sobreposição nem corte.
 
 ## 7ª rodada (4012fca)
 
@@ -126,7 +133,8 @@ Matriz P/M/G em edição repetida em 1280, 768 e 390, claro e escuro: sem sobrep
 
 ## Observações (não bloqueiam)
 
-- **Linha e área, clique para filtrar com o mouse**: com o ponteiro parado sobre o ponto, o ponto ativo do Recharts fica por cima do clicável e o clique não filtra; Enter no ponto filtra. A `main` faz o mesmo, então não é desta feature. As rodadas anteriores diziam que filtrava: o clique automático não esperava o ponto ativo aparecer.
+- Enter filtra, mas o foco vai para o `body` quando o widget recarrega, e um segundo Enter não desfaz sem voltar ao ponto. Igual em barras e em ad98500.
+- A 390 px, o ponteiro na borda exata do traçado pode não abrir o tooltip do último ponto; o clique filtra. Igual em ad98500.
 - A 768 px de janela a grade mede 480 px: vale o arranjo de celular, sem arrasto. Está de acordo com TAM-17.
 - Aumentar um P para M pode empurrar um vizinho grande várias linhas para baixo (sem sobrepor).
 - O radial em P destaca o maior item de todas as linhas, que o G (12 primeiras) pode não listar. Segue a matriz.
