@@ -68,3 +68,17 @@ Aprovar com ressalvas, sem bloqueios. As quatro sugestões foram aplicadas (AD-1
 | "Copiar" quebra sem HTTPS | `AuthorizedAppsTab.test.tsx` "sem a área de transferência…" |
 
 Pergunta respondida: `get_dashboard` continua devolvendo os filtros completos (AD-150).
+
+## Terceira revisão (2026-12-24)
+
+Revisão publicada no PR sobre `38f276b`: 2 bloqueios e 4 sugestões, corrigidos em AD-151 (o prazo dos clientes sem uso já estava em AD-149; o design passou a dizer 7 dias).
+
+| Achado | Teste |
+| --- | --- |
+| Troca de senha mantém outras sessões | `password.spec.ts` "PWD-01 trocar a senha encerra as outras sessões…" e "PWD-02 senha atual incorreta não encerra nenhuma sessão" |
+| Descrição ensina `:parametro` / `@parametro` | `dashboard-tools.spec.ts` "MCPS-25 a descrição ensina filtros como $parametro…" |
+| Filtro sem valor padrão recusado | `dashboard-operations.spec.ts` "MCPS-20 filtro sem valor padrão recebe o vazio do tipo…" e "só renomear o filtro mantém o valor padrão" |
+| `/mcp/` acima de 100 KB dá 500 | `endpoint.spec.ts` "corpo até 1 MB passa…" (agora também `/mcp/` e `/MCP`) |
+| Widgets sobrepostos | `dashboard-operations.spec.ts` "MCPS-22 widget posto em cima de outro…" e "trocar dois widgets de lugar…" |
+
+Os cinco testes que cobrem as mudanças de código falham sem elas.

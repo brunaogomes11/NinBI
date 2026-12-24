@@ -82,10 +82,10 @@ const OPERATIONS_GUIDE =
 - create_filter {ref?, label, parameter, filterType, options?, defaultValue?}
 - update_filter {filterId, label?, parameter?, filterType?, options?, defaultValue?}; remove_filter {filterId}
 tabId, widgetId e filterId aceitam o id existente ou a ref declarada antes na mesma chamada.
-query é SQL no dialeto do banco ou Cypher (Neo4j), conforme a linguagem da conexão; só leitura (SELECT/WITH ou MATCH/RETURN). Filtros entram na consulta como $parametro (Cypher) ou :parametro / @parametro conforme o banco; DATE_RANGE vira $<parametro>_inicio e $<parametro>_fim.
+query é SQL no dialeto do banco ou Cypher (Neo4j), conforme a linguagem da conexão; só leitura (SELECT/WITH ou MATCH/RETURN). Filtros entram na consulta como $parametro em todos os bancos, SQL e Cypher (o NinBI troca pelo marcador do driver; nunca use :parametro nem @parametro). Filtro vazio chega como nulo: em SQL use "$nome IS NULL OR coluna = $nome" e, para lista, "$nome IS NULL OR coluna IN ($nome)". DATE_RANGE vira $<parametro>_inicio e $<parametro>_fim.
 "coluna" é o nome de uma coluna devolvida pela consulta. config pode ter crossFilter {filterId, column} (menos KPI) para filtrar por clique.
 filterType: ${FILTER_TYPES.join(', ')}. SINGLE_SELECT e MULTI_SELECT exigem options {source: "STATIC", values: [...]} ou {source: "QUERY", cypher: "<consulta>"}.
-layout: grade de 12 colunas {x, y, w, h}, w de 2 a 12, h >= 2; sem layout o NinBI posiciona.
+layout: grade de 12 colunas {x, y, w, h}, w de 2 a 12, h >= 2, sem sobrepor outro widget da aba; sem layout o NinBI posiciona.
 Visualizações:
 ${visualizationGuide()}
 Máximo de ${MAX_DASHBOARD_OPERATIONS} operações por chamada. Cada widget criado ou com consulta nova é executado uma vez: a resposta traz em probes as colunas (sem dados) ou o erro, para você corrigir com update_widget.`

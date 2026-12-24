@@ -16,9 +16,14 @@ export const MCP_BODY_LIMIT = '1mb'
 
 const mcpJson = express.json({ limit: MCP_BODY_LIMIT })
 
+/** Mesma regra de rota do Express (sem diferenciar maiúsculas, barra final opcional): `/mcp/` também é o MCP. */
+function isMcpPath(path: string): boolean {
+  return /^\/mcp\/?$/i.test(path)
+}
+
 /** Lê o JSON de `/mcp` antes do parser padrão e responde o erro em JSON-RPC, não 500. */
 function mcpBody(req: Request, res: Response, next: NextFunction) {
-  if (req.path !== '/mcp') return next()
+  if (!isMcpPath(req.path)) return next()
   mcpJson(req, res, (error?: { type?: string }) => {
     if (!error) return next()
     const tooLarge = error.type === 'entity.too.large'

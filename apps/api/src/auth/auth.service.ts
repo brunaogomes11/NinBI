@@ -92,11 +92,18 @@ export class AuthService {
     }
   }
 
-  async changePassword(
-    userId: string,
-    currentPassword: string,
-    newPassword: string,
-  ): Promise<void> {
+  /**
+   * Troca a senha e corta todo acesso aberto com a antiga, menos a sessão de quem trocou: as
+   * outras sessões e os aplicativos MCP (AD-148). Sem isso, quem invadiu a conta e segue logado
+   * em outro navegador autorizaria o aplicativo de novo.
+   */
+  async changePassword(input: {
+    userId: string
+    sessionToken: string
+    currentPassword: string
+    newPassword: string
+  }): Promise<void> {
+    const { userId, currentPassword, newPassword } = input
     const [user] = await this.db
       .select()
       .from(users)
@@ -118,7 +125,7 @@ export class AuthService {
         updatedAt: new Date(),
       })
       .where(eq(users.id, userId))
-    // Quem autorizou um aplicativo com a senha antiga perde o acesso (AD-148).
+    await this.sessions.revokeOthersForUser(userId, input.sessionToken)
     await this.grants.revokeAllForUser(userId)
   }
 

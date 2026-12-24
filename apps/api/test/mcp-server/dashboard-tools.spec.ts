@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { CryptoService } from '../../src/crypto/crypto.service'
 import { dashboards, widgets } from '../../src/database/schema'
+import { bindSqlParams } from '../../src/queries/sql-params'
 import { SourceGatewayError } from '../../src/sources/source'
 import { createConnection, createDashboard } from '../factories'
 import {
@@ -504,6 +505,27 @@ describe('ferramentas de dashboard', () => {
     expect(tool?.description).toContain(
       'KPI: config { mapping: { value: coluna, change: coluna | null } }',
     )
+  })
+
+  it('MCPS-25 a descrição ensina filtros como $parametro, o único estilo que o NinBI troca em SQL', async () => {
+    const tool = (await editorMcp.listTools()).tools.find(
+      (item) => item.name === 'edit_dashboard',
+    )
+    const description = tool?.description ?? ''
+    expect(description).toContain('$parametro em todos os bancos')
+    expect(description).toContain('nunca use :parametro nem @parametro')
+    const example = '$nome IS NULL OR coluna = $nome'
+    expect(description).toContain(example)
+    // O exemplo da descrição vira marcador do driver nos três estilos de banco SQL.
+    for (const style of ['dollar', 'question', 'at'] as const) {
+      const bound = bindSqlParams(
+        `SELECT 1 FROM t WHERE ${example}`,
+        { nome: 'x' },
+        style,
+      )
+      expect(bound.text, style).not.toContain('$nome')
+      expect(bound.values, style).toContain('x')
+    }
   })
 
   it('MCPS-26 nenhuma resposta traz linhas de dados', () => {

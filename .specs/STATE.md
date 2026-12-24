@@ -835,6 +835,11 @@
 - **Reason**: Palavras do usuário: "Manter filtros completos". A IA do cliente precisa desses valores para alterar filtros sem adivinhar.
 - **Trade-off**: Valores digitados no dashboard (opções fixas e valor padrão, que costumam vir dos dados) chegam à IA do cliente MCP. Não é resultado de consulta, então AD-005 não se aplica; o assistente interno continua recebendo só nome, parâmetro e tipo.
 
+### AD-151 (active)
+- **Decision**: Correções da terceira revisão do PR `brunaogomes11/NinBI#1`. (1) Trocar a própria senha encerra também as outras sessões do usuário e mantém a de quem trocou, além de revogar os aplicativos (completa AD-148). (2) A descrição de `edit_dashboard` ensina filtros só como `$parametro`, o único estilo que `bindSqlParams` troca, com o exemplo `$nome IS NULL OR coluna = $nome`. (3) Filtro criado sem valor padrão recebe o vazio do tipo (`emptyFilterValue` em `@ninbi/contracts`, a mesma regra do assistente do web), e trocar o tipo sem dar padrão zera o padrão. (4) O limite de 1 MB vale para `/mcp/` e `/MCP`, que o Express leva ao mesmo controller. (5) Widget posto em cima de outro na mesma aba é recusado; a conferência é no fim da chamada e só nos widgets que a chamada criou ou moveu.
+- **Reason**: Quem invadiu a conta e segue logado autorizaria o aplicativo de novo; `:parametro` e `@parametro` gravavam widgets quebrados; `MULTI_SELECT` e `DATE_RANGE` sem padrão eram recusados apesar de a ferramenta dizer que é opcional.
+- **Trade-off**: Trocar a senha desloga os outros navegadores do usuário. Conferir a sobreposição só no fim deixa trocar dois widgets de lugar, mas a recusa aponta a última operação que posicionou o widget, não necessariamente a que causou o conflito.
+
 ## Handoff
 
 - **Feature**: MVP do NinBI, oito features em `.specs/features/`, nesta ordem de dependência:
@@ -851,7 +856,7 @@
 - **In-progress** (file:line): none
 - **Next step**: Design e Tasks de `fundacao-auth`, depois as demais features na ordem acima. A verificação de telas está dispensada (AD-023).
 - **Fontes SQL** (2026-11-16): `features/fontes-sql` tem spec aprovada, design e tasks (39 tasks, 83 checks) em rascunho aguardando aprovação; só começa depois de `interatividade` terminar (mesmos módulos). Decisões: AD-135 (substitui AD-002), AD-136, AD-137.
-- **MCP Server** (2026-12-21): `features/mcp-server` implementada (T1 a T14), na branch `claude/youthful-lamport-8u3g5e`. Servidor OAuth 2.1 próprio, `/mcp` com 8 ferramentas, página `/oauth/autorizar` e aba Aplicativos. Prova manual com a API compilada sobre Postgres 16 em `proofs.md`; revisão independente pendente. Decisões: AD-141 a AD-150 (AD-147 a AD-150: revisões do PR).
+- **MCP Server** (2026-12-21): `features/mcp-server` implementada (T1 a T14), na branch `claude/youthful-lamport-8u3g5e`. Servidor OAuth 2.1 próprio, `/mcp` com 8 ferramentas, página `/oauth/autorizar` e aba Aplicativos. Prova manual com a API compilada sobre Postgres 16 em `proofs.md`; revisão independente pendente. Decisões: AD-141 a AD-151 (AD-147 a AD-151: revisões do PR).
 - **Blockers**: none
 - **Uncommitted files**: `.specs/` inteiro (o projeto ainda não é um repositório git)
 - **Branch**: none

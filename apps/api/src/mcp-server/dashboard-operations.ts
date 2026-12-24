@@ -5,6 +5,8 @@ import {
   type DashboardSaveInput,
   dashboardFilterSchema,
   dashboardSaveSchema,
+  emptyFilterValue,
+  type FilterType,
   type McpCall,
   MESSAGES,
   type WidgetLayoutDto,
@@ -137,6 +139,8 @@ class DraftEditor {
   readonly queryOps = new Map<string, number>()
   /** filterId → índice da última operação que definiu ou moveu a consulta das opções. */
   readonly filterQueryOps = new Map<string, number>()
+  /** widgetId → índice da última operação que criou ou moveu o widget. */
+  readonly layoutOps = new Map<string, number>()
 
   constructor(
     readonly draft: DashboardDraft,
@@ -361,6 +365,7 @@ const HANDLERS: Handlers = {
     editor.declare(index, operation.ref, 'widget', widget.id)
     tab.widgets.push(widget)
     editor.queryOps.set(widget.id, index)
+    editor.layoutOps.set(widget.id, index)
     editor.changes.push(MESSAGES.assistantWidgetCreated(widget.title))
   },
   update_widget(editor, operation, index) {
@@ -394,6 +399,7 @@ const HANDLERS: Handlers = {
       widget.layout = editor.place(target, widget.id)
     }
     if (operation.layout) widget.layout = checkLayout(index, operation.layout)
+    editor.layoutOps.set(widget.id, index)
     editor.changes.push(MESSAGES.assistantWidgetMoved(widget.title))
   },
   remove_widget(editor, operation, index) {
@@ -409,7 +415,10 @@ const HANDLERS: Handlers = {
       parameter: operation.parameter,
       type: operation.filterType,
       options: operation.options ?? null,
-      defaultValue: operation.defaultValue ?? null,
+      defaultValue:
+        operation.defaultValue ??
+        // Tipo inválido dá nulo aqui e é recusado logo abaixo, em checkFilter.
+        emptyFilterValue(operation.filterType as FilterType),
     } as DashboardFilter)
     editor.declare(index, operation.ref, 'filter', filter.id)
     editor.draft.filters.push(filter)
@@ -420,14 +429,19 @@ const HANDLERS: Handlers = {
   },
   update_filter(editor, operation, index) {
     const current = editor.findFilter(index, operation.filterId)
+    const type = operation.filterType ?? current.type
+    // Trocar o tipo sem dar valor padrão zera o padrão: o antigo não serve ao tipo novo.
+    const defaultValue =
+      operation.defaultValue ??
+      (type === current.type ? undefined : emptyFilterValue(type as FilterType))
     const next = checkFilter(index, {
       ...current,
       ...definedOnly({
         label: operation.label,
         parameter: operation.parameter,
-        type: operation.filterType,
+        type,
         options: operation.options,
-        defaultValue: operation.defaultValue,
+        defaultValue,
       }),
     } as DashboardFilter)
     editor.draft.filters = editor.draft.filters.map((item) =>
@@ -498,6 +512,36 @@ function validateQueries(editor: DraftEditor) {
  * MCPS-22). Ids de aba, widget e filtro podem ser `ref` declaradas por uma
  * operação anterior da mesma chamada.
  */
+function overlaps(a: WidgetLayoutDto, b: WidgetLayoutDto): boolean {
+  return (
+    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+  )
+}
+
+/**
+ * Recusa widget posto em cima de outro na mesma aba. Confere no fim da chamada, para que trocar
+ * dois widgets de lugar em duas operações funcione, e só os widgets que esta chamada posicionou:
+ * sobreposição antiga do dashboard não trava edição que não mexe nela.
+ */
+function assertNoOverlap(editor: DraftEditor) {
+  for (const tab of editor.draft.tabs) {
+    for (const widget of tab.widgets) {
+      const index = editor.layoutOps.get(widget.id)
+      if (index === undefined) continue
+      const hit = tab.widgets.find(
+        (other) =>
+          other.id !== widget.id && overlaps(widget.layout, other.layout),
+      )
+      if (hit) {
+        throw new OperationError(
+          index,
+          `layout sobrepõe o widget "${hit.title}" na aba "${tab.name}"; escolha x/y livres ou omita layout para o NinBI posicionar`,
+        )
+      }
+    }
+  }
+}
+
 export function applyOperations(
   source: DashboardDraft,
   operations: DashboardOperation[],
@@ -508,6 +552,7 @@ export function applyOperations(
     runHandler(editor, operation, index)
   })
   validateQueries(editor)
+  assertNoOverlap(editor)
 
   const { draft } = editor
   const parsed = dashboardSaveSchema.safeParse(draft)

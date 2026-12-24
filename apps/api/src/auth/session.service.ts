@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
 import type { Role } from '@ninbi/contracts'
-import { eq } from 'drizzle-orm'
+import { and, eq, ne } from 'drizzle-orm'
 import { Clock } from '../common/clock'
 import { type AppDatabase, DB } from '../database/database.module'
 import { sessions, users } from '../database/schema'
@@ -82,5 +82,17 @@ export class SessionService {
 
   async revokeAllForUser(userId: string): Promise<void> {
     await this.db.delete(sessions).where(eq(sessions.userId, userId))
+  }
+
+  /** Encerra as sessões do usuário em outros navegadores; a do token dado continua. */
+  async revokeOthersForUser(userId: string, keepToken: string): Promise<void> {
+    await this.db
+      .delete(sessions)
+      .where(
+        and(
+          eq(sessions.userId, userId),
+          ne(sessions.tokenHash, hashToken(keepToken)),
+        ),
+      )
   }
 }

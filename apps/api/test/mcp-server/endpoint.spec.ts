@@ -200,9 +200,9 @@ describe('/mcp', () => {
 
   it('corpo até 1 MB passa; acima disso responde 413 em JSON-RPC, não 500', async () => {
     const { accessToken } = await tokensFor(ctx, 'EDITOR', 'corpo@x.com')
-    const send = (padding: number) =>
+    const send = (padding: number, path = '/mcp') =>
       request(ctx.app.getHttpServer())
-        .post('/mcp')
+        .post(path)
         .set('Authorization', `Bearer ${accessToken}`)
         .set('Accept', 'application/json, text/event-stream')
         .set('Content-Type', 'application/json')
@@ -214,6 +214,10 @@ describe('/mcp', () => {
           },
         })
     expect((await send(150 * 1024)).status).toBe(200)
+    // O Express também leva /mcp/ e /MCP ao controller: o limite vale igual.
+    for (const path of ['/mcp/', '/MCP']) {
+      expect((await send(150 * 1024, path)).status, path).toBe(200)
+    }
     const tooLarge = await send(1024 * 1024 + 10)
     expect(tooLarge.status).toBe(413)
     expect(tooLarge.body).toMatchObject({

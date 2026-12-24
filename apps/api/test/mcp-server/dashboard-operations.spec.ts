@@ -262,6 +262,118 @@ describe('applyOperations', () => {
     ).toEqual({})
   })
 
+  it('MCPS-20 filtro sem valor padrão recebe o vazio do tipo; trocar o tipo zera o padrão', () => {
+    const result = apply([
+      {
+        type: 'create_filter',
+        label: 'Lojas',
+        parameter: 'lojas',
+        filterType: 'MULTI_SELECT',
+        options: { source: 'STATIC', values: ['Centro', 'Norte'] },
+      },
+      {
+        type: 'create_filter',
+        label: 'Período',
+        parameter: 'periodo',
+        filterType: 'DATE_RANGE',
+      },
+      // O filtro TEXT existente vira DATE_RANGE sem dizer o padrão.
+      { type: 'update_filter', filterId: FILTER, filterType: 'DATE_RANGE' },
+    ])
+    const byParameter = Object.fromEntries(
+      ((result.input.filters ?? []) as DashboardFilter[]).map((filter) => [
+        filter.parameter,
+        filter,
+      ]),
+    )
+    expect(byParameter.lojas?.defaultValue).toEqual([])
+    expect(byParameter.periodo?.defaultValue).toEqual({
+      start: null,
+      end: null,
+    })
+    expect(byParameter.loja).toMatchObject({
+      type: 'DATE_RANGE',
+      defaultValue: { start: null, end: null },
+    })
+  })
+
+  it('MCPS-20 só renomear o filtro mantém o valor padrão dele', () => {
+    const base = draft()
+    base.filters[0] = {
+      ...base.filters[0],
+      defaultValue: 'Centro',
+    } as DashboardFilter
+    const result = apply(
+      [{ type: 'update_filter', filterId: FILTER, label: 'Loja principal' }],
+      base,
+    )
+    expect(result.input.filters?.[0]).toMatchObject({
+      label: 'Loja principal',
+      defaultValue: 'Centro',
+    })
+  })
+
+  it('MCPS-22 widget posto em cima de outro na mesma aba é recusado com o índice da operação', () => {
+    const base = draft()
+    const existing = base.tabs[0]?.widgets[0]
+    if (!existing) throw new Error('rascunho sem widget')
+    const error = refusal(
+      [
+        { type: 'rename_tab', tabId: TAB, name: 'Vendas' },
+        {
+          type: 'create_widget',
+          tabId: TAB,
+          title: 'Em cima',
+          query: 'SELECT 1 AS n',
+          visualization: 'KPI',
+          config: { mapping: { value: 'n', change: null } },
+          layout: { ...existing.layout },
+        },
+      ],
+      base,
+    )
+    expect(error.index).toBe(1)
+    expect(error.message).toContain(`sobrepõe o widget "${existing.title}"`)
+  })
+
+  it('MCPS-20 trocar dois widgets de lugar em duas operações funciona', () => {
+    const base = draft()
+    const tab = base.tabs[0]
+    if (!tab) throw new Error('rascunho sem aba')
+    const first = tab.widgets[0]
+    if (!first) throw new Error('rascunho sem widget')
+    const secondLayout = {
+      x: first.layout.x,
+      y: first.layout.y + first.layout.h + 4,
+      w: first.layout.w,
+      h: first.layout.h,
+    }
+    tab.widgets.push({
+      ...first,
+      id: '77777777-7777-4777-8777-777777777777',
+      title: 'Segundo',
+      layout: secondLayout,
+    })
+    const result = apply(
+      [
+        { type: 'move_widget', widgetId: first.id, layout: secondLayout },
+        {
+          type: 'move_widget',
+          widgetId: '77777777-7777-4777-8777-777777777777',
+          layout: first.layout,
+        },
+      ],
+      base,
+    )
+    const layouts = Object.fromEntries(
+      allWidgets(result.input).map((widget) => [widget.id, widget.layout]),
+    )
+    expect(layouts[first.id]).toEqual(secondLayout)
+    expect(layouts['77777777-7777-4777-8777-777777777777']).toEqual(
+      first.layout,
+    )
+  })
+
   it('MCPS-22 consulta com escrita recusa a chamada inteira com o índice da operação', () => {
     const error = refusal([
       { type: 'rename_dashboard', name: 'Ok' },

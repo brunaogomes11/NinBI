@@ -45,6 +45,39 @@ describe('alterar a própria senha', () => {
     expect(await loginStatus(test, OLD)).toBe(401)
   })
 
+  it('PWD-01 trocar a senha encerra as outras sessões e mantém a de quem trocou (AD-148)', async () => {
+    const test = await setup()
+    const other = request.agent(test.app.getHttpServer())
+    const otherLogin = await other
+      .post('/api/auth/login')
+      .send({ email: 'ana@x.com', password: OLD })
+    expect(otherLogin.status).toBe(200)
+    expect((await other.get('/api/auth/me')).status).toBe(200)
+
+    const response = await test.http
+      .post('/api/auth/password')
+      .send({ currentPassword: OLD, newPassword: NEW })
+    expect(response.status).toBe(204)
+    expect((await other.get('/api/auth/me')).status).toBe(401)
+    // A sessão que trocou continua: a pessoa não é deslogada da tela onde está.
+    const me = await test.http.get('/api/auth/me')
+    expect(me.status).toBe(200)
+    expect(me.body.email).toBe('ana@x.com')
+  })
+
+  it('PWD-02 senha atual incorreta não encerra nenhuma sessão', async () => {
+    const test = await setup()
+    const other = request.agent(test.app.getHttpServer())
+    await other
+      .post('/api/auth/login')
+      .send({ email: 'ana@x.com', password: OLD })
+    await test.http
+      .post('/api/auth/password')
+      .send({ currentPassword: 'senha-errada-999', newPassword: NEW })
+    expect((await other.get('/api/auth/me')).status).toBe(200)
+    expect((await test.http.get('/api/auth/me')).status).toBe(200)
+  })
+
   it('PWD-02 senha atual incorreta é recusada', async () => {
     const test = await setup()
     const response = await test.http

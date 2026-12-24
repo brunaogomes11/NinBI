@@ -96,7 +96,7 @@ A descrição de `create_widget` lista as visualizações (`TABLE` … `MAP`) e 
 
 Migração `0011_oauth_mcp.sql`:
 
-- `oauth_clients` — `id` (text, PK: UUID do registro ou URL do CIMD), `kind` (`DYNAMIC` \| `METADATA_DOCUMENT`), `name` (até 100), `redirect_uris` (text[]), `metadata_fetched_at`, `created_at`. Registros dinâmicos sem grant há 30 dias são apagados na subida.
+- `oauth_clients` — `id` (text, PK: UUID do registro ou URL do CIMD), `kind` (`DYNAMIC` \| `METADATA_DOCUMENT`), `name` (até 100), `redirect_uris` (text[]), `metadata_fetched_at`, `created_at`. Clientes sem nenhum grant são apagados 7 dias depois do registro, na limpeza que roda no máximo uma vez por hora, a cada emissão de token ou registro (AD-149).
 - `oauth_grants` — `id` UUID, `user_id` FK `ON DELETE CASCADE`, `client_id` FK, `created_at`, `last_used_at`, `revoked_at`. Único ativo por `(user_id, client_id)`. É o "aplicativo autorizado" (MCPS-08).
 - `oauth_codes` — `code_hash` PK, `grant_id` FK, `redirect_uri`, `code_challenge`, `resource`, `expires_at`, `used_at`.
 - `oauth_tokens` — `token_hash` PK, `grant_id` FK `ON DELETE CASCADE`, `kind` (`ACCESS` \| `REFRESH`), `expires_at`, `replaced_at` (refresh girado), `created_at`. Índice em `grant_id`.
