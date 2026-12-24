@@ -1,4 +1,9 @@
-import { GRID_COLUMNS, type WidgetLayoutDto } from '@ninbi/contracts'
+import {
+  GRID_COLUMNS,
+  sizeForWidth,
+  WIDGET_SIZES,
+  type WidgetLayoutDto,
+} from '@ninbi/contracts'
 
 const MIN_SIZE = 2
 const MAX_HEIGHT = 12
@@ -18,6 +23,27 @@ function overlaps(a: WidgetLayoutDto, b: WidgetLayoutDto): boolean {
   return (
     a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
   )
+}
+
+/** A medida pedida pela IA arredondada para um dos três tamanhos; sem largura, o médio (TAM-25). */
+export function sizedRequest(
+  wanted: Partial<WidgetLayoutDto>,
+): Partial<WidgetLayoutDto> {
+  const width = whole(wanted.w) ?? WIDGET_SIZES.M.w
+  return { ...wanted, ...WIDGET_SIZES[sizeForWidth(width)] }
+}
+
+/**
+ * O layout que um `move_widget` ou `resize_widget` pede. Só o redimensionamento
+ * arredonda: mover não muda a medida de um widget salvo.
+ */
+export function changedRequest(
+  current: WidgetLayoutDto,
+  change: Partial<WidgetLayoutDto>,
+  resize: boolean,
+): Partial<WidgetLayoutDto> {
+  const wanted = { ...current, ...change }
+  return resize ? sizedRequest(wanted) : wanted
 }
 
 /** Posição de um widget na grade de 12 colunas, sem sobrepor os ocupados (GEN-04). */
