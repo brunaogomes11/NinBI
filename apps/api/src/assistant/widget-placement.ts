@@ -58,7 +58,20 @@ export function placeWidget(
     (max, item) => Math.max(max, item.y + item.h),
     0,
   )
-  const layout = { x, y: Math.max(0, whole(wanted.y) ?? below), w, h }
+  return pushDown(occupied, {
+    x,
+    y: Math.max(0, whole(wanted.y) ?? below),
+    w,
+    h,
+  })
+}
+
+/** Desce o widget até não sobrepor ninguém, sem mudar a medida. */
+export function pushDown(
+  occupied: WidgetLayoutDto[],
+  wanted: WidgetLayoutDto,
+): WidgetLayoutDto {
+  const layout = { ...wanted }
   while (occupied.some((item) => overlaps(layout, item))) layout.y += 1
   return layout
 }

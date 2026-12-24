@@ -4,10 +4,16 @@ import {
   type DashboardDto,
   dashboardCreateSchema,
   dashboardOperationsSchema,
+  exactSize,
   FILTER_TYPES,
   MAX_DASHBOARD_OPERATIONS,
   REFRESH_INTERVALS,
+  sizeOfLayout,
+  WIDGET_SIZE_ORDER,
+  WIDGET_SIZES,
   WIDGET_VISUALIZATIONS,
+  type WidgetLayoutDto,
+  type WidgetSize,
   widgetMappingSchemas,
 } from '@ninbi/contracts'
 import { inArray } from 'drizzle-orm'
@@ -70,25 +76,64 @@ export function visualizationGuide(): string {
   return lines.join('\n')
 }
 
+const SIZE_USES: Record<WidgetSize, string> = {
+  P: 'Pequeno: um número ou um resumo. KPI, o maior item, minigráfico sem eixos, 2 linhas e 2 colunas de tabela, 3 itens de lista. Use para indicadores lado a lado.',
+  M: 'Médio: gráficos com eixos e legenda em versão reduzida (até 3 séries, 2 no radar; 8 barras; 4 colunas de tabela). É o padrão; use para a maioria dos gráficos.',
+  G: 'Grande: a linha inteira, com todas as séries e colunas (pizza e radial mostram até 12 itens). Use para séries longas, tabelas largas e o gráfico principal.',
+}
+
+/** Os três tamanhos, com as medidas tiradas de `WIDGET_SIZES` (TAM-31). */
+function sizeGuide(): string {
+  return WIDGET_SIZE_ORDER.map((size) => {
+    const { w, h } = WIDGET_SIZES[size]
+    return `- ${size} (${w}x${h}): ${SIZE_USES[size]}`
+  }).join('\n')
+}
+
 const OPERATIONS_GUIDE =
   () => `Operações (aplicadas em ordem; se uma falhar, nada é gravado):
 - rename_dashboard {name}
 - set_refresh_interval {seconds: ${REFRESH_INTERVALS.join(' | ')}}
 - set_connection {connectionId | null}
 - create_tab {ref?, name}; rename_tab {tabId, name}; remove_tab {tabId}
-- create_widget {ref?, tabId, title, query, visualization, config?, layout?}
+- create_widget {ref?, tabId, title, query, visualization, config?, size?, layout?}
 - update_widget {widgetId, title?, query?, visualization?, config?}
-- move_widget {widgetId, tabId?, layout?}; remove_widget {widgetId}
+- move_widget {widgetId, tabId?, size?, layout?}; remove_widget {widgetId}
 - create_filter {ref?, label, parameter, filterType, options?, defaultValue?}
 - update_filter {filterId, label?, parameter?, filterType?, options?, defaultValue?}; remove_filter {filterId}
 tabId, widgetId e filterId aceitam o id existente ou a ref declarada antes na mesma chamada.
 query é SQL no dialeto do banco ou Cypher (Neo4j), conforme a linguagem da conexão; só leitura (SELECT/WITH ou MATCH/RETURN). Filtros entram na consulta como $parametro em todos os bancos, SQL e Cypher (o NinBI troca pelo marcador do driver; nunca use :parametro nem @parametro). Filtro vazio chega como nulo: em SQL use "$nome IS NULL OR coluna = $nome" e, para lista, "$nome IS NULL OR coluna IN ($nome)". DATE_RANGE vira $<parametro>_inicio e $<parametro>_fim.
 "coluna" é o nome de uma coluna devolvida pela consulta. config pode ter crossFilter {filterId, column} (menos KPI) para filtrar por clique.
 filterType: ${FILTER_TYPES.join(', ')}. SINGLE_SELECT e MULTI_SELECT exigem options {source: "STATIC", values: [...]} ou {source: "QUERY", cypher: "<consulta>"}.
-layout: grade de 12 colunas {x, y, w, h}, w de 2 a 12, h >= 2, sem sobrepor outro widget da aba; sem layout o NinBI posiciona.
+Tamanhos (size: ${WIDGET_SIZE_ORDER.join(' | ')}; colunas x linhas):
+${sizeGuide()}
+layout: posição na grade de 12 colunas {x, y}, com x + largura <= 12 e sem sobrepor outro widget da aba; sem layout o NinBI posiciona. Informe size para a medida. w e h em layout ainda são aceitos, mas viram um dos três tamanhos pela largura (w <= 3 é P, w >= 9 é G, senão M), e não podem contradizer size. Sem size nem w/h, o widget novo nasce M e o movido mantém a medida que tem.
 Visualizações:
 ${visualizationGuide()}
 Máximo de ${MAX_DASHBOARD_OPERATIONS} operações por chamada. Cada widget criado ou com consulta nova é executado uma vez: a resposta traz em probes as colunas (sem dados) ou o erro, para você corrigir com update_widget.`
+
+const layoutOutput = z.object({
+  x: z.number(),
+  y: z.number(),
+  w: z.number(),
+  h: z.number(),
+})
+
+const sizeOutput = {
+  size: z.enum(['P', 'M', 'G']),
+  /** Verdadeiro quando w/h não são exatamente um dos três tamanhos. */
+  freeSize: z.boolean(),
+  layout: layoutOutput,
+}
+
+/** Tamanho, indicação de medida livre e layout de um widget (TAM-26). */
+function sizeFields(layout: WidgetLayoutDto) {
+  return {
+    size: sizeOfLayout(layout),
+    freeSize: exactSize(layout) === null,
+    layout,
+  }
+}
 
 const widgetOutput = z.object({
   id: z.string(),
@@ -97,12 +142,7 @@ const widgetOutput = z.object({
   query: z.string().nullable(),
   visualization: z.string(),
   config: z.record(z.string(), z.unknown()),
-  layout: z.object({
-    x: z.number(),
-    y: z.number(),
-    w: z.number(),
-    h: z.number(),
-  }),
+  ...sizeOutput,
 })
 
 const probeOutput = z.object({
@@ -118,6 +158,9 @@ const editOutput = z.object({
   version: z.number(),
   changes: z.array(z.string()),
   probes: z.array(probeOutput),
+  widgets: z.array(
+    z.object({ widgetId: z.string(), title: z.string(), ...sizeOutput }),
+  ),
 })
 
 function dashboardOutput(dto: DashboardDto) {
@@ -144,7 +187,7 @@ function dashboardOutput(dto: DashboardDto) {
         query: widget.cypher,
         visualization: widget.visualization,
         config: widget.config,
-        layout: widget.layout,
+        ...sizeFields(widget.layout),
       })),
     })),
   }
@@ -231,6 +274,18 @@ export function registerDashboardTools(
       version: saved.version,
       changes: applied.changes,
       probes,
+      widgets: applied.placedWidgetIds.flatMap((id) => {
+        const widget = byId.get(id)
+        return widget
+          ? [
+              {
+                widgetId: id,
+                title: widget.title,
+                ...sizeFields(widget.layout),
+              },
+            ]
+          : []
+      }),
     }
   }
 
@@ -261,7 +316,7 @@ export function registerDashboardTools(
     {
       title: 'Ler um dashboard',
       description:
-        'Devolve o dashboard inteiro: nome, conexão, versão, abas, widgets (consulta, visualização, config e layout), filtros e intervalo de atualização. Leia antes de editar e use a versão em edit_dashboard. Widgets com source "mcp" vêm de servidores MCP e só podem ter o título, a posição ou ser removidos.',
+        'Devolve o dashboard inteiro: nome, conexão, versão, abas, widgets (consulta, visualização, config, layout, size e freeSize), filtros e intervalo de atualização. Leia antes de editar e use a versão em edit_dashboard. Widgets com source "mcp" vêm de servidores MCP e só podem ter o título, a posição ou ser removidos. size é P, M ou G; freeSize true indica uma medida livre, que mover sem size preserva.',
       inputSchema: z.object({ dashboardId: z.string() }),
       outputSchema: z.object({
         id: z.string(),
@@ -322,6 +377,7 @@ export function registerDashboardTools(
               version: created.version,
               changes: [],
               probes: [],
+              widgets: [],
             }
           }
           // Ensaio num rascunho igual ao dashboard novo: operação inválida não deixa nada gravado.

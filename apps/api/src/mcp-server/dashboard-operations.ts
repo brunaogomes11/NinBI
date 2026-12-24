@@ -7,6 +7,7 @@ import {
   dashboardSaveSchema,
   emptyFilterValue,
   type FilterType,
+  GRID_COLUMNS,
   type McpCall,
   MESSAGES,
   type WidgetLayoutDto,
@@ -14,7 +15,14 @@ import {
   widgetConfigSchema,
   widgetLayoutSchema,
 } from '@ninbi/contracts'
-import { placeWidget } from '../assistant/widget-placement'
+import { placeWidget, pushDown } from '../assistant/widget-placement'
+import {
+  type BoxRequest,
+  boxLabel,
+  requestedBox,
+  sizeConflict,
+  type WidgetBox,
+} from './widget-sizing'
 
 export interface DraftWidget {
   id: string
@@ -54,6 +62,8 @@ export interface AppliedOperations {
   changes: string[]
   /** Widgets criados ou com consulta alterada: os que a sondagem executa (AD-145). */
   probeWidgetIds: string[]
+  /** Widgets criados ou movidos: a resposta informa o tamanho e o layout finais. */
+  placedWidgetIds: string[]
 }
 
 /** Operação recusada: nada é gravado e a IA recebe o índice e o motivo (AD-144). */
@@ -195,15 +205,6 @@ class DraftEditor {
     }
   }
 
-  place(tab: DraftTab, except?: string): WidgetLayoutDto {
-    return placeWidget(
-      tab.widgets
-        .filter((item) => item.id !== except)
-        .map((item) => item.layout),
-      {},
-    )
-  }
-
   /** Todas as consultas e opções por consulta passam a ser revalidadas na conexão final. */
   revalidateAll(index: number) {
     for (const widget of this.draft.tabs.flatMap((tab) => tab.widgets)) {
@@ -242,8 +243,55 @@ function checkLayout(index: number, layout: WidgetLayoutDto): WidgetLayoutDto {
   if (parsed.success) return parsed.data
   throw new OperationError(
     index,
-    'layout inválido: x >= 0, y >= 0, 2 <= w <= 12, h >= 2 e x + w <= 12',
+    `layout inválido: x >= 0, y >= 0 e x + w <= 12; o tamanho do widget é ${boxLabel(layout)}`,
   )
+}
+
+/** A medida pedida na operação, ou a recusa quando `size` e w/h discordam. */
+function boxOf(
+  index: number,
+  operation: { size?: BoxRequest['size']; layout?: { w?: number; h?: number } },
+  current: WidgetBox | null,
+): WidgetBox {
+  const request = {
+    size: operation.size,
+    w: operation.layout?.w,
+    h: operation.layout?.h,
+  }
+  const conflict = sizeConflict(request)
+  if (conflict) throw new OperationError(index, conflict)
+  return requestedBox(request, current)
+}
+
+const layoutsBut = (tab: DraftTab, widgetId: string) =>
+  tab.widgets.filter((item) => item.id !== widgetId).map((item) => item.layout)
+
+/**
+ * Onde fica o widget movido: na posição pedida; sem ela, no fim da aba nova, ou
+ * onde já estava, descendo se a medida nova bater em outro widget.
+ */
+function movedLayout(
+  index: number,
+  operation: OperationOf<'move_widget'>,
+  widget: DraftWidget,
+  target: DraftTab,
+  changedTab: boolean,
+): WidgetLayoutDto {
+  const current = widget.layout
+  const box = boxOf(index, operation, current)
+  const { layout } = operation
+  if (layout) {
+    return checkLayout(index, { x: layout.x, y: layout.y, ...box })
+  }
+  const others = layoutsBut(target, widget.id)
+  if (changedTab) {
+    // `placeWidget` acha o fim da aba; a medida é a do widget, sem limites dele.
+    const end = placeWidget(others, { x: 0 })
+    return pushDown(others, { x: 0, y: end.y, ...box })
+  }
+  if (box.w === current.w && box.h === current.h) return current
+  const x = Math.min(current.x, GRID_COLUMNS - box.w)
+  return pushDown(others, { x, y: current.y, ...box })
 }
 
 function checkFilter(index: number, filter: DashboardFilter): DashboardFilter {
@@ -352,6 +400,7 @@ const HANDLERS: Handlers = {
       operation.visualization,
       editor.resolveConfig(operation.config ?? {}),
     )
+    const box = boxOf(index, operation, null)
     const widget: DraftWidget = {
       id: editor.context.newId(),
       title: text(operation.title, TITLE_MAX, 'título', index),
@@ -359,8 +408,15 @@ const HANDLERS: Handlers = {
       visualization: operation.visualization,
       config,
       layout: operation.layout
-        ? checkLayout(index, operation.layout)
-        : editor.place(tab),
+        ? checkLayout(index, {
+            x: operation.layout.x,
+            y: operation.layout.y,
+            ...box,
+          })
+        : placeWidget(
+            tab.widgets.map((item) => item.layout),
+            box,
+          ),
     }
     editor.declare(index, operation.ref, 'widget', widget.id)
     tab.widgets.push(widget)
@@ -393,12 +449,12 @@ const HANDLERS: Handlers = {
       operation.tabId === undefined
         ? tab
         : editor.findTab(index, operation.tabId)
-    if (target.id !== tab.id) {
+    const changedTab = target.id !== tab.id
+    widget.layout = movedLayout(index, operation, widget, target, changedTab)
+    if (changedTab) {
       tab.widgets = tab.widgets.filter((item) => item.id !== widget.id)
       target.widgets.push(widget)
-      widget.layout = editor.place(target, widget.id)
     }
-    if (operation.layout) widget.layout = checkLayout(index, operation.layout)
     editor.layoutOps.set(widget.id, index)
     editor.changes.push(MESSAGES.assistantWidgetMoved(widget.title))
   },
@@ -535,7 +591,7 @@ function assertNoOverlap(editor: DraftEditor) {
       if (hit) {
         throw new OperationError(
           index,
-          `layout sobrepõe o widget "${hit.title}" na aba "${tab.name}"; escolha x/y livres ou omita layout para o NinBI posicionar`,
+          `layout sobrepõe o widget "${hit.title}" na aba "${tab.name}" (este widget ficou no tamanho ${boxLabel(widget.layout)}); escolha x/y livres ou omita layout para o NinBI posicionar`,
         )
       }
     }
@@ -570,6 +626,9 @@ export function applyOperations(
     input: parsed.data as DashboardSaveInput,
     changes: editor.changes,
     probeWidgetIds: [...editor.queryOps.keys()].filter((id) =>
+      widgetIds.has(id),
+    ),
+    placedWidgetIds: [...editor.layoutOps.keys()].filter((id) =>
       widgetIds.has(id),
     ),
   }

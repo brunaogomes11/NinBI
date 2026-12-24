@@ -127,8 +127,8 @@ describe('applyOperations', () => {
       'Por mês',
       'Tabela',
     ])
-    expect(tab?.widgets[0]?.layout).toEqual({ x: 0, y: 0, w: 4, h: 4 })
-    expect(tab?.widgets[1]?.layout).toEqual({ x: 0, y: 4, w: 4, h: 4 })
+    expect(tab?.widgets[0]?.layout).toEqual({ x: 0, y: 0, w: 6, h: 4 })
+    expect(tab?.widgets[1]?.layout).toEqual({ x: 0, y: 4, w: 6, h: 4 })
     expect(result.probeWidgetIds).toEqual(
       tab?.widgets.map((widget) => widget.id),
     )
@@ -193,7 +193,7 @@ describe('applyOperations', () => {
       x: 0,
       y: 0,
       w: 12,
-      h: 6,
+      h: 5,
     })
 
     const removed = apply([

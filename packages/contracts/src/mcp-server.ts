@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { REFRESH_INTERVALS } from './filters'
 import { WIDGET_VISUALIZATIONS } from './widget-config'
+import { WIDGET_SIZES, type WidgetSize } from './widget-size'
 
 /** Máximo de operações por chamada de `edit_dashboard` (AD-144). */
 export const MAX_DASHBOARD_OPERATIONS = 50
@@ -12,12 +13,14 @@ const ref = z
   .regex(/^[A-Za-z][A-Za-z0-9_-]{0,31}$/)
   .optional()
 const name = z.string().max(200)
+/** w e h são opcionais: a medida pode vir em `size` ou ficar a do widget. */
 const layout = z.object({
   x: z.number().int(),
   y: z.number().int(),
-  w: z.number().int(),
-  h: z.number().int(),
+  w: z.number().int().optional(),
+  h: z.number().int().optional(),
 })
+const size = z.enum(Object.keys(WIDGET_SIZES) as [WidgetSize, ...WidgetSize[]])
 const config = z.record(z.string(), z.unknown())
 const query = z.string().max(20_000)
 
@@ -45,6 +48,7 @@ export const dashboardOperationSchema = z.discriminatedUnion('type', [
     query,
     visualization: z.enum(WIDGET_VISUALIZATIONS),
     config: config.optional(),
+    size: size.optional(),
     layout: layout.optional(),
   }),
   z.object({
@@ -59,6 +63,7 @@ export const dashboardOperationSchema = z.discriminatedUnion('type', [
     type: z.literal('move_widget'),
     widgetId: target,
     tabId: target.optional(),
+    size: size.optional(),
     layout: layout.optional(),
   }),
   z.object({ type: z.literal('remove_widget'), widgetId: target }),
