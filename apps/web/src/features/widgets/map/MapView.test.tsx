@@ -3,7 +3,7 @@ import { MESSAGES, type QueryResultDto } from '@ninbi/contracts'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import L from 'leaflet'
 import { HttpResponse, http } from 'msw'
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockElementSize } from '@/test/element-size'
 import { makeQueryResult } from '@/test/fixtures/dashboards'
@@ -239,5 +239,84 @@ describe('MapView', () => {
       ).toBe('10'),
     )
     setView.mockRestore()
+  })
+})
+
+/**
+ * A grade troca o conteúdo para P antes de encolher o card: o mapa novo nasce no
+ * tamanho antigo, e o contêiner encolhe em seguida, no mesmo commit.
+ */
+function Shrinking({
+  points,
+  density,
+  onCommit,
+}: {
+  points: Parameters<typeof MapView>[0]['points']
+  density: 'P' | 'G'
+  onCommit: () => void
+}) {
+  useLayoutEffect(() => {
+    if (density === 'P') onCommit()
+  }, [density, onCommit])
+  return <MapView points={points} density={density} />
+}
+
+function ShrinkButton({
+  points,
+  onCommit,
+}: {
+  points: Parameters<typeof MapView>[0]['points']
+  onCommit: () => void
+}) {
+  const [density, setDensity] = useState<'P' | 'G'>('G')
+  return (
+    <>
+      <button type="button" onClick={() => setDensity('P')}>
+        Encolher
+      </button>
+      <Shrinking points={points} density={density} onCommit={onCommit} />
+    </>
+  )
+}
+
+describe('MapView ao trocar de tamanho', () => {
+  // O Leaflet guarda o tamanho antigo em cache; sem invalidar, enquadra fora do card.
+  it('TAM-02/TAM-15 ir para P reenquadra no tamanho novo do card', async () => {
+    const maps = new Set<L.Map>()
+    const fitBounds = L.Map.prototype.fitBounds
+    const spy = vi
+      .spyOn(L.Map.prototype, 'fitBounds')
+      .mockImplementation(function (this: L.Map, ...args) {
+        maps.add(this)
+        return fitBounds.apply(this, args)
+      })
+    const built = buildMapPoints(
+      makeQueryResult({ columns: ['loja', 'lat', 'lon'], rows: STORES }),
+      { lat: 'lat', lon: 'lon', label: 'loja' },
+    )
+    if (!built.ok) throw new Error('dados inválidos no teste')
+    let restoreSmall: (() => void) | undefined
+    const shrink = () => {
+      restoreSmall ??= mockElementSize(210, 94)
+    }
+    const { user, container, unmount } = renderApp('/', {
+      routes: [
+        {
+          path: '/',
+          element: <ShrinkButton points={built.data} onCommit={shrink} />,
+        },
+      ],
+    })
+    await waitFor(() => expect(markers(container)).toHaveLength(3))
+    await user.click(screen.getByRole('button', { name: 'Encolher' }))
+    await screen.findByText('3 pontos')
+    await waitFor(() => expect(markers(container)).toHaveLength(3))
+
+    const small = [...maps].at(-1) as L.Map
+    expect(small.getSize()).toEqual(L.point(210, 94))
+
+    unmount()
+    restoreSmall?.()
+    spy.mockRestore()
   })
 })

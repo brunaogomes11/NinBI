@@ -46,6 +46,20 @@ describe('posição na grade', () => {
     expect([at(up, 'a')?.y, at(up, 'b')?.y]).toEqual([0, 2])
   })
 
+  // Empate de linha: o widget movido entra antes de quem começa em x menor.
+  it('TAM-20 baixo passa só o vizinho, sem pular o widget seguinte', () => {
+    const items = [
+      item('a', 6, 0, 6, 4),
+      item('b', 6, 4, 6, 4),
+      item('c', 0, 8, 12, 5),
+    ]
+    expect(moveItem(items, 'a', 'down')).toEqual([
+      item('a', 6, 4, 6, 4),
+      item('b', 6, 0, 6, 4),
+      item('c', 0, 8, 12, 5),
+    ])
+  })
+
   it.each([
     [559, true, 'phone'],
     [559, false, 'phone'],

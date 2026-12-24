@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  changedRequest,
   placeWidget,
   placeWidgets,
   sizedRequest,
@@ -62,5 +63,19 @@ describe('tamanhos pedidos pela IA', () => {
     ],
   ])('TAM-25 %o arredonda para %o', (wanted, size) => {
     expect(sizedRequest(wanted)).toEqual(size)
+  })
+})
+
+describe('mover e redimensionar um widget salvo', () => {
+  const saved = { x: 0, y: 0, w: 4, h: 3 }
+
+  it('TAM-25 mover mantém a medida livre; redimensionar arredonda', () => {
+    expect(changedRequest(saved, { x: 6 }, false)).toEqual({ ...saved, x: 6 })
+    expect(changedRequest(saved, { w: 9 }, true)).toEqual({
+      x: 0,
+      y: 0,
+      w: 12,
+      h: 5,
+    })
   })
 })
