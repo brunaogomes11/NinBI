@@ -46,7 +46,7 @@ Hoje o widget é arrastado e redimensionado livremente (grade de 12 colunas, mí
 | ---- | ------- | ----- | ------ |
 | Área / Linha | Último valor da 1ª série e seu rótulo; minigráfico da 1ª série; sem eixos, grade, legenda | Eixos, grade, até 3 séries, legenda se ≥ 2, rótulos de X espaçados; aviso "Mostrando 3 de N séries" | Todas as séries, eixos, grade, legenda |
 | Barras | Maior valor da 1ª série e sua categoria; as 6 primeiras barras sem eixos; "+N categorias" | 8 primeiras categorias, até 3 séries, eixos; "Mostrando 8 de N categorias" | Todas as categorias e séries, eixos, legenda |
-| Pizza | Rosca "maior item × resto", com % e nome do maior | 4 maiores + "Outros", legenda com nome e % | 12 primeiras linhas + "Outros" com a soma das omitidas, aviso "Mostrando 12 de N categorias"; legenda com nome, valor e % |
+| Pizza | Rosca "maior item × resto", com % e nome do maior | 4 maiores + "Outros", legenda com nome e % | 12 primeiras linhas + "Outros" com a soma das omitidas, aviso "Mostrando X de N categorias", que conta só as válidas; legenda com nome, valor e % |
 | Radial | 3 primeiras barras; valor e nome do maior; "+N itens" | 5 primeiras, legenda; "+N itens" | Até 12 (regra atual), legenda |
 | Radar | 1ª série, sem rótulos de eixo nem legenda | Até 2 séries, rótulos e legenda; "Mostrando 2 de N séries" | Todas as séries, rótulos e legenda |
 | KPI | Valor (26 px) e chip de variação | Valor (38 px), chip e nome da coluna | Valor (48 px), chip e nome da coluna |
@@ -93,6 +93,6 @@ Avisos "+N" e "Mostrando X de N" só aparecem quando algo foi de fato omitido.
 16. WHEN um título, categoria, célula ou item não cabe THEN o sistema SHALL cortar com reticências e manter o texto inteiro na dica [TAM-24]
 17. WHEN a IA cria ou redimensiona um widget THEN o resultado SHALL ser um dos três tamanhos: P se `w ≤ 3`; G se `w ≥ 9`; senão M [TAM-25]
 
-**TAM-09, ajuste pós-aprovação** (2026-12-24, decidido pela sessão principal, não pelo usuário; devolução 1 do testador): a porcentagem de uma fatia é sempre sobre o total de todas as linhas válidas, em P, M e G. Em G aparecem as 12 primeiras linhas, o aviso "Mostrando 12 de N categorias" e uma fatia "Outros" com a soma das omitidas, que não filtra ao clicar.
+**TAM-09, ajuste pós-aprovação** (2026-12-24, decidido na devolução 1 do testador e confirmado pelo usuário no mesmo dia: "Manter fatia Outros"): a porcentagem de uma fatia é sempre sobre o total de todas as linhas válidas, em P, M e G. Em G aparecem as 12 primeiras linhas, o aviso "Mostrando X de N categorias", que conta só as válidas, e uma fatia "Outros" com a soma das omitidas, que não filtra ao clicar.
 
 **Open questions:** none - as 4 foram resolvidas na aprovação.
