@@ -123,6 +123,21 @@ export const MESSAGES = {
   columnWithoutNumbers: (name: string) => `A coluna ${name} não tem números`,
   categoriesCut: (shown: number, total: number) =>
     `Mostrando ${shown} de ${total} categorias`,
+  widgetSizeNames: { P: 'Pequeno', M: 'Médio', G: 'Grande' },
+  widgetSizeGroup: (title: string) => `Tamanho de ${title}`,
+  moreCategories: (n: number) =>
+    n === 1 ? '+1 categoria' : `+${n} categorias`,
+  moreItems: (n: number) => (n === 1 ? '+1 item' : `+${n} itens`),
+  moreRows: (n: number) => (n === 1 ? '+1 linha' : `+${n} linhas`),
+  moreColumns: (n: number) => (n === 1 ? '+1 coluna' : `+${n} colunas`),
+  columnsCut: (shown: number, total: number) =>
+    `Mostrando ${shown} de ${total} colunas`,
+  seriesCut: (shown: number, total: number) =>
+    `Mostrando ${shown} de ${total} séries`,
+  mapPoints: (n: number) => (n === 1 ? '1 ponto' : `${n} pontos`),
+  largestItem: (label: string) => `${label} (maior)`,
+  pieOthers: 'Outros',
+  pieRest: 'Resto',
   invalidCoordinates: (count: number) =>
     count === 1
       ? '1 linha sem coordenadas válidas'
