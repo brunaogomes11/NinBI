@@ -128,8 +128,9 @@ export function percentOf(value: number, slices: Slice[]): string {
 }
 
 /**
- * Quantas categorias o G lista (as válidas entre as `limit` primeiras linhas) e o aviso,
- * que só aparece se alguma categoria válida ficou de fora. `rows` são as linhas válidas.
+ * Quantas categorias o G da pizza e do radial lista (as válidas entre as `limit` primeiras
+ * linhas) e o aviso, que só aparece se alguma categoria válida ficou de fora. `rows` são
+ * as linhas válidas.
  */
 export function pieCut(
   rows: number[],

@@ -79,6 +79,14 @@ function clickableDot(interaction: RowInteraction, color: string) {
   }
 }
 
+/**
+ * O ponto de destaque do Recharts é desenhado sobre o ponto clicável quando o
+ * mouse para nele; com "Ao clicar", ele deixa o clique passar (XFL-02).
+ */
+function activeDotProps(interaction: RowInteraction | undefined) {
+  return interaction ? { pointerEvents: 'none' } : true
+}
+
 /** Largura do elemento, atualizada quando o card muda de tamanho (CHART-08). */
 function useWidth() {
   const ref = useRef<HTMLDivElement>(null)
@@ -288,6 +296,7 @@ export function CartesianChartView({
                       ? clickableDot(interaction, seriesColor(i))
                       : single
                   }
+                  activeDot={activeDotProps(interaction)}
                   connectNulls={false}
                   isAnimationActive={false}
                 />
@@ -309,6 +318,7 @@ export function CartesianChartView({
                       ? clickableDot(interaction, `var(--color-${key})`)
                       : single
                   }
+                  activeDot={activeDotProps(interaction)}
                   connectNulls={false}
                   isAnimationActive={false}
                 />

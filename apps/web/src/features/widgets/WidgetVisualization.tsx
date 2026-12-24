@@ -247,12 +247,15 @@ export function WidgetVisualization({
     case 'RADIAL': {
       const m = mapping as WidgetMapping['RADIAL']
       const limit = categoryLimit(density)
+      // Como na pizza, o aviso conta só as categorias válidas (TAM-10).
+      const valid = categoryRows(result, m, 'RADIAL', Number.POSITIVE_INFINITY)
+      const { notice } = pieCut(valid, MAX_CATEGORIES, density)
       return (
         <Drawn
           built={buildCategories(result, m, 'RADIAL', limit)}
           density={density}
         >
-          {(data, notice) => (
+          {(data) => (
             <RadialChartView
               data={data}
               notice={notice}

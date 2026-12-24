@@ -205,6 +205,32 @@ describe('conteúdo do card por tamanho', () => {
     expect(container.querySelectorAll('li')).toHaveLength(4)
   })
 
+  it.each([
+    [
+      'uma válida depois do corte',
+      [0, 1, 2, 12],
+      'Mostrando 3 de 4 categorias',
+    ],
+    ['só nulos depois do corte', [0, 1, 2], null],
+  ])(
+    'TAM-10 radial em G com %s conta só as categorias válidas no aviso',
+    async (_, valid, notice) => {
+      const data = resultOf(
+        ['c', 'v'],
+        Array.from({ length: 14 }, (_, i) => [
+          `Loja ${i + 1}`,
+          valid.includes(i) ? 10 : null,
+        ]),
+      )
+      const { container } = open('RADIAL', 'G', data)
+      await waitFor(() =>
+        expect(container.querySelectorAll('li')).toHaveLength(3),
+      )
+      if (notice) expect(screen.getByText(notice)).toBeInTheDocument()
+      else expect(screen.queryByText(/Mostrando/)).not.toBeInTheDocument()
+    },
+  )
+
   it('TAM-09 o mesmo item tem o mesmo percentual em M e em G', async () => {
     const data = resultOf(
       ['c', 'v'],
