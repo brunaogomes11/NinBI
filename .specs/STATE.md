@@ -857,9 +857,9 @@
 - **Status**: active
 
 ### AD-154 (active)
-- **Decision**: Arrastar (ou usar a seta) para o lado, contra um vizinho da mesma linha, troca os dois de lado em vez de empurrar o vizinho para baixo. A troca acontece na metade do vizinho; fora da linha vale o arrasto anterior; uma pilha numa coluna ao lado de um widget alto troca como um bloco (TAM-34 a TAM-40). Refina AD-046.
+- **Decision**: Arrastar (ou usar a seta) para o lado, contra um vizinho da mesma linha, troca os dois de lado em vez de empurrar o vizinho para baixo. A troca acontece na metade do vizinho e vale sempre que couber na linha, sem comparar com o empurrão; o que está embaixo desce. Fora da linha vale o arrasto anterior; uma pilha numa coluna ao lado de um widget alto troca como um bloco (TAM-34 a TAM-40). Refina AD-046.
 - **Reason**: Palavras do usuário: "ao tentar movimentar para as laterais um do outro, tá indo o widget pra baixo e não 'invertendo'".
-- **Trade-off**: Para pôr um widget abaixo do vizinho é preciso arrastar para baixo mais de meia altura. O teste GRID-02 passa a esperar a troca, com posições exatas.
+- **Trade-off**: Para pôr um widget abaixo do vizinho é preciso arrastar para baixo mais de meia altura, e em alguns arranjos a troca deixa a grade mais alta que o empurrão (comparar pela altura total recusava 7% das trocas de pares P/M/G numa varredura). O teste GRID-02 passa a esperar a troca, com posições exatas.
 - **Scope**: tamanhos-widgets, dashboards-consultas.
 - **Date**: 2026-12-27
 - **Status**: active
