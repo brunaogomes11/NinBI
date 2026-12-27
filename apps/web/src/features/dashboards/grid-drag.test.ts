@@ -191,3 +191,99 @@ describe('pilha à esquerda do widget alto', () => {
     expect(dragItem(items, id, { x: from.x, y: from.y })).toEqual(items)
   })
 })
+
+describe('pilha que não entra na troca', () => {
+  const items = [
+    item('a', 0, 0, 6, 4),
+    item('b', 6, 0, 3, 2),
+    item('c', 6, 2, 3, 3),
+    item('p1', 9, 0, 3, 2),
+    item('p2', 9, 2, 3, 2),
+  ]
+  const expected = { a: '3,0', b: '0,0', c: '6,4', p1: '9,0', p2: '9,2' }
+
+  it('TAM-34/38 não impede a troca, por arrasto nem por seta', () => {
+    expect(places(dragItem(items, 'a', { x: 3, y: 0 }))).toEqual(expected)
+    expect(places(moveItem(items, 'a', 'right'))).toEqual(expected)
+  })
+
+  it('TAM-34 um widget alto distante não transforma o arrastado em pilha', () => {
+    const far = [
+      item('a', 0, 0, 2, 2),
+      item('b', 0, 2, 2, 2),
+      item('c', 2, 0, 4, 2),
+      item('d', 2, 2, 3, 2),
+      item('alto', 9, 0, 2, 6),
+    ]
+    const next = places(dragItem(far, 'a', { x: 4, y: 0 }))
+    expect([next.a, next.c, next.alto]).toEqual(['4,0', '0,0', '9,0'])
+  })
+
+  it('TAM-40 a pilha arrastada passa o alto e a pilha do outro lado', () => {
+    const two = [
+      item('p1', 0, 0, 3, 2),
+      item('p2', 0, 2, 3, 2),
+      item('alto', 3, 0, 6, 4),
+      item('q1', 9, 0, 3, 2),
+      item('q2', 9, 2, 3, 2),
+    ]
+    expect(places(dragItem(two, 'p1', { x: 9, y: 0 }))).toEqual({
+      alto: '0,0',
+      q1: '6,0',
+      q2: '6,2',
+      p1: '9,0',
+      p2: '9,2',
+    })
+  })
+})
+
+/** Colunas lado a lado, cada uma um widget só, uma pilha limpa ou uma suja. */
+function columns(random: (n: number) => number): GridItem[] {
+  const items: GridItem[] = []
+  const add = (x: number, y: number, w: number, h: number) =>
+    items.push(item(`w${items.length}`, x, y, w, h))
+  for (let x = 0; x <= 10; x += items.at(-1)?.w ?? 2) {
+    const w = Math.min(12 - x, 2 + random(3))
+    const kind = random(4)
+    add(x, 0, w, kind === 0 ? 4 : 2)
+    if (kind === 1) add(x, 2, w, 2)
+    if (kind === 2) add(x, 2, w, 3)
+  }
+  return items
+}
+
+/** A dupla vizinha trocou e nenhum dos dois desceu? */
+function swapped(before: GridItem[], after: GridItem[], a: string, b: string) {
+  const find = (items: GridItem[], id: string) =>
+    items.find((i) => i.id === id) as GridItem
+  const [from, other] = [find(before, a), find(before, b)]
+  const [to, moved] = [find(after, a), find(after, b)]
+  return (
+    moved.x === from.x &&
+    to.x === from.x + other.w &&
+    to.y === from.y &&
+    moved.y === other.y
+  )
+}
+
+describe('varredura de vizinhos da linha', () => {
+  it('TAM-34/38 arrasto e seta sempre trocam, com pilhas mais adiante', () => {
+    let state = 11
+    const random = (n: number) => {
+      state = (state * 48271) % 2147483647
+      return state % n
+    }
+    for (let round = 0; round < 500; round += 1) {
+      const items = columns(random)
+      const top = items.filter((i) => i.y === 0).sort((a, b) => a.x - b.x)
+      for (const [index, b] of top.slice(1).entries()) {
+        const a = top[index]
+        const context = `${a.id}>${b.id} ${JSON.stringify(items)}`
+        const dragged = dragItem(items, a.id, { x: a.x + b.w, y: 0 })
+        expect(swapped(items, dragged, a.id, b.id), context).toBe(true)
+        const keyed = moveItem(items, a.id, 'right')
+        expect(swapped(items, keyed, a.id, b.id), context).toBe(true)
+      }
+    }
+  })
+})

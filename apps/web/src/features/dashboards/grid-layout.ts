@@ -210,23 +210,28 @@ interface Pile {
   members: GridItem[]
 }
 
-/** O widget alto, daquele lado, cujas linhas contêm as de `current`. */
+/** O vizinho imediato daquele lado, quando as linhas dele contêm as de `current`. */
 function tallBeside(
   items: GridItem[],
   current: GridItem,
   toRight: boolean,
 ): GridItem | undefined {
-  return items
+  const [next] = items
     .filter(
       (item) =>
-        item.h > current.h &&
-        item.y <= current.y &&
-        item.y + item.h >= current.y + current.h &&
+        item.y < current.y + current.h &&
+        current.y < item.y + item.h &&
         (toRight
           ? item.x >= current.x + current.w
           : item.x + item.w <= current.x),
     )
-    .sort((a, b) => (toRight ? a.x - b.x : b.x - a.x))[0]
+    .sort((a, b) => (toRight ? a.x - b.x : b.x + b.w - (a.x + a.w)))
+  const covers =
+    next &&
+    next.h > current.h &&
+    next.y <= current.y &&
+    next.y + next.h >= current.y + current.h
+  return covers ? next : undefined
 }
 
 /** As pilhas que contam como um widget só neste movimento (TAM-40). */
@@ -246,10 +251,12 @@ function pilesFor(
   }
   const tall = tallBeside(items, current, toRight)
   const own = tall && pile(current, tall, current.id)
-  if (own) return [own]
-  return rowNeighbours(items, current, toRight).flatMap(
-    (next) => pile(next, current, next.id) ?? [],
+  // Daí em diante, quem anda é o bloco: as pilhas do caminho contam para ele.
+  const moving = own?.block ?? current
+  const others = rowNeighbours(items, moving, toRight).flatMap(
+    (next) => pile(next, moving, next.id) ?? [],
   )
+  return own ? [own, ...others] : others
 }
 
 /** Troca cada pilha por um bloco só; `expand` devolve os widgets dela. */
@@ -273,7 +280,12 @@ function stackRow(items: GridItem[], current: GridItem, toRight: boolean) {
     return compactLikeGrid(items.map((item) => at.get(item.id) ?? item))
   }
   const unit = units.find((item) => item.id === current.id) ?? current
-  return { units, unit, expand, piled: piles.length > 0 }
+  // Pilha que fica onde está não muda a regra da troca.
+  const movesPile = (moved: GridItem[]) =>
+    piles.some(({ id, block }) =>
+      moved.some((item) => item.id === id && item.x !== block.x),
+    )
+  return { units, unit, expand, movesPile }
 }
 
 /**
@@ -283,10 +295,10 @@ function stackRow(items: GridItem[], current: GridItem, toRight: boolean) {
 function accept(
   items: GridItem[],
   result: GridItem[],
-  piled: boolean,
+  movedPile: boolean,
 ): GridItem[] | null {
   const lower = result.some((item, index) => item.y > items[index].y)
-  return piled && lower ? null : result
+  return movedPile && lower ? null : result
 }
 
 /**
@@ -302,9 +314,9 @@ function dragInRow(
     return null
   }
   const toRight = to.x > current.x
-  const { units, unit, expand, piled } = stackRow(items, current, toRight)
+  const { units, unit, expand, movesPile } = stackRow(items, current, toRight)
   const settled = (moved: GridItem[] | null) =>
-    moved && accept(items, expand(moved), piled)
+    moved && accept(items, expand(moved), movesPile(moved))
   const moved = { ...unit, x: to.x }
   const neighbours = rowNeighbours(units, unit, toRight)
   const passed = neighbours.findLast((other) => {
@@ -374,12 +386,12 @@ function moveSideways(
 ): GridItem[] {
   const x = Math.max(0, Math.min(GRID_COLUMNS - current.w, current.x + step))
   if (x === current.x) return items
-  const { units, unit, expand, piled } = stackRow(items, current, step > 0)
+  const { units, unit, expand, movesPile } = stackRow(items, current, step > 0)
   const next = rowNeighbours(units, unit, step > 0)[0]
   const swapped =
     next && overlaps({ ...unit, x }, next) ? swapInRow(units, unit, next) : null
   return (
-    (swapped && accept(items, expand(swapped), piled)) ??
+    (swapped && accept(items, expand(swapped), movesPile(swapped))) ??
     arrange(items, { ...current, x })
   )
 }
