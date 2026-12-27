@@ -27,7 +27,7 @@ Sem medida (jsdom), `density` é o tamanho do layout.
 
 ## Arrasto com troca de lado (TAM-34 a TAM-39, 2026-12-27)
 
-- `dragItem` (`grid-layout.ts`) calcula o arranjo sempre a partir do de antes do arrasto.
+- `dragItem` (`grid-layout.ts`) calcula o arranjo sempre a partir do de antes do arrasto. Sem troca, percorre as células da origem ao destino, como a biblioteca faz. Uma pilha ao lado de um widget alto entra na troca como um bloco.
 - `useSwapDrag.ts`: compactador com `allowOverlap` (a biblioteca só move o arrastado) que chama `dragItem`; corrige a sombra em `onDrag`; limita o arrastado à grade pela `positionStrategy`.
 
 ## Testes existentes que mudam de expectativa
