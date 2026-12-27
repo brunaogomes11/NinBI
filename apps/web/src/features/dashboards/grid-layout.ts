@@ -181,6 +181,108 @@ function swapInRow(
 }
 
 /**
+ * Os widgets da coluna de `top` nas linhas de `tall`, quando são dois ou mais e
+ * nada passa dessas linhas nem invade outra coluna.
+ */
+function pileBeside(
+  items: GridItem[],
+  top: GridItem,
+  tall: GridItem,
+): GridItem[] | null {
+  const box = { x: top.x, w: top.w, y: tall.y, h: tall.h }
+  const inside = items.filter(
+    (item) => item.id !== tall.id && overlaps(item, box),
+  )
+  const clean = inside.every(
+    (item) =>
+      item.x === top.x &&
+      item.w === top.w &&
+      item.y >= tall.y &&
+      item.y + item.h <= tall.y + tall.h,
+  )
+  return clean && inside.length > 1 ? inside : null
+}
+
+interface Pile {
+  /** O widget que representa a pilha enquanto ela se move como um bloco. */
+  id: string
+  block: GridItem
+  members: GridItem[]
+}
+
+/** O widget alto, daquele lado, cujas linhas contêm as de `current`. */
+function tallBeside(
+  items: GridItem[],
+  current: GridItem,
+  toRight: boolean,
+): GridItem | undefined {
+  return items
+    .filter(
+      (item) =>
+        item.h > current.h &&
+        item.y <= current.y &&
+        item.y + item.h >= current.y + current.h &&
+        (toRight
+          ? item.x >= current.x + current.w
+          : item.x + item.w <= current.x),
+    )
+    .sort((a, b) => (toRight ? a.x - b.x : b.x - a.x))[0]
+}
+
+/** As pilhas que contam como um widget só neste movimento (TAM-40). */
+function pilesFor(
+  items: GridItem[],
+  current: GridItem,
+  toRight: boolean,
+): Pile[] {
+  const pile = (
+    top: GridItem,
+    tall: GridItem,
+    id: string,
+  ): Pile | undefined => {
+    const members = pileBeside(items, top, tall)
+    const block = { ...top, id, y: tall.y, h: tall.h }
+    return members ? { id, block, members } : undefined
+  }
+  const tall = tallBeside(items, current, toRight)
+  const own = tall && pile(current, tall, current.id)
+  if (own) return [own]
+  return rowNeighbours(items, current, toRight).flatMap(
+    (next) => pile(next, current, next.id) ?? [],
+  )
+}
+
+/** Troca cada pilha por um bloco só; `expand` devolve os widgets dela. */
+function stackRow(items: GridItem[], current: GridItem, toRight: boolean) {
+  const piles = pilesFor(items, current, toRight)
+  const members = new Set(piles.flatMap((p) => p.members.map((m) => m.id)))
+  const units = items.flatMap((item) => {
+    const own = piles.find((p) => p.id === item.id)
+    if (own) return [own.block]
+    return members.has(item.id) ? [] : [item]
+  })
+  const expand = (moved: GridItem[]) => {
+    const at = new Map(moved.map((item) => [item.id, item]))
+    for (const { id, block, members } of piles) {
+      const to = at.get(id) ?? block
+      for (const member of members) {
+        const y = member.y - block.y + to.y
+        at.set(member.id, { ...member, x: to.x, y })
+      }
+    }
+    return compactLikeGrid(items.map((item) => at.get(item.id) ?? item))
+  }
+  const unit = units.find((item) => item.id === current.id) ?? current
+  return { units, unit, expand, stacked: unit.h !== current.h }
+}
+
+/** Uma troca nunca deixa um widget mais abaixo do que estava (TAM-36). */
+function keepingRows(before: GridItem[], after: GridItem[]): GridItem[] | null {
+  const lower = after.some((item, index) => item.y > before[index].y)
+  return lower ? null : after
+}
+
+/**
  * Arrasto dentro da própria linha: troca com o vizinho já passado pela metade e,
  * antes disso, só encosta nele. `null` quando a regra não se aplica.
  */
@@ -193,40 +295,54 @@ function dragInRow(
     return null
   }
   const toRight = to.x > current.x
-  const moved = { ...current, x: to.x }
-  const neighbours = rowNeighbours(items, current, toRight)
+  const { units, unit, expand, stacked } = stackRow(items, current, toRight)
+  const settled = (moved: GridItem[] | null) =>
+    moved && keepingRows(items, expand(moved))
+  const moved = { ...unit, x: to.x }
+  const neighbours = rowNeighbours(units, unit, toRight)
   const passed = neighbours.findLast((other) => {
     const middle = other.x + other.w / 2
     return toRight ? moved.x + moved.w >= middle : moved.x <= middle
   })
-  if (passed) return swapInRow(items, current, passed)
+  if (passed) return settled(swapInRow(units, unit, passed))
   const next = neighbours[0]
   if (!next || !overlaps(moved, next)) return null
-  const x = toRight ? next.x - current.w : next.x + next.w
-  return fitRow(items, [{ ...current, x }])
+  // A pilha só anda quando há troca.
+  if (stacked) return items
+  const x = toRight ? next.x - unit.w : next.x + next.w
+  return settled(fitRow(units, [{ ...unit, x }]))
 }
 
-/** O arrasto padrão da grade: o item vai para o destino e empurra quem estiver lá. */
+/**
+ * O arrasto padrão da grade: o item empurra quem encontrar. Vai célula a célula
+ * da origem ao destino, como a grade faz enquanto o ponteiro anda.
+ */
 function dragAndPush(
   items: GridItem[],
-  id: string,
+  current: GridItem,
   to: { x: number; y: number },
 ): GridItem[] {
-  const layout = toLayout(items)
-  const dragged = layout.find((item) => item.i === id)
-  if (!dragged) return items
-  const moved = moveElement(
-    layout,
-    dragged,
-    to.x,
-    to.y,
-    true,
-    false,
-    'vertical',
-    GRID_COLUMNS,
-    false,
-  )
-  return compactLikeGrid(items, [...moved])
+  const dx = to.x - current.x
+  const dy = to.y - current.y
+  const steps = Math.max(Math.abs(dx), Math.abs(dy))
+  let layout: ReturnType<typeof toLayout> = toLayout(items)
+  for (let step = 1; step <= steps; step += 1) {
+    const dragged = layout.find((item) => item.i === current.id)
+    if (!dragged) break
+    const moved = moveElement(
+      layout,
+      dragged,
+      current.x + Math.round((dx * step) / steps),
+      current.y + Math.round((dy * step) / steps),
+      true,
+      false,
+      'vertical',
+      GRID_COLUMNS,
+      false,
+    )
+    layout = [...verticalCompactor.compact(moved, GRID_COLUMNS)]
+  }
+  return compactLikeGrid(items, layout)
 }
 
 /**
@@ -240,7 +356,7 @@ export function dragItem(
 ): GridItem[] {
   const current = origin.find((item) => item.id === id)
   if (!current) return origin
-  return dragInRow(origin, current, to) ?? dragAndPush(origin, id, to)
+  return dragInRow(origin, current, to) ?? dragAndPush(origin, current, to)
 }
 
 /** Uma coluna para o lado; com um vizinho da linha no caminho, troca com ele. */
@@ -251,11 +367,14 @@ function moveSideways(
 ): GridItem[] {
   const x = Math.max(0, Math.min(GRID_COLUMNS - current.w, current.x + step))
   if (x === current.x) return items
-  const moved = { ...current, x }
-  const next = rowNeighbours(items, current, step > 0)[0]
+  const { units, unit, expand } = stackRow(items, current, step > 0)
+  const next = rowNeighbours(units, unit, step > 0)[0]
   const swapped =
-    next && overlaps(moved, next) ? swapInRow(items, current, next) : null
-  return swapped ?? arrange(items, moved)
+    next && overlaps({ ...unit, x }, next) ? swapInRow(units, unit, next) : null
+  return (
+    (swapped && keepingRows(items, expand(swapped))) ??
+    arrange(items, { ...current, x })
+  )
 }
 
 /** Move pelo teclado: para os lados, ou passando o vizinho (TAM-20, TAM-38). */
