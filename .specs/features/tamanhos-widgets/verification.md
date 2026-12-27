@@ -1,6 +1,22 @@
 # Tamanhos de Widget - Verificação
 
-**Data**: 2026-12-27 (testador, 11ª rodada) | **Código**: 2f8c34e | **Veredito**: APROVADO NOS TESTES
+**Data**: 2026-12-27 (testador, 12ª rodada) | **Código**: 8c66d8c | **Veredito**: APROVADO NOS TESTES
+
+## 12ª rodada: arrasto por cima de vários vizinhos
+
+Ao mesmo tempo: `pnpm lint`, `pnpm build` seguido de `pnpm typecheck` e a suíte `web` (781) passaram (Node 22). `contracts` e `api` não foram tocados nem rodados. Chromium com mouse real e API falsa, 1920x1080.
+
+| ID | Prova | Resultado |
+| -- | ----- | --------- |
+| TAM-34 | Chromium: caso do revisor de 2 a 6 colunas (`a 3,0`, `b 0,0`, `c 6,4`, `p1 9,0`, `p2 9,2`) e o espelhado; PPPP até o fim nos dois sentidos; M ao lado de dois P | passou |
+| TAM-34, TAM-37 | varredura própria descartável: 313.773 arrastos por cima de dois ou mais vizinhos, sem sobreposição, medidas preservadas, dentro das 12 colunas; 404 empurrões, todos com widget que começa acima atravessando o destino da troca imediata. A dos vizinhos imediatos (242.563) segue sem falha | passou |
+| TAM-35 | Chromium, arrasto contínuo até o fim e de volta: nenhum arranjo repetido na ida, parado sem mudança, voltar desfaz, solto = sombra | passou |
+| TAM-34 (usuário) | Chromium: dois sentidos, salvar e recarregar, 48 casos (1920, 1280 e toque emulado) | passou |
+| TAM-36 | Chromium: colunas de 2 e 3 cards, solturas iguais às da `main` | passou |
+
+A observação da 11ª rodada (empurrão a partir de 5 colunas) está corrigida.
+
+---
 
 ## 11ª rodada: pilha que não entra na troca
 
