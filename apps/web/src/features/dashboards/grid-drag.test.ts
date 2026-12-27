@@ -170,3 +170,24 @@ describe('par da mesma linha com algo embaixo', () => {
     })
   })
 })
+
+describe('pilha à esquerda do widget alto', () => {
+  const items = [
+    item('p1', 0, 0, 3, 2),
+    item('p2', 0, 2, 3, 2),
+    item('m', 3, 0, 6, 4),
+    item('g', 0, 4, 12, 5),
+  ]
+  const swapped = { m: '0,0', p1: '6,0', p2: '6,2', g: '0,4' }
+
+  it.each([
+    ['m', { x: 0, y: 0 }],
+    ['p1', { x: 6, y: 0 }],
+    ['p2', { x: 6, y: 2 }],
+  ])('TAM-40 arrastar %s troca a pilha em bloco', (id, to) => {
+    const from = items.find((i) => i.id === id) as GridItem
+
+    expect(places(dragItem(items, id, to))).toEqual(swapped)
+    expect(dragItem(items, id, { x: from.x, y: from.y })).toEqual(items)
+  })
+})

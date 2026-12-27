@@ -186,6 +186,22 @@ describe('troca de lado', () => {
     expect(xs(dragItem([pair[0]], 'a', { x: 5, y: 0 }))).toEqual([['a', 5, 0]])
   })
 
+  const column = [0, 4, 8].map((y, i) => item('abc'[i], 0, y, 6, 4))
+  const rowsOf = (items: GridItem[]) => items.map((i) => i.y)
+
+  it('TAM-36 descer além do vizinho não desfaz a troca já feita', () => {
+    for (const y of [4, 5, 6]) {
+      expect(
+        rowsOf(dragItem(column.slice(0, 2), 'a', { x: 0, y })),
+        `y=${y}`,
+      ).toEqual([4, 0])
+    }
+  })
+
+  it('TAM-36 soltar no lugar do terceiro da coluna leva o widget ao fim', () => {
+    expect(rowsOf(dragItem(column, 'a', { x: 0, y: 8 }))).toEqual([8, 0, 4])
+  })
+
   it('TAM-36 sem troca que caiba, o vizinho é empurrado', () => {
     // `alto` atravessa a linha no lugar para onde a troca levaria `b`.
     const items = [

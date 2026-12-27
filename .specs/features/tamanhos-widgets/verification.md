@@ -1,6 +1,35 @@
 # Tamanhos de Widget - Verificação
 
-**Data**: 2026-12-24 (testador, 8ª rodada) | **Código**: a30e3d2 | **Veredito**: APROVADO NOS TESTES
+**Data**: 2026-12-27 (testador, 10ª rodada) | **Código**: fb1ed6f | **Veredito**: APROVADO NOS TESTES
+
+## 10ª rodada: troca de lado no arrasto (TAM-34 a TAM-40, TAM-20)
+
+Ao mesmo tempo, em fb1ed6f: `pnpm lint`, `pnpm build` seguido de `pnpm typecheck`, `pnpm migrations:check` e a suíte `web` passaram (Node 22; o projeto pede 24). Com os 5 testes do testador (770 sem eles), `web` passou com 775. `contracts` e `api` não foram tocados nem rodados. Chromium com mouse real e API falsa, comparado com uma cópia de `origin/main`; toque só emulado.
+
+| ID | Prova | Resultado |
+| -- | ----- | --------- |
+| TAM-34 | grid-layout.test, grid-drag.test, DashboardGrid.test; Chromium: caso do usuário nos dois sentidos, lento e rápido, com salvar e recarregar (48 casos); `a` 6x4, `b` 6x5 e `c` embaixo; P ao lado de M com algo embaixo | passou |
+| TAM-35 | Chromium: ponteiro parado sem mudança, voltar desfaz, solto = sombra | passou |
+| TAM-36 | grid-layout.test, grid-drag.test; Chromium: colunas de 2 e 3 cards (4,4; 4,4,4; 2,5,4), 93 solturas iguais às da `main`, sem vai e volta na ida e volta igual à ida | passou |
+| TAM-37 | grid-layout.test (varredura); Chromium sem sobreposição e sem sair das 12 colunas | passou |
+| TAM-38, TAM-20 | grid-layout.test, grid-drag.test; Chromium: setas, foco no widget movido | passou |
+| TAM-39 | Chromium 1920, 1280 e 1024, mouse e toque: sem rolagem lateral | passou |
+| TAM-40 | grid-drag.test (inclui pilha à esquerda, novo); Chromium: M ao lado de dois P, arrastando e pelas setas o M, o P de cima e o de baixo | passou |
+| TAM-02, TAM-16 | Chromium: botões P, M e G depois de uma troca; nenhuma consulta nova; página, zoom e nós do DOM mantidos no arrasto | passou |
+
+Os 2 testes de TAM-36 da 9ª rodada passam; com o `grid-layout.ts` de 7ddea5e, 10 testes de TAM-36 e TAM-40 falham.
+
+Observações (não bloqueiam):
+
+- Vazio depois da troca em arranjo sem pilha limpa, ou quando sobra espaço fora da faixa dos dois: aceito pela sessão principal.
+- Voltar o ponteiro num arrasto vertical restaura o arranjo; na `main` a troca ficava. É o que pede TAM-35.
+- Esc não cancela o arrasto e `touchcancel` deixa a sombra presa até o próximo toque, como na `main`.
+
+A 9ª rodada (7ddea5e) devolveu a mudança: o arrasto vertical voltava atrás em 5 linhas e, em 8 ou 9, deixava o widget no meio da coluna. Corrigido em 5b25bdb.
+
+---
+
+## Rodadas 1 a 8 (2026-12-24, código a30e3d2, APROVADO NOS TESTES)
 
 ## Comandos
 
