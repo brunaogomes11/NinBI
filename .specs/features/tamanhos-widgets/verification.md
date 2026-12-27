@@ -1,6 +1,22 @@
 # Tamanhos de Widget - Verificação
 
-**Data**: 2026-12-27 (testador, 10ª rodada) | **Código**: fb1ed6f | **Veredito**: APROVADO NOS TESTES
+**Data**: 2026-12-27 (testador, 11ª rodada) | **Código**: 2f8c34e | **Veredito**: APROVADO NOS TESTES
+
+## 11ª rodada: pilha que não entra na troca
+
+Ao mesmo tempo: `pnpm lint`, `pnpm build` seguido de `pnpm typecheck` e a suíte `web` passaram (Node 22). `contracts` e `api` não foram tocados nem rodados. Chromium 1920x1080, mouse real e setas, API falsa; toque e 1280 não repetidos.
+
+| ID | Prova | Resultado |
+| -- | ----- | --------- |
+| TAM-34, TAM-38 | grid-drag.test; Chromium: caso do revisor com 3 colunas e pela seta (`a 3,0`, `b 0,0`, `c 6,4`, `p1 9,0`, `p2 9,2`); caso do usuário | passou |
+| TAM-34, TAM-37, TAM-38 | varredura própria descartável, função pura, gerador próprio: 242.563 movimentos de vizinhos imediatos (arrasto e seta à direita) sem empurrão; com o `grid-layout.ts` de b8f7a00, 1.001 falhas. Outra, de 485 mil movimentos nos dois sentidos, sem empurrão, sem sobreposição e com medidas preservadas | passou |
+| TAM-35 | Chromium: parado sem mudança, voltar desfaz, solto = sombra | passou |
+| TAM-36 | Chromium: colunas de 2 e 3 cards, todas as linhas de soltura iguais às da `main` | passou |
+| TAM-40 | Chromium: M ao lado de dois P; duas pilhas com o alto no meio; alto distante | passou |
+
+Observação (não bloqueia): no caso do revisor, `a` troca com `b` de 2 a 4 colunas; a partir de 5 passa da metade da pilha `p1`/`p2`, essa troca é recusada e tudo é empurrado (`a 6,0`, `b 6,4`, `c 6,6`, `p1 9,4`, `p2 9,6`), sem voltar à troca com `b`. Voltar o ponteiro desfaz. Em b8f7a00 e na `main` o empurrão já acontecia nessas colunas.
+
+---
 
 ## 10ª rodada: troca de lado no arrasto (TAM-34 a TAM-40, TAM-20)
 
