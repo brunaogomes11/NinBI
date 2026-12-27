@@ -5,6 +5,7 @@ import {
   type WidgetLayout,
   type WidgetSize,
 } from '@ninbi/contracts'
+import { moveElement, verticalCompactor } from 'react-grid-layout/core'
 
 export type GridItem = WidgetLayout & { id: string }
 
@@ -105,7 +106,159 @@ function rowPastNeighbour(
   return below ? below.y + below.h : null
 }
 
-/** Move pelo teclado: uma coluna para os lados, ou passando o vizinho (TAM-20). */
+/** Vizinhos de mesmo `y` do lado para onde se vai, do mais perto ao mais longe. */
+function rowNeighbours(
+  items: GridItem[],
+  current: GridItem,
+  toRight: boolean,
+): GridItem[] {
+  return items
+    .filter(
+      (item) =>
+        item.id !== current.id &&
+        item.y === current.y &&
+        (toRight
+          ? item.x >= current.x + current.w
+          : item.x + item.w <= current.x),
+    )
+    .sort((a, b) => (toRight ? a.x - b.x : b.x - a.x))
+}
+
+const toLayout = (items: GridItem[]) =>
+  items.map(({ id, ...item }) => ({ i: id, ...item }))
+
+/** Compacta como a grade e devolve os itens na ordem de entrada. */
+function compactLikeGrid(
+  items: GridItem[],
+  layout = toLayout(items),
+): GridItem[] {
+  const placed = new Map(
+    verticalCompactor
+      .compact(layout, GRID_COLUMNS)
+      .map(({ i, x, y }) => [i, { x, y }]),
+  )
+  return items.map((item) => ({ ...item, ...placed.get(item.id) }))
+}
+
+/** Põe `moved` na linha e compacta; `null` se um widget de cima atravessa o lugar. */
+function fitRow(items: GridItem[], moved: GridItem[]): GridItem[] | null {
+  const byId = new Map(moved.map((item) => [item.id, item]))
+  const blocked = items.some(
+    (other) =>
+      !byId.has(other.id) &&
+      moved.some((item) => other.y < item.y && overlaps(item, other)),
+  )
+  if (blocked) return null
+  return compactLikeGrid(items.map((item) => byId.get(item.id) ?? item))
+}
+
+/**
+ * Leva `current` à posição de `target`, na mesma linha: quem está entre os dois
+ * desliza para a vaga. A faixa ocupada e os espaços entre eles não mudam.
+ */
+function swapInRow(
+  items: GridItem[],
+  current: GridItem,
+  target: GridItem,
+): GridItem[] | null {
+  const from = Math.min(current.x, target.x)
+  const to = Math.max(current.x, target.x)
+  const segment = items
+    .filter((item) => item.y === current.y && item.x >= from && item.x <= to)
+    .sort((a, b) => a.x - b.x)
+  const others = segment.filter((item) => item.id !== current.id)
+  const order =
+    target.x > current.x ? [...others, current] : [current, ...others]
+  let x = from
+  const moved = order.map((item, index) => {
+    const placed = { ...item, x }
+    const next = segment[index + 1]
+    const gap = next ? next.x - segment[index].x - segment[index].w : 0
+    x += item.w + gap
+    return placed
+  })
+  return fitRow(items, moved)
+}
+
+/**
+ * Arrasto dentro da própria linha: troca com o vizinho já passado pela metade e,
+ * antes disso, só encosta nele. `null` quando a regra não se aplica.
+ */
+function dragInRow(
+  items: GridItem[],
+  current: GridItem,
+  to: { x: number; y: number },
+): GridItem[] | null {
+  if (to.x === current.x || Math.abs(to.y - current.y) * 2 > current.h) {
+    return null
+  }
+  const toRight = to.x > current.x
+  const moved = { ...current, x: to.x }
+  const neighbours = rowNeighbours(items, current, toRight)
+  const passed = neighbours.findLast((other) => {
+    const middle = other.x + other.w / 2
+    return toRight ? moved.x + moved.w >= middle : moved.x <= middle
+  })
+  if (passed) return swapInRow(items, current, passed)
+  const next = neighbours[0]
+  if (!next || !overlaps(moved, next)) return null
+  const x = toRight ? next.x - current.w : next.x + next.w
+  return fitRow(items, [{ ...current, x }])
+}
+
+/** O arrasto padrão da grade: o item vai para o destino e empurra quem estiver lá. */
+function dragAndPush(
+  items: GridItem[],
+  id: string,
+  to: { x: number; y: number },
+): GridItem[] {
+  const layout = toLayout(items)
+  const dragged = layout.find((item) => item.i === id)
+  if (!dragged) return items
+  const moved = moveElement(
+    layout,
+    dragged,
+    to.x,
+    to.y,
+    true,
+    false,
+    'vertical',
+    GRID_COLUMNS,
+    false,
+  )
+  return compactLikeGrid(items, [...moved])
+}
+
+/**
+ * O arranjo com o widget `id` arrastado até `to`, sempre calculado a partir do
+ * arranjo de antes do arrasto: voltar o ponteiro desfaz tudo (TAM-34 a TAM-37).
+ */
+export function dragItem(
+  origin: GridItem[],
+  id: string,
+  to: { x: number; y: number },
+): GridItem[] {
+  const current = origin.find((item) => item.id === id)
+  if (!current) return origin
+  return dragInRow(origin, current, to) ?? dragAndPush(origin, id, to)
+}
+
+/** Uma coluna para o lado; com um vizinho da linha no caminho, troca com ele. */
+function moveSideways(
+  items: GridItem[],
+  current: GridItem,
+  step: -1 | 1,
+): GridItem[] {
+  const x = Math.max(0, Math.min(GRID_COLUMNS - current.w, current.x + step))
+  if (x === current.x) return items
+  const moved = { ...current, x }
+  const next = rowNeighbours(items, current, step > 0)[0]
+  const swapped =
+    next && overlaps(moved, next) ? swapInRow(items, current, next) : null
+  return swapped ?? arrange(items, moved)
+}
+
+/** Move pelo teclado: para os lados, ou passando o vizinho (TAM-20, TAM-38). */
 export function moveItem(
   items: GridItem[],
   id: string,
@@ -114,9 +267,7 @@ export function moveItem(
   const current = items.find((item) => item.id === id)
   if (!current) return items
   if (direction === 'left' || direction === 'right') {
-    const step = direction === 'left' ? -1 : 1
-    const x = Math.max(0, Math.min(GRID_COLUMNS - current.w, current.x + step))
-    return x === current.x ? items : arrange(items, { ...current, x })
+    return moveSideways(items, current, direction === 'left' ? -1 : 1)
   }
   const y = rowPastNeighbour(items, current, direction)
   if (y === null) return items

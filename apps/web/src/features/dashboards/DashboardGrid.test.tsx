@@ -118,7 +118,7 @@ describe('DashboardGrid', () => {
     expect(cardOf('Meio').style.width).toBe('592px')
   })
 
-  it('GRID-02 arrastar um widget o põe na célula solta sem sobreposição', async () => {
+  it('GRID-02/TAM-34 arrastar sobre o vizinho da linha troca os dois, sem sobreposição', async () => {
     const puts: unknown[] = []
     const { user } = open(
       '/dashboards/d-1?editar=1',
@@ -130,8 +130,8 @@ describe('DashboardGrid', () => {
     dragBy(screen.getByText('Alfa'), 4 * COLUMN_STEP, 0)
     const layouts = await savedLayouts(user, puts)
 
-    expect(layouts['w-a']).toMatchObject({ x: 4, y: 0 })
-    expect(layouts['w-b'].y).toBeGreaterThanOrEqual(3)
+    expect(layouts['w-a']).toEqual({ x: 4, y: 0, w: 4, h: 3 })
+    expect(layouts['w-b']).toEqual({ x: 0, y: 0, w: 4, h: 3 })
     expect(overlaps(layouts['w-a'], layouts['w-b'])).toBe(false)
   })
 
