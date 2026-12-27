@@ -287,3 +287,69 @@ describe('varredura de vizinhos da linha', () => {
     }
   })
 })
+
+describe('troca mais distante recusada', () => {
+  const items = [
+    item('a', 0, 0, 6, 4),
+    item('b', 6, 0, 3, 2),
+    item('c', 6, 2, 3, 3),
+    item('p1', 9, 0, 3, 2),
+    item('p2', 9, 2, 3, 2),
+  ]
+  const mirrored = items.map((i) => ({ ...i, x: 12 - i.x - i.w }))
+
+  it('TAM-34 vale a do vizinho alcançado antes, nos dois sentidos', () => {
+    for (const x of [2, 4, 5, 6]) {
+      expect(places(dragItem(items, 'a', { x, y: 0 })), `x=${x}`).toEqual({
+        a: '3,0',
+        b: '0,0',
+        c: '6,4',
+        p1: '9,0',
+        p2: '9,2',
+      })
+      const left = 6 - x
+      expect(
+        places(dragItem(mirrored, 'a', { x: left, y: 0 })),
+        `x=${left}`,
+      ).toEqual({ a: '3,0', b: '9,0', c: '3,4', p1: '0,0', p2: '0,2' })
+    }
+  })
+})
+
+/** Todo destino em que o widget `a` passa de dois ou mais vizinhos da linha. */
+function farDrags(top: GridItem[], a: GridItem): number[] {
+  const passedAt = (x: number) =>
+    top.filter((o) => {
+      const middle = o.x + o.w / 2
+      return x > a.x ? o.x > a.x && x + a.w >= middle : o.x < a.x && x <= middle
+    }).length
+  return Array.from({ length: 13 - a.w }, (_, x) => x).filter(
+    (x) => x !== a.x && passedAt(x) > 1,
+  )
+}
+
+describe('varredura de arrastos por cima de vários vizinhos', () => {
+  it('TAM-34 nunca empurra um widget da linha', () => {
+    let state = 11
+    const random = (n: number) => {
+      state = (state * 48271) % 2147483647
+      return state % n
+    }
+    let drags = 0
+    for (let round = 0; round < 500; round += 1) {
+      const items = columns(random)
+      const top = items.filter((i) => i.y === 0).sort((a, b) => a.x - b.x)
+      for (const a of top) {
+        for (const x of farDrags(top, a)) {
+          const next = places(dragItem(items, a.id, { x, y: 0 }))
+          const context = `${a.id}->${x} ${JSON.stringify(items)}`
+          for (const { id } of top) {
+            expect(next[id].endsWith(',0'), context).toBe(true)
+          }
+          drags += 1
+        }
+      }
+    }
+    expect(drags).toBeGreaterThan(1000)
+  })
+})

@@ -319,11 +319,16 @@ function dragInRow(
     moved && accept(items, expand(moved), movesPile(moved))
   const moved = { ...unit, x: to.x }
   const neighbours = rowNeighbours(units, unit, toRight)
-  const passed = neighbours.findLast((other) => {
+  const passed = neighbours.filter((other) => {
     const middle = other.x + other.w / 2
     return toRight ? moved.x + moved.w >= middle : moved.x <= middle
   })
-  if (passed) return settled(swapInRow(units, unit, passed))
+  // Recusada a troca mais distante, vale a do vizinho alcançado antes dele.
+  for (const other of passed.toReversed()) {
+    const swapped = settled(swapInRow(units, unit, other))
+    if (swapped) return swapped
+  }
+  if (passed.length > 0) return null
   const next = neighbours[0]
   if (!next || !overlaps(moved, next)) return null
   // A pilha só anda quando há troca.
