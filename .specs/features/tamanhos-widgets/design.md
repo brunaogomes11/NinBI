@@ -25,6 +25,11 @@ Sem medida (jsdom), `density` é o tamanho do layout.
 - Redimensionar: troca `w` e `h`, ajusta `x` e a compactação vertical empurra os vizinhos.
 - Cores e raios: tokens de `theme.css`; séries em `--chart-1..5`, sempre com legenda ou rótulo.
 
+## Arrasto com troca de lado (TAM-34 a TAM-39, 2026-12-27)
+
+- `dragItem` (`grid-layout.ts`) calcula o arranjo sempre a partir do de antes do arrasto.
+- `useSwapDrag.ts`: compactador com `allowOverlap` (a biblioteca só move o arrastado) que chama `dragItem`; corrige a sombra em `onDrag`; limita o arrastado à grade pela `positionStrategy`.
+
 ## Testes existentes que mudam de expectativa
 
 Os de alça de redimensionamento (`DashboardGrid`/edição) e de widget novo 4×4 (`draft.test.ts`), além dos de posição da IA. Trocar a expectativa sem afrouxar asserções, registrado em AD-152 (como em AD-041).

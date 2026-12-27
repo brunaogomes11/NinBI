@@ -86,7 +86,7 @@ Avisos "+N" e "Mostrando X de N" só aparecem quando algo foi de fato omitido.
 9. WHEN a grade mede menos de 560 px THEN os widgets SHALL ficar um por linha, em ordem de `y` e `x`, com a altura salva, inclusive em edição, sem arrasto [TAM-17]
 10. WHEN a grade mede de 560 a 899 px em visualização THEN widgets P SHALL ocupar 6 colunas e M e G 12, em ordem de `y` e `x` [TAM-18]
 11. WHEN o rearranjo de TAM-17 ou TAM-18 acontece THEN o layout salvo SHALL NOT mudar [TAM-19]
-12. WHEN o título do widget está focado em edição (grade ≥ 560 px) THEN as setas SHALL movê-lo: esquerda/direita uma coluna; cima/baixo passando o vizinho [TAM-20]
+12. WHEN o título do widget está focado em edição (grade ≥ 560 px) THEN as setas SHALL movê-lo: esquerda/direita uma coluna quando há espaço livre e, com um vizinho da mesma linha no caminho, trocando de lado com ele (TAM-38); cima/baixo passando o vizinho [TAM-20, atualizado em 2026-12-27]
 13. WHEN o usuário arrasta o título com o dedo THEN o widget SHALL se mover e a página SHALL NOT rolar pelo gesto [TAM-21]
 14. WHEN quem vê não pode editar, ou não está em edição, THEN o sistema SHALL NOT mostrar botões de tamanho nem permitir arrastar [TAM-22]
 15. WHEN o widget está carregando, vazio, sem consulta ou com erro THEN nos três tamanhos SHALL mostrar as mensagens atuais; em P a mensagem SHALL ter no máximo 3 linhas, com o texto inteiro em `title`, e "Tentar novamente" SHALL continuar visível [TAM-23]
@@ -107,5 +107,14 @@ Avisos "+N" e "Mostrando X de N" só aparecem quando algo foi de fato omitido.
 **TAM-24, ajuste pós-aprovação** (2026-12-24, decidido pelo usuário: "Reservar espaço na borda"): no eixo X nenhum rótulo é deslocado; todos ficam centrados no próprio ponto, o gráfico reserva margem lateral para meio rótulo da ponta (com teto) e pula os que não cabem com 4 px de folga entre vizinhos.
 
 **TAM-09, ajuste pós-aprovação** (2026-12-24, decidido na devolução 1 do testador e confirmado pelo usuário no mesmo dia: "Manter fatia Outros"): a porcentagem de uma fatia é sempre sobre o total de todas as linhas válidas, em P, M e G. Em G aparecem as 12 primeiras linhas, o aviso "Mostrando X de N categorias", que conta só as válidas, e uma fatia "Outros" com a soma das omitidas, que não filtra ao clicar.
+
+**Troca de lado no arrasto, acréscimo pós-aprovação** (2026-12-27, relato do usuário em produção: "ao tentar movimentar para as laterais um do outro, tá indo o widget pra baixo e não 'invertendo'"). "Mesma linha" é o mesmo `y`.
+
+26. WHEN o usuário arrasta um widget sobre um vizinho da mesma linha THEN os dois SHALL trocar de lado: com a mesma medida, trocam de posição; com larguras diferentes, invertem a ordem na faixa que ocupavam; com três ou mais, o arrastado entra na posição do alvo e os do meio deslizam para fechar a vaga. Sem sobreposição e dentro das 12 colunas [TAM-34]
+27. WHEN o arrasto está em curso THEN a troca SHALL acontecer só quando a borda da frente do arrastado alcança a metade do vizinho; antes disso o vizinho SHALL NOT se mover; a sombra SHALL mostrar o destino, o que se solta SHALL ser o que se via, o arranjo SHALL NOT mudar com o ponteiro parado, e voltar o ponteiro SHALL restaurar o arranjo original [TAM-35]
+28. WHEN o arrasto vai para espaço vazio, para outra linha (mais de meia altura do arrastado) ou a troca não cabe THEN SHALL valer o comportamento anterior, em que quem está no destino é empurrado [TAM-36]
+29. WHEN há troca THEN cada widget SHALL manter `w` e `h`, inclusive a medida livre, e nada SHALL ser gravado sem gesto do usuário (TAM-19 continua) [TAM-37]
+30. WHEN o usuário usa a seta para o lado contra um vizinho da mesma linha THEN os dois SHALL trocar de lado [TAM-38]
+31. WHEN o ponteiro passa da borda da grade durante o arrasto THEN o widget arrastado SHALL ficar dentro dela, acompanhando o ponteiro, e a área de conteúdo SHALL NOT rolar para o lado [TAM-39]
 
 **Open questions:** none - as 4 foram resolvidas na aprovação.

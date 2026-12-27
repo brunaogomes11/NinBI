@@ -856,6 +856,14 @@
 - **Date**: 2026-12-24
 - **Status**: active
 
+### AD-154 (active)
+- **Decision**: Arrastar (ou usar a seta) para o lado, contra um vizinho da mesma linha, troca os dois de lado em vez de empurrar o vizinho para baixo. A troca acontece na metade do vizinho; fora da linha vale o arrasto anterior (TAM-34 a TAM-39). Refina AD-046.
+- **Reason**: Palavras do usuário: "ao tentar movimentar para as laterais um do outro, tá indo o widget pra baixo e não 'invertendo'".
+- **Trade-off**: Para pôr um widget abaixo do vizinho é preciso arrastar para baixo mais de meia altura. O teste GRID-02 passa a esperar a troca, com posições exatas.
+- **Scope**: tamanhos-widgets, dashboards-consultas.
+- **Date**: 2026-12-27
+- **Status**: active
+
 ## Handoff
 
 - **Feature**: MVP do NinBI, oito features em `.specs/features/`, nesta ordem de dependência:
