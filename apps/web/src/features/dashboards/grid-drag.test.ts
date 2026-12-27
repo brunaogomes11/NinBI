@@ -122,11 +122,51 @@ describe('widget alto ao lado de uma pilha', () => {
   it.each([
     ['um item passa das linhas do alto', item('p2', 6, 2, 3, 3)],
     ['um item invade outra coluna', item('p2', 6, 2, 4, 2)],
-  ])('TAM-40 sem bloco limpo (%s) o vizinho é empurrado', (_, p2) => {
+  ])('TAM-40 sem bloco limpo (%s) troca o par da mesma linha', (_, p2) => {
     const uneven = [items[0], items[1], p2]
-    const to = { x: 3, y: 0 }
-    expect(places(dragItem(uneven, 'm', to))).toEqual(
-      libraryDrag(uneven, 'm', to),
-    )
+    expect(places(dragItem(uneven, 'm', { x: 3, y: 0 }))).toEqual({
+      m: '3,0',
+      p1: '0,0',
+      p2: '6,4',
+    })
+  })
+})
+
+describe('par da mesma linha com algo embaixo', () => {
+  it.each([
+    [
+      'vizinho mais alto',
+      [item('a', 0, 0, 6, 4), item('b', 6, 0, 6, 5), item('c', 0, 4, 6, 4)],
+      { a: '6,0', b: '0,0', c: '0,5' },
+    ],
+    [
+      'algo que passa das linhas do M, embaixo do P',
+      [item('a', 0, 0, 3, 2), item('b', 3, 0, 6, 4), item('c', 0, 2, 3, 3)],
+      { a: '6,0', b: '0,0', c: '0,4' },
+    ],
+    [
+      'o de baixo subiria no empurrão',
+      [item('a', 1, 0, 3, 2), item('b', 8, 0, 3, 2), item('c', 0, 2, 6, 4)],
+      { a: '8,0', b: '1,0', c: '0,2' },
+    ],
+  ])('TAM-34 %s: troca, e só o de baixo desce', (_, items, expected) => {
+    const to = { x: Number(expected.a.split(',')[0]), y: 0 }
+    const next = dragItem(items, 'a', to)
+    expect(places(next)).toEqual(expected)
+    expect(dragItem(items, 'a', to)).toEqual(next)
+    expect(dragItem(items, 'a', { x: items[0].x, y: 0 })).toEqual(items)
+  })
+
+  it('TAM-38 a seta também troca quando o de baixo precisa descer', () => {
+    const items = [
+      item('a', 0, 0, 6, 4),
+      item('b', 6, 0, 6, 5),
+      item('c', 0, 4, 6, 4),
+    ]
+    expect(places(moveItem(items, 'a', 'right'))).toEqual({
+      a: '6,0',
+      b: '0,0',
+      c: '0,5',
+    })
   })
 })

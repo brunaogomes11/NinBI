@@ -273,13 +273,20 @@ function stackRow(items: GridItem[], current: GridItem, toRight: boolean) {
     return compactLikeGrid(items.map((item) => at.get(item.id) ?? item))
   }
   const unit = units.find((item) => item.id === current.id) ?? current
-  return { units, unit, expand, stacked: unit.h !== current.h }
+  return { units, unit, expand, piled: piles.length > 0 }
 }
 
-/** Uma troca nunca deixa um widget mais abaixo do que estava (TAM-36). */
-function keepingRows(before: GridItem[], after: GridItem[]): GridItem[] | null {
-  const lower = after.some((item, index) => item.y > before[index].y)
-  return lower ? null : after
+/**
+ * A troca de uma pilha nunca deixa um widget mais abaixo (TAM-40). Na mesma
+ * linha, sem pilha, a troca vale sempre: o que está embaixo desce (TAM-34).
+ */
+function accept(
+  items: GridItem[],
+  result: GridItem[],
+  piled: boolean,
+): GridItem[] | null {
+  const lower = result.some((item, index) => item.y > items[index].y)
+  return piled && lower ? null : result
 }
 
 /**
@@ -295,9 +302,9 @@ function dragInRow(
     return null
   }
   const toRight = to.x > current.x
-  const { units, unit, expand, stacked } = stackRow(items, current, toRight)
+  const { units, unit, expand, piled } = stackRow(items, current, toRight)
   const settled = (moved: GridItem[] | null) =>
-    moved && keepingRows(items, expand(moved))
+    moved && accept(items, expand(moved), piled)
   const moved = { ...unit, x: to.x }
   const neighbours = rowNeighbours(units, unit, toRight)
   const passed = neighbours.findLast((other) => {
@@ -308,7 +315,7 @@ function dragInRow(
   const next = neighbours[0]
   if (!next || !overlaps(moved, next)) return null
   // A pilha só anda quando há troca.
-  if (stacked) return items
+  if (unit.h !== current.h) return items
   const x = toRight ? next.x - unit.w : next.x + next.w
   return settled(fitRow(units, [{ ...unit, x }]))
 }
@@ -367,12 +374,12 @@ function moveSideways(
 ): GridItem[] {
   const x = Math.max(0, Math.min(GRID_COLUMNS - current.w, current.x + step))
   if (x === current.x) return items
-  const { units, unit, expand } = stackRow(items, current, step > 0)
+  const { units, unit, expand, piled } = stackRow(items, current, step > 0)
   const next = rowNeighbours(units, unit, step > 0)[0]
   const swapped =
     next && overlaps({ ...unit, x }, next) ? swapInRow(units, unit, next) : null
   return (
-    (swapped && keepingRows(items, expand(swapped))) ??
+    (swapped && accept(items, expand(swapped), piled)) ??
     arrange(items, { ...current, x })
   )
 }
