@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NinBI: estilos de abas</title>
+<title>NinBI: abas em pasta</title>
 <!-- Ícones: Lucide (licença ISC), os mesmos de lucide-react. -->
 <style>
 :root{--background:#eef5f4;--foreground:#102f38;--card:#fff;--card-elevated:#e4efee;--border:#bacfcf;--muted-foreground:#49656b;--accent-text:#08717e;--primary:#2ee6f0;--primary-foreground:#041820;--destructive:#d12e4c;--sidebar:#fff;--gradient-brand:linear-gradient(90deg,#71b9c5,#2ee6f0)}
@@ -29,7 +29,7 @@ svg.i{width:20px;height:20px;flex:none;display:block}
 .dark .danger{color:#041820}
 
 svg.i{width:16px;height:16px}
-#wrap{grid-template-columns:minmax(0,1fr);margin:0 auto;padding:16px;max-width:1100px;display:grid;gap:28px}
+#wrap{grid-template-columns:minmax(0,1fr);margin:0 auto;padding:16px;max-width:1024px;display:grid;gap:28px}
 section>h2{margin:0;font-size:16px}section>p{margin:2px 0 10px;color:var(--muted-foreground);font-size:13px}
 .tabs{display:flex;align-items:center;gap:8px}
 .strip{display:flex;align-items:center;gap:6px;min-width:0;overflow-x:auto;white-space:nowrap;scrollbar-width:thin}
@@ -43,37 +43,32 @@ section>h2{margin:0;font-size:16px}section>p{margin:2px 0 10px;color:var(--muted
 .act:last-child{margin-right:4px}
 .new,.ed{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:36px;padding:0 12px;border:1px dashed var(--border);border-radius:6px;background:transparent;color:var(--foreground)}
 .ed{border-style:solid;margin-left:auto}
-.pane{height:92px;margin-top:12px;display:grid;place-items:center;border:1px solid var(--border);border-radius:14px;background:var(--card);color:var(--muted-foreground)}
-/* Hoje */
-.s0 .strip{gap:0;flex:1;border-bottom:1px solid var(--border)}.s0 .t{color:var(--muted-foreground);min-height:38px}.s0 .n{border-bottom:2px solid transparent!important;border-radius:0!important}
-.s0 .t.on{color:var(--foreground)}.s0 .t.on .n{border-color:var(--primary)!important}
-.s0 .new{border:0;margin-left:8px}
-/* A Botões */
-.s1 .t{border-color:var(--border);border-radius:6px;background:var(--card);color:var(--muted-foreground)}
-.s1 .t:hover{color:var(--foreground)}
-.s1 .t.on{border-color:var(--accent-text);background:var(--card-elevated);color:var(--foreground);box-shadow:inset 0 -3px 0 var(--accent-text)}
-/* B Pasta */
-.s2 .tabs{position:relative;z-index:1;margin-bottom:-1px;align-items:flex-end}.s2 .strip{gap:4px;align-items:flex-end}.s2 .t{border-color:var(--border);border-radius:10px 10px 0 0;background:var(--card-elevated);color:var(--muted-foreground);min-height:36px}
-.s2 .t.on{min-height:42px;background:var(--card);color:var(--foreground);border-bottom-color:var(--card);box-shadow:inset 0 3px 0 var(--accent-text)}
-.s2 .pane{margin-top:0;border-top-left-radius:0}.s2 .new,.s2 .ed{margin-bottom:4px}
-/* C Trilho */
-.s3 .strip{gap:2px;padding:4px;border:1px solid var(--border);border-radius:9px;background:var(--card-elevated)}.s3 .t{min-height:34px;border-radius:6px;color:var(--muted-foreground)}
-.s3 .t.on{background:var(--primary);color:var(--primary-foreground)}.s3 .t.on .act.del:hover{color:#8e1230}
-/* D Sublinhado reforçado */
-.s4 .tabs{border-bottom:1px solid var(--border)}.s4 .t{font-size:15px;color:var(--muted-foreground);border-radius:6px 6px 0 0}.s4 .t:hover{background:var(--card-elevated)}
-.s4 .t.on{color:var(--foreground);background:color-mix(in srgb,var(--accent-text) 10%,transparent);box-shadow:inset 0 -3px 0 var(--accent-text)}
-.pop{position:fixed;z-index:30;padding:6px;border:1px solid var(--border);border-radius:9px;background:var(--card);box-shadow:0 12px 34px #00101755}.pop button{display:block;width:100%;padding:8px 12px;border:0;border-radius:6px;background:transparent;text-align:left}.pop button:hover{background:var(--card-elevated)}
+.pane{min-height:180px;padding:12px;border:1px solid var(--border);border-radius:0 14px 14px 14px;background:var(--background)}
+.pane.empty{display:grid;place-items:center;color:var(--muted-foreground)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.w{height:176px;grid-column:span 3;padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:var(--card);overflow:hidden}
+.w.m{height:260px;grid-column:span 6}.w b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.w strong{display:block;margin-top:34px;font-size:26px}
+.w .bars{display:flex;align-items:flex-end;gap:8px;height:180px;margin-top:14px}.w .bars i{flex:1;background:#2ee6f0;border-radius:4px 4px 0 0}
+.phone .pane{padding:8px}.phone .w{grid-column:1/-1}
+.tabs{position:relative;z-index:1;margin-bottom:-1px;align-items:flex-end}
+.strip{gap:4px;align-items:flex-end;scrollbar-width:none}
+.t{min-height:36px;border-color:var(--border);border-radius:10px 10px 0 0;background:var(--card-elevated);color:var(--muted-foreground)}
+.t:not(.on):hover{color:var(--foreground)}
+.t.on{min-height:42px;background:var(--background);color:var(--foreground);border-bottom-color:var(--background);box-shadow:inset 0 3px 0 var(--accent-text)}
+.new,.ed{margin-bottom:4px}
 </style>
 </head>
 <body>
-<div class="bar"><h1>Estilos de abas</h1>
+<div class="bar"><h1>Abas em pasta</h1>
+<div class="seg" id="dev" role="group" aria-label="Largura"><button data-v="" aria-pressed="true">Desktop</button><button data-v="1" aria-pressed="false">Celular</button></div>
 <div class="seg" id="mode" role="group" aria-label="Modo"><button data-v="" aria-pressed="false">Vendo</button><button data-v="1" aria-pressed="true">Editando</button></div>
 <button class="btn" id="reset">Recomeçar</button><button class="btn" id="theme">Tema claro/escuro</button></div>
 <div id="wrap"></div><div id="over"></div>
 <script>
-const ICONS={"pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /> <path d=\"m15 5 4 4\" />", "trash-2": "<path d=\"M10 11v6\" /> <path d=\"M14 11v6\" /> <path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" /> <path d=\"M3 6h18\" /> <path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" />", "x": "<path d=\"M18 6 6 18\" /> <path d=\"m6 6 12 12\" />", "check": "<path d=\"M20 6 9 17l-5-5\" />", "plus": "<path d=\"M5 12h14\" /> <path d=\"M12 5v14\" />", "ellipsis": "<circle cx=\"12\" cy=\"12\" r=\"1\" /> <circle cx=\"19\" cy=\"12\" r=\"1\" /> <circle cx=\"5\" cy=\"12\" r=\"1\" />"};
+const ICONS={"pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /> <path d=\"m15 5 4 4\" />", "trash-2": "<path d=\"M10 11v6\" /> <path d=\"M14 11v6\" /> <path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" /> <path d=\"M3 6h18\" /> <path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" />", "x": "<path d=\"M18 6 6 18\" /> <path d=\"m6 6 12 12\" />", "check": "<path d=\"M20 6 9 17l-5-5\" />", "plus": "<path d=\"M5 12h14\" /> <path d=\"M12 5v14\" />"};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
-const STY=[['Hoje','O “…” cinza fica solto ao lado de cada aba, e só aparece em edição.'],['A. Botões retangulares (recomendado)','Combina com o novo menu. A aba ativa tem contorno, fundo e uma faixa embaixo.'],['B. Pasta','Como no navegador: a aba ativa se liga à moldura do conteúdo. Exige pôr moldura em volta da grade.'],['C. Trilho','Um bloco só, com a ativa preenchida. É o mais chamativo e aperta com muitas abas.'],['D. Sublinhado reforçado','O mais perto do atual, com a ativa destacada por fundo e faixa grossa.']];
+const small=[['Receita do mês','R$ 536 mil'],['Pedidos','1.284'],['Ticket médio','R$ 417'],['Cancelamentos','2,1%']];
+const wid=n=>'<div class="grid">'+Array.from({length:n},(_,i)=>n===4?`<div class="w"><b>${small[i][0]}</b><strong>${small[i][1]}</strong></div>`:`<div class="w m"><b>Unidades por produto ${i+1}</b><div class="bars">${[60,82,45,95,70,55].map(h=>`<i style="height:${(h+i*17)%70+30}%"></i>`).join('')}</div></div>`).join('')+'</div>';
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let tabs,active,edit=true,ren=null,n;
 const reset=()=>{n=4;tabs=[[1,'Resumo',4],[2,'Vendas por região',3],[3,'Metas da equipe comercial do Nordeste',2],[4,'Rascunho',0]].map(([id,name,w])=>({id,name,w}));active=1;ren=null};
@@ -81,10 +76,10 @@ reset();
 const W=document.getElementById('wrap'),O=document.getElementById('over');
 function tab(t,s){const on=t.id===active;
  if(ren&&ren.id===t.id&&ren.s===s)return `<div class="t on"><input maxlength="40" aria-label="Nome da aba" value="${esc(t.name)}"><button class="act" data-ok aria-label="Confirmar nome">${ic('check')}</button><button class="act" data-no aria-label="Cancelar">${ic('x')}</button></div>`;
- const acts=!edit?'':s===0?`<button class="act" data-old="${t.id}" aria-label="Menu da aba ${esc(t.name)}">${ic('ellipsis')}</button>`:on?`<button class="act" data-ren="${t.id}" aria-label="Renomear aba ${esc(t.name)}" title="Renomear aba">${ic('pencil')}</button><button class="act del" data-del="${t.id}" aria-label="Excluir aba ${esc(t.name)}" title="${tabs.length<2?'O dashboard precisa de ao menos uma aba':'Excluir aba'}" ${tabs.length<2?'disabled':''}>${ic('trash-2')}</button>`:'';
+ const acts=!edit?'':on?`<button class="act" data-ren="${t.id}" aria-label="Renomear aba ${esc(t.name)}" title="Renomear aba">${ic('pencil')}</button><button class="act del" data-del="${t.id}" aria-label="Excluir aba ${esc(t.name)}" title="${tabs.length<2?'O dashboard precisa de ao menos uma aba':'Excluir aba'}" ${tabs.length<2?'disabled':''}>${ic('trash-2')}</button>`:'';
  return `<div class="t ${on?'on':''}"><button class="n" role="tab" aria-selected="${on}" data-tab="${t.id}" title="${esc(t.name)}">${esc(t.name)}</button>${acts}</div>`}
 function draw(){const sc=[...document.querySelectorAll('.strip')].map(e=>e.scrollLeft);const t=tabs.find(x=>x.id===active);
- W.innerHTML=STY.map(([h,p],s)=>`<section class="s${s}" data-s="${s}"><h2>${h}</h2><p>${p}</p><div class="tabs"><div class="strip" role="tablist" aria-label="Abas do dashboard">${tabs.map(x=>tab(x,s)).join('')}${edit&&s===0?`<button class="new" data-new>${ic('plus')}Nova aba</button>`:''}</div>${s===0?'':edit?`<button class="new" data-new>${ic('plus')}Nova aba</button>`:`<button class="ed" data-ed>${ic('pencil')}Editar abas</button>`}</div><div class="pane">${esc(t.name)}: ${t.w===0?'esta aba está vazia':t.w+' widgets'}</div></section>`).join('');
+ W.innerHTML=[2].map(s=>`<section class="s${s}" data-s="${s}"><div class="tabs"><div class="strip" role="tablist" aria-label="Abas do dashboard">${tabs.map(x=>tab(x,s)).join('')}</div>${edit?`<button class="new" data-new>${ic('plus')}Nova aba</button>`:`<button class="ed" data-ed>${ic('pencil')}Editar abas</button>`}</div><div class="pane ${t.w?'':'empty'}">${t.w?wid(t.w):'Esta aba está vazia'}</div></section>`).join('');
  document.querySelectorAll('.strip').forEach((e,i)=>{e.scrollLeft=sc[i]||0;const a=e.querySelector('.t.on');if(a){if(a.offsetLeft-e.offsetLeft<e.scrollLeft)e.scrollLeft=a.offsetLeft-e.offsetLeft;const r=a.offsetLeft-e.offsetLeft+a.offsetWidth;if(r>e.scrollLeft+e.clientWidth)e.scrollLeft=r-e.clientWidth}});
  const i=W.querySelector('input');if(i){i.focus();i.select();i.onkeydown=e=>{if(e.key==='Enter')ok();if(e.key==='Escape'){ren=null;draw()}}}
  document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',!!b.dataset.v===edit))}
@@ -93,16 +88,15 @@ function del(id){const t=tabs.find(x=>x.id===id),k=tabs.indexOf(t);const go=()=>
  if(!t.w)return go();O.innerHTML=`<div class="scrim"><div class="dlg" role="alertdialog" aria-modal="true"><h2>Excluir a aba ${esc(t.name)} e seus ${t.w} widgets?</h2><div class="row"><button class="btn" id="c">Cancelar</button><button class="btn danger" id="d">Excluir</button></div></div></div>`;O.querySelector('#c').onclick=()=>O.innerHTML='';O.querySelector('#d').onclick=go;O.querySelector('#c').focus()}
 W.onclick=e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset,s=+b.closest('section').dataset.s;
  if(D.tab){if(+D.tab===active)return;active=+D.tab;ren=null;draw();W.querySelector(`.s${s} [data-tab="${active}"]`).focus()}else if(D.ren){ren={id:+D.ren,s};draw()}else if(D.del)del(+D.del);else if(D.ok!==undefined)ok();else if(D.no!==undefined){ren=null;draw()}
- else if(D.new!==undefined){n++;const id=n;tabs.push({id,name:'Aba '+(tabs.length+1),w:0});active=id;ren=s?{id,s}:null;draw()}
- else if(D.ed!==undefined){edit=true;draw()}
- else if(D.old){const id=+D.old,r=b.getBoundingClientRect();O.innerHTML=`<div class="pop" style="left:${r.left}px;top:${r.bottom+4}px"><button>Renomear aba</button><button ${tabs.length<2?'disabled':''}>Excluir aba</button></div>`;const [x,y]=O.querySelectorAll('button');x.onclick=()=>{O.innerHTML='';ren={id,s};active=id;draw()};y.onclick=()=>{O.innerHTML='';del(id)}}};
+ else if(D.new!==undefined){n++;const id=n;tabs.push({id,name:'Aba '+(tabs.length+1),w:0});active=id;ren={id,s};draw()}
+ else if(D.ed!==undefined){edit=true;draw()}};
 W.ondblclick=e=>{const b=e.target.closest('[data-tab]');if(b&&edit){ren={id:+b.dataset.tab,s:+b.closest('section').dataset.s};active=ren.id;draw()}};
-document.addEventListener('pointerdown',e=>{if(O.querySelector('.pop')&&!O.contains(e.target))O.innerHTML=''});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')O.innerHTML=''});
 document.getElementById('mode').onclick=e=>{const b=e.target.closest('button');if(b){edit=!!b.dataset.v;ren=null;draw()}};
 document.getElementById('reset').onclick=()=>{reset();draw()};
 document.getElementById('theme').onclick=()=>document.documentElement.classList.toggle('dark');
-draw();
+document.getElementById('dev').onclick=e=>{const b=e.target.closest('button');if(!b)return;const ph=!!b.dataset.v;W.classList.toggle('phone',ph);W.style.maxWidth=ph?'390px':'';document.querySelectorAll('#dev button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()};
+if(innerWidth<600)document.querySelector('#dev [data-v="1"]').click();else draw();
 </script>
 </body>
 </html>

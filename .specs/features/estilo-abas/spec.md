@@ -1,6 +1,6 @@
 # Estilo das Abas Specification
 
-**Approved**: pendente
+**Approved**: pendente. Estilo escolhido em 2026-12-30 - user: "Estilo das abas: b - pasta". Falta aprovar os comportamentos marcados com `n` abaixo.
 
 ## Problem Statement
 
@@ -15,20 +15,18 @@ Pedido do usuário: "Me dê ideia de novos estilos de abas, o jeito que está, t
 ## Goals
 
 - [ ] Quem pode editar vê como renomear e excluir a aba ativa sem abrir menu nenhum.
-- [ ] A aba ativa se distingue das outras por mais do que a cor.
+- [ ] A aba ativa se distingue das outras por mais do que a cor e se liga visualmente aos widgets dela.
 
-## Estilos propostos
+## Estilos avaliados
 
-Os quatro funcionam em `mockup.html`, ao lado do atual, em claro e escuro.
+Escolhido: **B. Pasta**. `mockup.html` mostra só ele, com widgets dentro da moldura.
 
 | Estilo | Aba ativa | A favor | Contra |
 | ------ | --------- | ------- | ------ |
-| **A. Botões retangulares** (recomendado) | Contorno, fundo e faixa de 3 px embaixo | Mesma linguagem do novo menu; não mexe na grade | Ocupa um pouco mais de largura |
-| B. Pasta | Ligada à moldura do conteúdo | Familiar, como no navegador | Exige moldura em volta da grade, que tira largura dos widgets |
+| A. Botões retangulares | Contorno, fundo e faixa de 3 px embaixo | Mesma linguagem do novo menu; não mexe na grade | Ocupa um pouco mais de largura |
+| **B. Pasta** (escolhido) | Ligada à moldura do conteúdo | Familiar, como no navegador | Exige moldura em volta da grade, que tira 26 px de largura dos widgets |
 | C. Trilho | Preenchida em ciano, dentro de um bloco | A ativa é a mais evidente | Compete com o item ativo do menu; aperta com muitas abas |
 | D. Sublinhado reforçado | Fundo leve e faixa grossa | Menor mudança | Continua parecido com o que incomodou |
-
-O jeito de editar é o mesmo nos quatro.
 
 ## Out of Scope
 
@@ -43,7 +41,8 @@ O jeito de editar é o mesmo nos quatro.
 
 | Assumption / decision | Chosen default | Rationale | Confirmed? |
 | --------------------- | -------------- | --------- | ---------- |
-| Estilo | A | Combina com os botões retangulares pedidos para o menu | n - **pergunta 1** |
+| Estilo | B. Pasta | Escolha do usuário | y |
+| Fundo da moldura | O da página, não o dos cards | Com o fundo dos cards, os widgets sumiriam na moldura | n - suposição do design |
 | Onde ficam as ações | Lápis e lixeira dentro da aba ativa; as outras mostram só o nome | Visível sem poluir; clicar na aba já revela as ações dela | n - suposição do design |
 | Fora da edição | Botão "Editar abas" no fim da barra, só para quem pode editar; entra no modo de edição do dashboard | Hoje não há pista nenhuma | n - suposição do design |
 | Renomear | No próprio lugar, sem janela | Menos passos | n - suposição do design |
@@ -52,10 +51,10 @@ O jeito de editar é o mesmo nos quatro.
 
 ## Acceptance Criteria
 
-**Aparência** (valores do estilo A; mudam se outro for escolhido)
+**Aparência**
 
-1. The system SHALL desenhar cada aba com 40 px de altura, raio de 6 px, contorno de 1 px `--border` e fundo `--card`, com 6 px entre abas [ABA-01]
-2. WHEN uma aba está ativa THEN ela SHALL ter contorno `--accent-text`, fundo `--card-elevated`, texto `--foreground` e faixa inferior de 3 px `--accent-text` [ABA-02]
+1. The system SHALL desenhar cada aba inativa com 36 px de altura, cantos superiores de 10 px, contorno de 1 px `--border`, fundo `--card-elevated` e texto `--muted-foreground`, com 4 px entre abas, alinhadas pela base [ABA-01]
+2. WHEN uma aba está ativa THEN ela SHALL ter 42 px de altura, fundo `--background`, texto `--foreground`, faixa superior de 3 px `--accent-text` e nenhuma linha entre ela e a moldura [ABA-02]
 3. WHEN o nome passa de 200 px THEN o sistema SHALL cortá-lo com reticências e manter o nome inteiro em `title` [ABA-03]
 
 **Edição**
@@ -83,8 +82,15 @@ O jeito de editar é o mesmo nos quatro.
 18. WHEN uma aba fica ativa THEN a barra SHALL rolar até mostrá-la inteira [ABA-18]
 19. WHEN a tela mede 390 px THEN a barra SHALL ficar em uma linha, sem rolagem horizontal da página, com lápis e lixeira visíveis na aba ativa [ABA-19]
 
+**Moldura**
+
+20. The system SHALL envolver o conteúdo da aba ativa em uma moldura com contorno de 1 px `--border`, fundo `--background`, raio de 14 px (0 no canto superior esquerdo) e 12 px de espaço interno, ou 8 px em telas de menos de 768 px [ABA-20]
+21. WHILE a aba está vazia a moldura SHALL ter no mínimo 180 px de altura e mostrar "Esta aba está vazia" (TAB-07) [ABA-21]
+22. WHEN a moldura estreita a grade THEN as regras de tamanho (TAM-06, TAM-17, TAM-18) SHALL valer para a largura interna, e o layout salvo SHALL NOT mudar [ABA-22]
+23. WHEN um widget é arrastado ou exportado em PNG THEN a moldura SHALL NOT cortá-lo nem aparecer na imagem [ABA-23]
+
 **Dashboards já salvos:** nada muda nos dados nem no contrato da API.
 
 ## Open questions
 
-1. **Qual estilo?** A (recomendado), B, C ou D.
+Nenhuma sobre o estilo. Falta o usuário aprovar as suposições marcadas com `n`.
