@@ -282,11 +282,12 @@ export function DashboardTabsBar({
                 key={active.id}
                 initialName={active.name}
                 onError={setNameError}
-                onDone={(name, focusTab) => {
+                onRename={(name) => edit.onRename(active.id, name)}
+                onClose={(focusTab) => {
                   refocus.current = focusTab
                   setNameError(null)
-                  setRenamingId(null)
-                  if (name !== null) edit.onRename(active.id, name)
+                  // "Nova aba" pode já ter aberto o nome de outra.
+                  setRenamingId((id) => (id === active.id ? null : id))
                 }}
               />
             </div>

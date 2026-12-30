@@ -123,6 +123,9 @@ export function useSetDashboardIcon() {
       apply(dashboardId, previous)
       toast.error(MESSAGES.iconSaveFailed)
     },
+    // `onMutate` cancela a carga em andamento; sem refazê-la, o menu ficaria nos esqueletos.
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: SIDEBAR_QUERY_KEY }),
   })
 }
 

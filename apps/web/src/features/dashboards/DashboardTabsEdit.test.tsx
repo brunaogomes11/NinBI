@@ -153,6 +153,34 @@ describe('DashboardTabsBar em edição', () => {
     expect(tab('Estoque')).toBeInTheDocument()
   })
 
+  it.each(['Estoque', 'Nova aba'])(
+    'ABA-07 o campo só fecha depois do clique, que chega em %s',
+    async (target) => {
+      const { user } = openEditing(threeTabs())
+      await startRenaming(user, 'Vendas')
+      await user.keyboard('Receita')
+      const element =
+        target === 'Nova aba'
+          ? screen.getByRole('button', { name: target })
+          : tab(target)
+
+      // Se o campo saísse aqui, a barra encolheria e o alvo sairia de baixo do cursor.
+      await user.pointer({ keys: '[MouseLeft>]', target: element })
+      expect(screen.getByDisplayValue('Receita')).toBeInTheDocument()
+      await user.pointer({ keys: '[/MouseLeft]', target: element })
+
+      expect(
+        await screen.findByRole('tab', { name: 'Receita' }),
+      ).toHaveAttribute('aria-selected', 'false')
+      if (target === 'Nova aba') {
+        await new Promise((resolve) => setTimeout(resolve, 20))
+        expect(nameField()).toHaveValue('Aba 4')
+      } else {
+        expect(tab(target)).toHaveAttribute('aria-selected', 'true')
+      }
+    },
+  )
+
   it('TAB-05 ABA-10 Excluir aba com widgets pede confirmação com o nome e o número de widgets', async () => {
     const dashboard = makeDashboard({
       tabs: [

@@ -3,9 +3,11 @@ import {
   type Role,
   SIDEBAR_ICONS,
   type SidebarDto,
+  type SidebarIcon,
 } from '@ninbi/contracts'
 import { screen, waitFor, within } from '@testing-library/react'
-import { HttpResponse, http, type RequestHandler } from 'msw'
+import { delay, HttpResponse, http, type RequestHandler } from 'msw'
+import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppShell } from '@/features/shell/AppShell'
 import { RAIL_STORAGE_KEY } from '@/features/shell/useSidebarRail'
@@ -20,7 +22,8 @@ import {
   sessionHandler,
   setupStatusHandler,
 } from '@/test/renderApp'
-import { searchIcons } from './IconPickerDialog'
+import { DashboardIconDialog, searchIcons } from './IconPickerDialog'
+import { setDashboardIcon } from './layout'
 
 const ITEMS: SidebarDto['items'] = [
   {
@@ -57,13 +60,17 @@ const ITEMS: SidebarDto['items'] = [
 
 function open(
   handlers: RequestHandler[] = [],
-  { role = 'ADMIN' as Role, path = '/' } = {},
+  {
+    role = 'ADMIN' as Role,
+    path = '/',
+    page = (<p>Página</p>) as ReactNode,
+  } = {},
 ) {
   return renderApp(path, {
     routes: [
       {
         element: <AppShell />,
-        children: [{ path: '*', element: <p>Página</p> }],
+        children: [{ path: '*', element: page }],
       },
     ],
     handlers: [
@@ -73,6 +80,10 @@ function open(
       sidebarHandler(ITEMS),
     ],
   })
+}
+
+function withIcon(items: SidebarDto['items'], id: string, icon: SidebarIcon) {
+  return setDashboardIcon({ items, shared: [] }, id, icon).items
 }
 
 const nav = () => within(screen.getByRole('navigation'))
@@ -121,6 +132,12 @@ describe('ícones do menu', () => {
   it('MENU-04 MENU-05 escolher um ícone grava no dashboard e mostra no item', async () => {
     const saved: unknown[] = []
     const { user } = open([
+      http.get('/api/sidebar', () =>
+        HttpResponse.json({
+          items: saved.length ? withIcon(ITEMS, 'd-3', 'store') : ITEMS,
+          shared: [],
+        }),
+      ),
       http.put('/api/dashboards/:id/icon', async ({ request, params }) => {
         saved.push([params.id, await request.json()])
         return new HttpResponse(null, { status: 204 })
@@ -140,6 +157,38 @@ describe('ícones do menu', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     await waitFor(async () => expect(iconOf(await link('Metas'))).toBe('store'))
     await waitFor(() => expect(saved).toEqual([['d-3', { icon: 'store' }]]))
+  })
+
+  it('MENU-05 trocar o ícone pela página refaz a carga do menu que a troca cancelou', async () => {
+    let loads = 0
+    const { user } = open(
+      [
+        http.get('/api/sidebar', async () => {
+          loads += 1
+          if (loads === 1) await delay('infinite')
+          return HttpResponse.json({ items: ITEMS, shared: [] })
+        }),
+        http.put(
+          '/api/dashboards/:id/icon',
+          () => new HttpResponse(null, { status: 204 }),
+        ),
+      ],
+      {
+        page: (
+          <DashboardIconDialog
+            dashboard={{ id: 'd-1', name: 'Vendas Norte', icon: null }}
+            onClose={() => {}}
+          />
+        ),
+      },
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Loja' }))
+
+    expect(
+      await screen.findByRole('link', { name: 'Frota', hidden: true }),
+    ).toBeInTheDocument()
+    expect(loads).toBe(2)
   })
 
   it('MENU-05 MENU-07 o ícone do grupo vai na sidebar do usuário e volta à pasta', async () => {
