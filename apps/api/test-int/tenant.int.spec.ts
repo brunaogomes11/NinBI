@@ -82,7 +82,12 @@ describe('isolamento no PostgreSQL real, com o superusuário do compose', () => 
   })
 
   it.each([
-    ['consulta avulsa', () => db.execute(sql`select pg_sleep(20)`)],
+    [
+      'consulta avulsa',
+      async () => {
+        await db.execute(sql`select pg_sleep(20)`)
+      },
+    ],
     [
       'transação',
       () =>
