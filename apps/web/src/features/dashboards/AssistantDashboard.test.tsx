@@ -77,7 +77,15 @@ function open(options: Options = {}) {
     handlers: [
       setupStatusHandler(false),
       sessionHandler(makeUser({ role: options.role ?? 'ADMIN' })),
-      sidebarHandler([{ type: 'dashboard', id: 'd-1', name: 'Vendas' }]),
+      sidebarHandler([
+        {
+          type: 'dashboard',
+          id: 'd-1',
+          name: 'Vendas',
+          icon: null,
+          canChangeIcon: true,
+        },
+      ]),
       connectionsHandler([makeConnection({ id: 'c-1', name: 'Vendas' })]),
       http.get('/api/ai/status', () => HttpResponse.json({ configured: true })),
       http.get('/api/dashboards/d-1', () => HttpResponse.json(dashboard)),

@@ -23,11 +23,18 @@ const SHELL_ROUTES = [
   },
 ]
 
-const dash = (id: string) => ({ type: 'dashboard' as const, id, name: id })
+const dash = (id: string) => ({
+  type: 'dashboard' as const,
+  id,
+  name: id,
+  icon: null,
+  canChangeIcon: true,
+})
 const group = (id: string, ...ids: string[]) => ({
   type: 'group' as const,
   id,
   name: id,
+  icon: null,
   items: ids.map(dash),
 })
 
@@ -101,7 +108,7 @@ describe('grupos da sidebar', () => {
     await within(nav()).findByRole('button', { name: 'Comercial' })
 
     await user.click(
-      within(nav()).getByRole('button', { name: 'Ações do grupo Comercial' }),
+      within(nav()).getByRole('button', { name: 'Ações de Comercial' }),
     )
     await user.click(
       await screen.findByRole('menuitem', { name: 'Renomear grupo' }),
@@ -135,9 +142,7 @@ describe('grupos da sidebar', () => {
     )
     await within(nav()).findByRole('button', { name: 'G' })
 
-    await user.click(
-      within(nav()).getByRole('button', { name: 'Ações do grupo G' }),
-    )
+    await user.click(within(nav()).getByRole('button', { name: 'Ações de G' }))
     await user.click(
       await screen.findByRole('menuitem', { name: 'Excluir grupo' }),
     )

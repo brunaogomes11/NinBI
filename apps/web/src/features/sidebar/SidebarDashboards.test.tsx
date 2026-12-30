@@ -25,14 +25,33 @@ const SHELL_ROUTES = [
 ]
 
 const ITEMS: SidebarDto['items'] = [
-  { type: 'dashboard', id: 'd-b', name: 'Beta' },
+  {
+    type: 'dashboard',
+    id: 'd-b',
+    name: 'Beta',
+    icon: null,
+    canChangeIcon: true,
+  },
   {
     type: 'group',
     id: 'g-1',
     name: 'Comercial',
+    icon: null,
     items: [
-      { type: 'dashboard', id: 'd-a', name: 'Alfa' },
-      { type: 'dashboard', id: 'd-c', name: 'Gama' },
+      {
+        type: 'dashboard',
+        id: 'd-a',
+        name: 'Alfa',
+        icon: null,
+        canChangeIcon: true,
+      },
+      {
+        type: 'dashboard',
+        id: 'd-c',
+        name: 'Gama',
+        icon: null,
+        canChangeIcon: true,
+      },
     ],
   },
 ]
@@ -191,7 +210,9 @@ describe('SidebarDashboards', () => {
 
   it('SIDE-14 grupo sem dashboards mostra Grupo vazio', async () => {
     open(
-      sidebarHandler([{ type: 'group', id: 'g-9', name: 'Vazio', items: [] }]),
+      sidebarHandler([
+        { type: 'group', id: 'g-9', name: 'Vazio', icon: null, items: [] },
+      ]),
     )
 
     expect(
@@ -205,11 +226,18 @@ describe('SidebarDashboards', () => {
     const longGroup = 'Grupo comercial das regiões Sul, Sudeste e Centro-Oeste'
     open(
       sidebarHandler([
-        { type: 'dashboard', id: 'd-l', name: longDashboard },
+        {
+          type: 'dashboard',
+          id: 'd-l',
+          name: longDashboard,
+          icon: null,
+          canChangeIcon: true,
+        },
         {
           type: 'group',
           id: 'g-l',
           name: longGroup,
+          icon: null,
           items: [],
         },
       ]),

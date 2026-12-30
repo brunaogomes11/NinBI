@@ -29,6 +29,14 @@ export function dashboardNotFound(): AppError {
   return new AppError(404, 'DASHBOARD_NOT_FOUND', MESSAGES.dashboardNotFound)
 }
 
+/** Dono ou Admin; o Visualizador nunca administra, nem o que é dele (ACL-02). */
+export function managesDashboard(user: SessionUser, ownerId: string): boolean {
+  return (
+    user.role !== 'VIEWER' &&
+    (ownerId === user.id || can(user.role, 'dashboards.all'))
+  )
+}
+
 @Injectable()
 export class DashboardAccessService {
   constructor(
@@ -59,12 +67,12 @@ export class DashboardAccessService {
       connectionId: row.connectionId,
       canView: true as const,
     }
-    if (row.ownerId === user.id || can(user.role, 'dashboards.all')) {
-      // ACL-02: a permissão efetiva do Visualizador é sempre "pode ver".
-      if (user.role === 'VIEWER') {
-        return { ...base, canEdit: false, canDelete: false, canShare: false }
-      }
+    if (managesDashboard(user, row.ownerId)) {
       return { ...base, canEdit: true, canDelete: true, canShare: true }
+    }
+    // ACL-02: a permissão efetiva do Visualizador é sempre "pode ver".
+    if (row.ownerId === user.id) {
+      return { ...base, canEdit: false, canDelete: false, canShare: false }
     }
     const shared = await this.shares.accessFor(user.id, row.id)
     if (!shared) return null

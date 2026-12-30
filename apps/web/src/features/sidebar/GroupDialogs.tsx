@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { MESSAGES } from '@ninbi/contracts'
+import { shortNameSchema } from '@ninbi/contracts'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
@@ -20,24 +20,18 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 
-const groupNameSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, MESSAGES.nameRequired)
-    .max(40, MESSAGES.shortNameTooLong),
-})
+const groupNameSchema = z.object({ name: shortNameSchema })
 
 type GroupNameInput = z.input<typeof groupNameSchema>
 
-/** "Novo grupo", "Renomear grupo" e "Renomear aba": um campo "Nome" de 1 a 40 caracteres (SIDE-01, SIDE-02, SIDE-08). */
+/** "Novo grupo" e "Renomear grupo": um campo "Nome" de 1 a 40 caracteres (SIDE-01, SIDE-02, SIDE-08). */
 export function GroupNameDialog({
   title,
   initialName = '',
   onSubmit,
   onClose,
 }: {
-  title: 'Novo grupo' | 'Renomear grupo' | 'Renomear aba'
+  title: 'Novo grupo' | 'Renomear grupo'
   initialName?: string
   onSubmit: (name: string) => void
   onClose: () => void

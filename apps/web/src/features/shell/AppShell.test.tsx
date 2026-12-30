@@ -43,7 +43,7 @@ describe('AppShell', () => {
     const root = sidebar.parentElement as HTMLElement
 
     expect(root).toHaveClass('h-screen', 'overflow-hidden')
-    expect(sidebar).toHaveClass('w-60', 'shrink-0')
+    expect(sidebar).toHaveClass('w-64', 'shrink-0')
     expect(sidebar.className).not.toMatch(/overflow/)
     expect(main).toHaveClass('overflow-y-auto', 'overflow-x-hidden')
     // a única área rolável dentro da sidebar é a lista de dashboards

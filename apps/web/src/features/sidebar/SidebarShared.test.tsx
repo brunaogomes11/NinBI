@@ -27,11 +27,14 @@ const node = (id: string, name: string) => ({
   type: 'dashboard' as const,
   id,
   name,
+  icon: null,
+  canChangeIcon: true,
 })
 const GROUP = {
   type: 'group' as const,
   id: 'g-1',
   name: 'Comercial',
+  icon: null,
   items: [node('d-b', 'Beta')],
 }
 

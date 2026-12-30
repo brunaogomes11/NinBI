@@ -57,7 +57,13 @@ describe('sidebar com compartilhados', () => {
       .body as SidebarDto
 
     expect(body.shared).toEqual([
-      { type: 'dashboard', id: shared.id, name: 'Vendas' },
+      {
+        type: 'dashboard',
+        id: shared.id,
+        name: 'Vendas',
+        icon: null,
+        canChangeIcon: false,
+      },
     ])
     expect(body.items).toEqual([])
   })

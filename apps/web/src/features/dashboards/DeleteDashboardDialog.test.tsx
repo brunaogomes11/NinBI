@@ -23,7 +23,15 @@ function open(calls: Calls) {
         HttpResponse.json({
           items: deleted
             ? []
-            : [{ type: 'dashboard', id: 'd-1', name: 'Vendas' }],
+            : [
+                {
+                  type: 'dashboard',
+                  id: 'd-1',
+                  name: 'Vendas',
+                  icon: null,
+                  canChangeIcon: true,
+                },
+              ],
           shared: [],
         }),
       ),

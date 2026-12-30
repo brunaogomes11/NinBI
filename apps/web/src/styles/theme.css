@@ -275,12 +275,22 @@
   color: var(--muted-foreground);
 }
 .ocean-nav {
+  transition: width 150ms ease;
   background:
     linear-gradient(to bottom, var(--sidebar) 0%, transparent 95%) bottom / 100%
     5rem no-repeat,
     url("/brand/waves.webp") left bottom / auto 5rem no-repeat,
     var(--sidebar);
   padding-bottom: 3.5rem;
+}
+.ocean-nav[data-rail="true"] {
+  padding: 1rem 13px;
+  background: var(--sidebar);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ocean-nav {
+    transition: none;
+  }
 }
 .ocean-nav > div:first-child {
   padding-block: 0.75rem 1.25rem;
@@ -297,6 +307,48 @@
 .react-grid-layout.dashboard-widget-grid,
 .dashboard-widget-grid > .react-grid-item {
   transition: none;
+}
+/* Abas em pasta: a barra desce 1 px sobre a moldura, e a aba ativa cobre a borda dela (ABA-02, ABA-20). */
+.tab-folder-bar {
+  position: relative;
+  z-index: 1;
+  margin-bottom: -1px;
+}
+.tab-folder {
+  border: 1px solid var(--border);
+  border-radius: 10px 10px 0 0;
+  background: var(--card-elevated);
+  color: var(--muted-foreground);
+}
+.tab-folder:hover {
+  color: var(--foreground);
+}
+.tab-folder-active {
+  border-bottom-color: var(--background);
+  background: var(--background);
+  box-shadow: inset 0 3px 0 var(--accent-text);
+  color: var(--foreground);
+}
+/* A aba ativa em edição são dois pedaços colados: o nome e as ações. */
+.tab-folder-start {
+  border-right: 0;
+  border-top-right-radius: 0;
+}
+.tab-folder-end {
+  border-left: 0;
+  border-top-left-radius: 0;
+}
+.tab-folder-frame {
+  min-height: 180px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 0 var(--radius-card) var(--radius-card) var(--radius-card);
+  background: var(--background);
+}
+@media (max-width: 767px) {
+  .tab-folder-frame {
+    padding: 8px;
+  }
 }
 .ocean-widget {
   background-image: linear-gradient(

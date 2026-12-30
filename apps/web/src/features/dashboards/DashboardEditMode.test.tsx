@@ -57,8 +57,20 @@ function open(
       setupStatusHandler(false),
       sessionHandler(makeUser()),
       sidebarHandler([
-        { type: 'dashboard', id: 'd-1', name: 'Vendas' },
-        { type: 'dashboard', id: 'd-2', name: 'Outro' },
+        {
+          type: 'dashboard',
+          id: 'd-1',
+          name: 'Vendas',
+          icon: null,
+          canChangeIcon: true,
+        },
+        {
+          type: 'dashboard',
+          id: 'd-2',
+          name: 'Outro',
+          icon: null,
+          canChangeIcon: true,
+        },
       ]),
       connections,
       getDashboard(dashboard),

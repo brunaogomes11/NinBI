@@ -70,7 +70,15 @@ function open(
       ...handlers,
       setupStatusHandler(false),
       sessionHandler(makeUser({ role: options.role ?? 'ADMIN' })),
-      sidebarHandler([{ type: 'dashboard', id: 'd-1', name: 'Vendas' }]),
+      sidebarHandler([
+        {
+          type: 'dashboard',
+          id: 'd-1',
+          name: 'Vendas',
+          icon: null,
+          canChangeIcon: true,
+        },
+      ]),
       connectionsHandler([makeConnection({ id: 'c-1', name: 'Vendas' })]),
       http.get('/api/dashboards/d-1', () => HttpResponse.json(dashboard)),
       http.post('/api/dashboards/:id/query', () =>

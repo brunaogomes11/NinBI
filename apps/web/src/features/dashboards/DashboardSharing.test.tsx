@@ -27,7 +27,15 @@ function open(
       ...handlers,
       setupStatusHandler(false),
       sessionHandler(options.user ?? makeUser()),
-      sidebarHandler([{ type: 'dashboard', id: 'd-1', name: dashboard.name }]),
+      sidebarHandler([
+        {
+          type: 'dashboard',
+          id: 'd-1',
+          name: dashboard.name,
+          icon: null,
+          canChangeIcon: true,
+        },
+      ]),
       connectionsHandler([makeConnection({ id: 'c-1', name: 'Vendas' })]),
       http.get('/api/dashboards/d-1', () => HttpResponse.json(dashboard)),
       sharesHandler([teamShare({ name: 'Comercial' })]),

@@ -23,11 +23,18 @@ const SHELL_ROUTES = [
   },
 ]
 
-const dash = (id: string) => ({ type: 'dashboard' as const, id, name: id })
+const dash = (id: string) => ({
+  type: 'dashboard' as const,
+  id,
+  name: id,
+  icon: null,
+  canChangeIcon: true,
+})
 const group = (id: string, ...ids: string[]) => ({
   type: 'group' as const,
   id,
   name: id,
+  icon: null,
   items: ids.map(dash),
 })
 

@@ -71,13 +71,21 @@ describe('sidebar por usuário', () => {
     // AD-051: o compartilhado fora do layout vem em `shared`, não no fim de `items`.
     expect(outline(response.body)).toEqual(['B', 'Comercial[A]'])
     expect(response.body.shared).toEqual([
-      { type: 'dashboard', id: c.id, name: 'C' },
+      {
+        type: 'dashboard',
+        id: c.id,
+        name: 'C',
+        icon: null,
+        canChangeIcon: false,
+      },
     ])
     expect(response.body.items[1].id).toBe(GROUP_ID)
     expect(response.body.items[0]).toEqual({
       type: 'dashboard',
       id: b.id,
       name: 'B',
+      icon: null,
+      canChangeIcon: true,
     })
   })
 

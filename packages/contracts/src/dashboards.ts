@@ -10,6 +10,7 @@ import {
 } from './filters'
 import { type McpCall, type McpColumnType, mcpCallSchema } from './mcp'
 import { MESSAGES } from './messages'
+import { type SidebarIcon, sidebarIconSchema } from './sidebar-icons'
 import { WIDGET_VISUALIZATIONS, widgetConfigSchema } from './widget-config'
 
 export const GRID_COLUMNS = 12
@@ -45,6 +46,7 @@ export interface DashboardTabDto {
 export interface DashboardDto {
   id: string
   name: string
+  icon: SidebarIcon | null
   version: number
   updatedAt: string
   ownerId: string
@@ -70,12 +72,18 @@ export interface SidebarDashboardNode {
   type: 'dashboard'
   id: string
   name: string
+  /** Do dashboard, igual para todos (AD-155); nulo mostra as iniciais. */
+  icon: SidebarIcon | null
+  /** Dono do dashboard ou Admin. */
+  canChangeIcon: boolean
 }
 
 export interface SidebarGroupNode {
   type: 'group'
   id: string
   name: string
+  /** De cada usuário, como o grupo; nulo mostra a pasta. */
+  icon: SidebarIcon | null
   items: SidebarDashboardNode[]
 }
 
@@ -107,7 +115,8 @@ const dashboardName = z
   .min(1, MESSAGES.dashboardNameRequired)
   .max(80, MESSAGES.dashboardNameTooLong)
 
-const shortName = z
+/** Nome de aba ou de grupo: 1 a 40 caracteres. */
+export const shortNameSchema = z
   .string()
   .trim()
   .min(1, MESSAGES.nameRequired)
@@ -173,7 +182,7 @@ const widgetSchema = z
 
 const tabSchema = z.object({
   id: z.uuid(),
-  name: shortName,
+  name: shortNameSchema,
   widgets: z.array(widgetSchema),
 })
 
@@ -249,7 +258,8 @@ const sidebarDashboardSchema = z.object({
 const sidebarGroupSchema = z.object({
   type: z.literal('group'),
   id: z.uuid(),
-  name: shortName,
+  name: shortNameSchema,
+  icon: sidebarIconSchema.optional(),
   items: z.array(sidebarDashboardSchema),
 })
 

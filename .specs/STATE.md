@@ -2,13 +2,13 @@
 
 ## Decisions
 
-### AD-001 (active)
+### AD-001 (superseded by AD-157)
 - **Decision**: O NinBI é um produto open source self-hosted, de instalação única (single-tenant), sob licença AGPL-3.0.
 - **Reason**: O usuário escolheu o modelo "open source self-hosted" e a licença AGPL-3.0. Multi-tenant é feature futura.
 - **Trade-off**: Sem isolamento por organização no modelo de dados; adicionar multi-tenant depois exige migração. A AGPL afasta quem quer embutir o NinBI em produto fechado.
 - **Scope**: Todas as features; modelo de dados, deploy e repositório.
 - **Date**: 2026-11-15
-- **Status**: active
+- **Status**: superseded by AD-157
 
 ### AD-002 (active)
 - **Decision**: A única fonte de dados é o Neo4j, consultado em Cypher. Outros bancos entrarão no futuro tendo os dados importados para o Neo4j.
@@ -854,6 +854,38 @@
 - **Trade-off**: Um widget Grande no celular mostra menos do que no desktop.
 - **Scope**: tamanhos-widgets.
 - **Date**: 2026-12-24
+- **Status**: active
+
+### AD-154 (active)
+- **Decision**: As abas do dashboard têm o formato de pasta, ligadas a uma moldura em volta da grade. Renomear e excluir são botões visíveis na aba ativa, em edição, e o nome é editado no lugar. Fora da edição, "Editar abas" aparece para quem pode editar.
+- **Reason**: Pedido do usuário: "quase não dá pra perceber como editar/remover uma aba"; escolha "b - pasta".
+- **Trade-off**: A moldura tira 26 px da grade.
+- **Scope**: estilo-abas, dashboards-consultas.
+- **Date**: 2026-12-30
+- **Status**: active
+
+### AD-155 (active)
+- **Decision**: O ícone do dashboard é do dashboard (`dashboards.icon`), igual para todos, trocado só pelo dono ou pelo Admin por rota própria que não muda `version`. O ícone de um grupo é de cada usuário, no documento da sidebar. Refina AD-013 e AD-042.
+- **Reason**: Usuário: "Administrador do dashboard/do tenant pode modificar os ícones." O grupo só existe na sidebar de quem o criou.
+- **Trade-off**: Quem só pode editar o dashboard não troca o ícone.
+- **Scope**: menu-dashboards.
+- **Date**: 2026-12-30
+- **Status**: active
+
+### AD-156 (active)
+- **Decision**: A sidebar recolhe para 72 px, só com ícones, em telas de 768 px ou mais. O estado fica em `localStorage['ninbi-sidebar-rail']`; `ninbi-sidebar-collapsed` continua sendo dos grupos.
+- **Reason**: Pedido do usuário: "retratil" e "ao collapsar a sidebar mostra só os icones".
+- **Trade-off**: O estado não acompanha a pessoa em outro navegador.
+- **Scope**: menu-dashboards.
+- **Date**: 2026-12-30
+- **Status**: active
+
+### AD-157 (active)
+- **Decision**: O NinBI passa a ser SaaS multitenant: cada cliente é uma organização, e uma pessoa pode ser dona de mais de uma. O modo self-hosted deixa de existir. Cobrança fica fora. Entrega em fases (1, 1b, 2 a 5), com o bloqueio de endereços internos (1b) antes de qualquer pessoa poder criar organização, conforme `saas-multitenant`. Substitui AD-001; as decisões que a spec lista como conflito mudam quando a fase correspondente for implementada.
+- **Reason**: Pedido do usuário: "Vamos transformar em saas multitenant" e "Aprovo as três specs, só saas."
+- **Trade-off**: Quem instalou por conta própria deixa de receber versões para uma organização só. O serviço não pode abrir ao público antes da fase 4. Depois da migração, voltar de versão exige o backup.
+- **Scope**: Todas as features.
+- **Date**: 2026-12-30
 - **Status**: active
 
 ## Handoff

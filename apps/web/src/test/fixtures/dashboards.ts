@@ -44,6 +44,7 @@ export function makeDashboard(
   return {
     id: 'd-1',
     name: 'Vendas',
+    icon: null,
     version: 1,
     updatedAt: '2026-11-16T17:30:00Z',
     ownerId: 'user-ana',

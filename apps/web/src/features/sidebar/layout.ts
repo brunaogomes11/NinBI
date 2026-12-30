@@ -2,6 +2,7 @@ import type {
   SidebarDashboardNode,
   SidebarDto,
   SidebarGroupNode,
+  SidebarIcon,
   SidebarLayoutInput,
 } from '@ninbi/contracts'
 
@@ -132,7 +133,10 @@ export function addGroup(
 ): SidebarDto {
   return {
     ...layout,
-    items: [...layout.items, { type: 'group', id, name, items: [] }],
+    items: [
+      ...layout.items,
+      { type: 'group', id, name, icon: null, items: [] },
+    ],
   }
 }
 
@@ -149,6 +153,38 @@ export function renameGroup(
   }
 }
 
+/** Troca o ícone do grupo; nulo volta à pasta (MENU-05, MENU-07). */
+export function setGroupIcon(
+  layout: SidebarDto,
+  id: string,
+  icon: SidebarIcon | null,
+): SidebarDto {
+  return {
+    ...layout,
+    items: layout.items.map((item) =>
+      item.type === 'group' && item.id === id ? { ...item, icon } : item,
+    ),
+  }
+}
+
+/** Troca o ícone do dashboard onde quer que ele esteja: solto, em grupo ou compartilhado. */
+export function setDashboardIcon(
+  layout: SidebarDto,
+  id: string,
+  icon: SidebarIcon | null,
+): SidebarDto {
+  const change = (node: SidebarDashboardNode) =>
+    node.id === id ? { ...node, icon } : node
+  return {
+    items: layout.items.map((item) =>
+      item.type === 'group'
+        ? { ...item, items: item.items.map(change) }
+        : change(item),
+    ),
+    shared: layout.shared.map(change),
+  }
+}
+
 /** Os dashboards do grupo ficam soltos na posição dele (SIDE-09). */
 export function removeGroup(layout: SidebarDto, id: string): SidebarDto {
   return {
@@ -159,7 +195,7 @@ export function removeGroup(layout: SidebarDto, id: string): SidebarDto {
   }
 }
 
-/** O formato que a API grava: o mesmo sem o nome dos dashboards. */
+/** O formato que a API grava: o mesmo sem o nome e o ícone dos dashboards, que são deles. */
 export function toLayoutInput(layout: SidebarDto): SidebarLayoutInput {
   return {
     items: layout.items.map((item) =>
@@ -168,6 +204,7 @@ export function toLayoutInput(layout: SidebarDto): SidebarLayoutInput {
             type: 'group',
             id: item.id,
             name: item.name,
+            ...(item.icon && { icon: item.icon }),
             items: item.items.map((child) => ({
               type: 'dashboard',
               id: child.id,

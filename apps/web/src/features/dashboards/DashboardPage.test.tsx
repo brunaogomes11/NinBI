@@ -71,7 +71,15 @@ describe('DashboardPage', () => {
     const dashboard = twoTabs()
     const { user } = open(
       '/',
-      sidebarHandler([{ type: 'dashboard', id: 'd-1', name: 'Vendas' }]),
+      sidebarHandler([
+        {
+          type: 'dashboard',
+          id: 'd-1',
+          name: 'Vendas',
+          icon: null,
+          canChangeIcon: true,
+        },
+      ]),
       getDashboard(dashboard),
       runHandler([]),
     )
@@ -219,7 +227,8 @@ describe('DashboardPage', () => {
   it('TAB-08 barra de abas rola na horizontal sem quebrar linha', async () => {
     open('/dashboards/d-1', getDashboard(twoTabs()), runHandler([]))
 
-    const bar = await screen.findByRole('tablist')
+    // O `tablist` só agrupa as abas (`display: contents`); quem rola é a faixa em volta dele.
+    const bar = (await screen.findByRole('tablist')).parentElement
 
     expect(bar).toHaveClass('overflow-x-auto')
     expect(bar).toHaveClass('whitespace-nowrap')
