@@ -8,7 +8,7 @@
 - **Trade-off**: Sem isolamento por organização no modelo de dados; adicionar multi-tenant depois exige migração. A AGPL afasta quem quer embutir o NinBI em produto fechado.
 - **Scope**: Todas as features; modelo de dados, deploy e repositório.
 - **Date**: 2026-11-15
-- **Status**: active
+- **Status**: superseded by AD-157
 
 ### AD-002 (active)
 - **Decision**: A única fonte de dados é o Neo4j, consultado em Cypher. Outros bancos entrarão no futuro tendo os dados importados para o Neo4j.
@@ -881,9 +881,9 @@
 - **Status**: active
 
 ### AD-157 (active)
-- **Decision**: O NinBI passa a ser SaaS multitenant: cada cliente é uma organização, e uma pessoa pode ser dona de mais de uma. O modo self-hosted deixa de existir. Cobrança fica fora. Entrega em 5 fases, conforme `saas-multitenant`. Substitui AD-001; as decisões que a spec lista como conflito mudam quando a fase correspondente for implementada.
+- **Decision**: O NinBI passa a ser SaaS multitenant: cada cliente é uma organização, e uma pessoa pode ser dona de mais de uma. O modo self-hosted deixa de existir. Cobrança fica fora. Entrega em fases (1, 1b, 2 a 5), com o bloqueio de endereços internos (1b) antes de qualquer pessoa poder criar organização, conforme `saas-multitenant`. Substitui AD-001; as decisões que a spec lista como conflito mudam quando a fase correspondente for implementada.
 - **Reason**: Pedido do usuário: "Vamos transformar em saas multitenant" e "Aprovo as três specs, só saas."
-- **Trade-off**: Quem instalou por conta própria deixa de receber versões para uma organização só. O serviço não pode abrir ao público antes da fase 4.
+- **Trade-off**: Quem instalou por conta própria deixa de receber versões para uma organização só. O serviço não pode abrir ao público antes da fase 4. Depois da migração, voltar de versão exige o backup.
 - **Scope**: Todas as features.
 - **Date**: 2026-12-30
 - **Status**: active

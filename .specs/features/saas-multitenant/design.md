@@ -11,8 +11,9 @@
 | `organizations` (nova) | `id`, `name`, `slug` único, `status` (`ACTIVE`, `SUSPENDED`, `DELETING`), `delete_after`, `created_at` |
 | `memberships` (nova) | Chave `(organization_id, user_id)`; recebe `role` e `status`, que saem de `users` |
 | `invitations` (nova) | `organization_id`, `email`, `role`, `token_hash`, `expires_at`, `accepted_at` |
-| `email_tokens` (nova) | Confirmação e senha: `user_id`, `kind`, `token_hash`, `expires_at`, `used_at` |
-| `users` | Fica com a identidade: nome, e-mail, senha, `email_verified_at`, `must_change_password` |
+| `signup_requests` (nova) | Cadastro ainda não confirmado: `name`, `email`, `organization_name`, `token_hash`, `expires_at`, `used_at`. Não guarda senha: a conta só nasce quando a pessoa a define, depois do link |
+| `password_resets` (nova) | `user_id`, `token_hash`, `expires_at`, `used_at` |
+| `users` | Fica com a identidade: nome, e-mail, senha, `must_change_password`. Toda conta já nasce confirmada |
 | `connections`, `mcp_connections`, `dashboards`, `teams`, `oauth_grants` | Ganham `organization_id not null` |
 | `llm_settings` | A chave passa de `id = 1` para `organization_id` |
 | `sidebar_layouts` | A chave passa a `(organization_id, user_id)` |
@@ -27,6 +28,14 @@
 
 1. **Código.** O `OrganizationGuard` roda entre o `SessionGuard` e o `PermissionGuard`: lê a organização da requisição, confere a participação e preenche `SessionUser.organizationId` e `role`. Como `role` continua no mesmo lugar, `can()` e a matriz de papéis não mudam.
 2. **Banco (RLS).** Todo acesso às tabelas da organização passa por `TenantDb.run(organizationId, (tx) => …)`, que abre uma transação e define `SET LOCAL ROLE ninbi_app` e `app.organization_id`.
+
+A política de cada tabela é:
+
+```sql
+organization_id = nullif(current_setting('app.organization_id', true), '')::uuid
+```
+
+O `nullif` é obrigatório: depois de um `SET LOCAL`, a variável volta como texto vazio na mesma conexão, e o cast de `''` para `uuid` dá erro em vez de zero linhas (ORG-04). O teste precisa reutilizar a conexão.
 
 **O papel `ninbi_app` é obrigatório.** No `docker-compose` a API conecta com o usuário que o PostgreSQL cria como superusuário, e superusuário ignora RLS. Testado com um protótipo de duas organizações no PGlite 0.5.16, o dos testes rápidos (PostgreSQL 18). Falta repetir no PostgreSQL 17 do compose:
 
@@ -54,9 +63,11 @@ Rodam sem organização, por um acesso separado e com lista fechada: login, sess
 
 ## Migração
 
-Em uma transação: cria as tabelas, a organização e os membros; adiciona as colunas como nulas, preenche, torna obrigatórias; troca chaves e índices; liga o RLS. `users.role` e `users.status` só são removidas em uma versão seguinte, para permitir voltar a imagem anterior.
+Em uma transação: cria as tabelas, a organização e os membros; adiciona as colunas como nulas, preenche, torna obrigatórias; troca chaves e índices; liga o RLS. `users.role` e `users.status` saem na mesma migração.
 
-Grants existentes recebem a única organização. Instalação nova, sem usuários, não ganha organização na migração: ela nasce no primeiro acesso (fases 1 e 2) ou no cadastro (da fase 3 em diante).
+**Voltar de versão é por backup.** A imagem antiga grava conexões, dashboards e equipes sem `organization_id`, e leria papéis desatualizados: quem foi rebaixado ou desativado recuperaria o acesso. O backup antes de migrar entra nas instruções de atualização da fase 1.
+
+Grants existentes recebem a única organização. Instalação nova, sem usuários, não ganha organização na migração: ela nasce no primeiro acesso (fases 1 e 2) ou no cadastro (da fase 3 em diante). Com o cadastro fechado, a primeira conta é a do operador, por `NINBI_PLATFORM_ADMINS` (CONTA-09), que passa a valer já na fase 3.
 
 ## Saída para a rede (SEG-01, SEG-02)
 
@@ -68,7 +79,7 @@ Grants existentes recebem a única organização. Instalação nova, sem usuári
 | LLM com URL própria (Ollama, compatível com OpenAI) e servidor MCP | `fetch` com a resolução de nome controlada |
 | Neo4j | Ver riscos |
 
-Exceção: `NINBI_ALLOWED_PRIVATE_HOSTS` (nomes e redes CIDR, definida pelo operador) libera destinos privados. Serve ao desenvolvimento, aos testes de integração e aos bancos internos que a instalação atual já usa. **Antes da fase 4, listar as conexões existentes com endereço privado e liberá-las, ou elas param.**
+Exceção: `NINBI_ALLOWED_PRIVATE_HOSTS` (nomes e redes CIDR, definida pelo operador) libera destinos privados. Serve ao desenvolvimento, aos testes de integração e aos bancos internos que a instalação atual já usa. **Antes da fase 1b, listar as conexões existentes com endereço privado e liberá-las, ou elas param.**
 
 ## Riscos e o que verificar antes de codar
 
