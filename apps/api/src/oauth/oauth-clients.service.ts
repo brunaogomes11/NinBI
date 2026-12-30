@@ -3,7 +3,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { Clock } from '../common/clock'
-import { type AppDatabase, DB } from '../database/database.module'
+import { type AppDatabase, SYSTEM_DB } from '../database/database.module'
 import { oauthClients } from '../database/schema'
 import { CIMD_FETCHER, type CimdFetcher } from './cimd-fetcher'
 import { OAuthEndpointError } from './oauth-error'
@@ -51,7 +51,7 @@ export class OAuthClientsService {
   private readonly logger = new Logger('OAuth')
 
   constructor(
-    @Inject(DB) private readonly db: AppDatabase,
+    @Inject(SYSTEM_DB) private readonly db: AppDatabase,
     @Inject(Clock) private readonly clock: Clock,
     @Inject(CIMD_FETCHER) private readonly fetcher: CimdFetcher,
   ) {}

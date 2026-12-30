@@ -9,15 +9,10 @@ const base = {
 } as const
 
 describe('tabela da configuração do LLM', () => {
-  it('LLM-03 tabela llm_settings aceita uma linha só', async () => {
+  it('LLM-03 tabela llm_settings aceita uma linha por organização', async () => {
     const { db, client } = await createTestDb()
-    await db.insert(llmSettings).values({ ...base, id: 1 })
-    await expect(
-      db.insert(llmSettings).values({ ...base, id: 2 }),
-    ).rejects.toThrow()
-    await expect(
-      db.insert(llmSettings).values({ ...base, id: 1 }),
-    ).rejects.toThrow()
+    await db.insert(llmSettings).values(base)
+    await expect(db.insert(llmSettings).values(base)).rejects.toThrow()
     const rows = await db.select().from(llmSettings)
     expect(rows).toHaveLength(1)
     expect(rows[0]?.apiKeyEncrypted).toBeNull()
@@ -30,7 +25,6 @@ describe('tabela da configuração do LLM', () => {
     await expect(
       db.insert(llmSettings).values({
         ...base,
-        id: 1,
         provider: 'COHERE' as unknown as 'OPENAI',
       }),
     ).rejects.toThrow()

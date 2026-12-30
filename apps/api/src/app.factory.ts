@@ -9,6 +9,7 @@ import express, {
 import { AppErrorFilter } from './common/error.filter'
 import { HttpLoggingMiddleware } from './common/http-logging.middleware'
 import { loadTrustProxy } from './config/env'
+import { openTenantScope } from './database/tenant-context'
 import { oauthCors } from './oauth/oauth-cors'
 
 /** Corpo de `/mcp` até 1 MB (AD-143); o resto da API segue o padrão do Express. */
@@ -76,6 +77,10 @@ export function configureApp(
     httpLogging.use(req, res, next),
   )
   app.use(denyFraming)
+  // Antes dos guards: é o `SessionGuard` quem define a organização do escopo.
+  app.use((_req: Request, _res: Response, next: NextFunction) =>
+    openTenantScope(next),
+  )
   app.use(oauthCors)
   app.use(mcpBody)
   app.use(cookieParser())

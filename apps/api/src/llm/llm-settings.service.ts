@@ -6,7 +6,6 @@ import {
   MESSAGES,
   PROVIDERS_REQUIRING_KEY,
 } from '@ninbi/contracts'
-import { eq } from 'drizzle-orm'
 import type { z } from 'zod'
 import { AppError } from '../common/app-error'
 import { Clock } from '../common/clock'
@@ -17,7 +16,6 @@ import type { LlmSnapshot } from './chat-model.factory'
 
 export type LlmSettingsInput = z.output<typeof llmSettingsSchema>
 
-const SINGLE_ROW_ID = 1
 const KEY_SUFFIX_LENGTH = 4
 
 /** Única função que monta a resposta: nenhum campo carrega a chave (LLM-04). */
@@ -38,7 +36,7 @@ function apiKeyRequired(): AppError {
   })
 }
 
-/** Configuração do provedor de LLM: uma por instalação, com a chave só cifrada (LLM-03 a LLM-08, LLM-12). */
+/** Configuração do provedor de LLM: uma por organização, com a chave só cifrada (LLM-03 a LLM-08, LLM-12). */
 @Injectable()
 export class LlmSettingsService {
   constructor(
@@ -81,8 +79,8 @@ export class LlmSettingsService {
     }
     const rows = await this.db
       .insert(llmSettings)
-      .values({ id: SINGLE_ROW_ID, ...values })
-      .onConflictDoUpdate({ target: llmSettings.id, set: values })
+      .values(values)
+      .onConflictDoUpdate({ target: llmSettings.organizationId, set: values })
       .returning()
     const [row] = rows
     if (!row) throw new Error('configuração do LLM não gravada')
@@ -90,7 +88,8 @@ export class LlmSettingsService {
   }
 
   async remove(): Promise<void> {
-    await this.db.delete(llmSettings).where(eq(llmSettings.id, SINGLE_ROW_ID))
+    // O banco só alcança a linha da organização em curso.
+    await this.db.delete(llmSettings)
   }
 
   /**
@@ -135,10 +134,7 @@ export class LlmSettingsService {
   }
 
   private async row(): Promise<LlmSettingsRow | undefined> {
-    const [row] = await this.db
-      .select()
-      .from(llmSettings)
-      .where(eq(llmSettings.id, SINGLE_ROW_ID))
+    const [row] = await this.db.select().from(llmSettings)
     return row
   }
 }

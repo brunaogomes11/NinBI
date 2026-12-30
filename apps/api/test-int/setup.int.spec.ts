@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { users } from '../src/database/schema'
+import { memberships, users } from '../src/database/schema'
 import { createIntApp } from './harness'
 
 let close: (() => Promise<void>) | undefined
@@ -29,6 +29,7 @@ describe('primeiro administrador no PostgreSQL real', () => {
     expect(loser?.body.code).toBe('SETUP_ALREADY_DONE')
     const rows = await test.db.select().from(users)
     expect(rows).toHaveLength(1)
-    expect(rows[0]?.role).toBe('ADMIN')
+    const members = await test.db.select().from(memberships)
+    expect(members.map((member) => member.role)).toEqual(['ADMIN'])
   })
 })

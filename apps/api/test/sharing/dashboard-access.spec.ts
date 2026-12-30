@@ -159,6 +159,7 @@ describe('permissão por dashboard', () => {
       id: editor.user.id,
       name: editor.user.name,
       email: editor.user.email,
+      organizationId: editor.user.organizationId,
       role: editor.user.role,
       mustChangePassword: false,
     }

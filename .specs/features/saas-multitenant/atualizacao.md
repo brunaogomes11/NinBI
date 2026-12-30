@@ -1,0 +1,39 @@
+# Atualizar para a versão com organizações (fase 1)
+
+Esta versão põe tudo o que existe na organização "Minha organização". Nada muda na tela.
+
+**Faça um backup antes.** A versão anterior não funciona no banco já migrado: voltar a ela só é possível restaurando o backup.
+
+1. No servidor, com o NinBI ainda na versão atual, gere o backup. Troque `<container>` pelo container do PostgreSQL do NinBI:
+
+   ```bash
+   docker exec <container> pg_dump -U ninbi -d ninbi -Fc > ninbi-antes-das-organizacoes.dump
+   ```
+
+2. Confira que o arquivo não está vazio e guarde uma cópia fora do servidor, junto da `NINBI_ENCRYPTION_KEY`: sem ela as senhas das conexões não abrem.
+3. Atualize a imagem. A migração roda na partida. Se falhar, o banco fica como estava e a API não sobe; o motivo fica no log.
+4. Entre e confira dashboards, conexões e usuários. As sessões e os aplicativos autorizados continuam valendo.
+
+**Se o log disser que o usuário do banco não pode criar o papel `ninbi_app`**, siga a própria mensagem. Não acontece com o `docker-compose` do projeto, em que o usuário é superusuário.
+
+## Voltar à versão anterior
+
+Pare o NinBI, recrie o banco a partir do backup e só então suba a imagem anterior. O que foi criado depois do backup se perde. Restaurar por cima do banco migrado, sem recriá-lo, falha no meio.
+
+1. Apague o banco migrado:
+
+   ```bash
+   docker exec <container> dropdb -U ninbi --force ninbi
+   ```
+
+2. Crie um vazio:
+
+   ```bash
+   docker exec <container> createdb -U ninbi ninbi
+   ```
+
+3. Restaure o backup:
+
+   ```bash
+   docker exec -i <container> pg_restore -U ninbi -d ninbi < ninbi-antes-das-organizacoes.dump
+   ```

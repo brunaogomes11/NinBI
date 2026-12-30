@@ -7,27 +7,22 @@ import { migrate } from 'drizzle-orm/pglite/migrator'
 import { MIGRATIONS_FOLDER } from '../../src/database/migrate'
 import * as schema from '../../src/database/schema'
 
-const FONTES_SQL_TAG = '0006_fontes_sql'
-
 /**
- * Banco PGlite com as migrações anteriores à 0006 aplicadas. `applyFontesSql`
- * aplica a 0006 e devolve o mesmo banco, para provar o que ela faz com linhas
- * que já existiam.
+ * Banco PGlite só com as migrações anteriores à `tag`. `migrateAll` aplica dela em diante e
+ * devolve o mesmo banco, para provar o que acontece com linhas que já existiam.
  */
-export async function createDbBeforeFontesSql() {
+export async function createDbBefore(tag: string) {
   const folder = mkdtempSync(join(tmpdir(), 'ninbi-migrations-'))
   cpSync(MIGRATIONS_FOLDER, folder, { recursive: true })
   const journalPath = join(folder, 'meta', '_journal.json')
   const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as {
     entries: { tag: string }[]
   }
-  // Tudo a partir da 0006 fica de fora: o migrador do drizzle ignora uma
-  // migração mais antiga que a última já aplicada, então uma migração posterior
-  // aplicada antes faria `applyFontesSql` não aplicar a 0006.
-  const fontesSqlIndex = journal.entries.findIndex(
-    (entry) => entry.tag === FONTES_SQL_TAG,
-  )
-  journal.entries = journal.entries.slice(0, fontesSqlIndex)
+  // Tudo a partir da `tag` fica de fora: o migrador do drizzle ignora uma migração mais antiga
+  // que a última já aplicada.
+  const index = journal.entries.findIndex((entry) => entry.tag === tag)
+  if (index < 0) throw new Error(`migração ${tag} não encontrada`)
+  journal.entries = journal.entries.slice(0, index)
   writeFileSync(journalPath, JSON.stringify(journal))
 
   const client = new PGlite()
@@ -36,6 +31,12 @@ export async function createDbBeforeFontesSql() {
   return {
     db,
     client,
-    applyFontesSql: () => migrate(db, { migrationsFolder: MIGRATIONS_FOLDER }),
+    migrateAll: () => migrate(db, { migrationsFolder: MIGRATIONS_FOLDER }),
   }
+}
+
+/** Banco de antes das fontes SQL. */
+export async function createDbBeforeFontesSql() {
+  const { db, client, migrateAll } = await createDbBefore('0006_fontes_sql')
+  return { db, client, applyFontesSql: migrateAll }
 }

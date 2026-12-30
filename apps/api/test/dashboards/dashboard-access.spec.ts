@@ -27,6 +27,7 @@ async function setup() {
       id: row.id,
       name: row.name,
       email: row.email,
+      organizationId: row.organizationId,
       role: row.role,
       mustChangePassword: false,
     }

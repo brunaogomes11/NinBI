@@ -9,7 +9,7 @@ import { and, eq, isNull } from 'drizzle-orm'
 import type { SessionUser } from '../auth/session.service'
 import { AppError } from '../common/app-error'
 import { Clock } from '../common/clock'
-import { type AppDatabase, DB } from '../database/database.module'
+import { type AppDatabase, DB, SYSTEM_DB } from '../database/database.module'
 import { oauthCodes, oauthGrants } from '../database/schema'
 import { type OAuthClient, OAuthClientsService } from './oauth-clients.service'
 import {
@@ -35,6 +35,7 @@ export class OAuthAuthorizeService {
 
   constructor(
     @Inject(DB) private readonly db: AppDatabase,
+    @Inject(SYSTEM_DB) private readonly system: AppDatabase,
     @Inject(Clock) private readonly clock: Clock,
     @Inject(OAUTH_CONFIG) private readonly config: OAuthConfig,
     @Inject(OAuthClientsService) private readonly clients: OAuthClientsService,
@@ -90,7 +91,7 @@ export class OAuthAuthorizeService {
       return created.id
     })
     const code = randomToken()
-    await this.db.insert(oauthCodes).values({
+    await this.system.insert(oauthCodes).values({
       codeHash: hashToken(code),
       grantId,
       redirectUri: input.redirect_uri,

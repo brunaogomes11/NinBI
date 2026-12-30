@@ -16,16 +16,24 @@ function notFound() {
   return new AppError(404, 'CONNECTION_NOT_FOUND', MESSAGES.connectionNotFound)
 }
 
+type McpConnectionRow = typeof mcpConnections.$inferSelect
+
+/** O que sai pela API: a organização não vai na resposta. */
+function toDto({ id, name, endpoint, enabledTools }: McpConnectionRow) {
+  return { id, name, endpoint, enabledTools }
+}
+
 @Injectable()
 export class McpConnectionsService {
   constructor(@Inject(DB) private readonly db: AppDatabase) {}
 
   async list(manage: boolean): Promise<McpConnectionDto[]> {
     if (manage) {
-      return this.db
+      const rows = await this.db
         .select()
         .from(mcpConnections)
         .orderBy(asc(mcpConnections.name))
+      return rows.map(toDto)
     }
     return this.db
       .select({ id: mcpConnections.id, name: mcpConnections.name })
@@ -40,7 +48,7 @@ export class McpConnectionsService {
       .from(mcpConnections)
       .where(eq(mcpConnections.id, id))
     if (!connection) throw notFound()
-    return connection
+    return toDto(connection)
   }
 
   async create(input: McpConnectionCreate) {
@@ -49,7 +57,7 @@ export class McpConnectionsService {
       .values(input)
       .returning()
     if (!connection) throw new Error('Conexão MCP não inserida')
-    return connection
+    return toDto(connection)
   }
 
   async update(id: string, input: McpConnectionUpdate) {
@@ -71,6 +79,6 @@ export class McpConnectionsService {
       .where(eq(mcpConnections.id, id))
       .returning()
     if (!connection) throw notFound()
-    return connection
+    return toDto(connection)
   }
 }

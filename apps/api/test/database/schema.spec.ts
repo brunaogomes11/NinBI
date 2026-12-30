@@ -6,7 +6,6 @@ import { createTestDb } from '../db'
 const baseUser = {
   name: 'Ana',
   passwordHash: 'hash',
-  role: 'ADMIN',
 } as const
 
 describe('schema do banco', () => {
@@ -29,10 +28,12 @@ describe('schema do banco', () => {
       'llm_settings',
       'login_throttle',
       'mcp_connections',
+      'memberships',
       'oauth_clients',
       'oauth_codes',
       'oauth_grants',
       'oauth_tokens',
+      'organizations',
       'schema_example_opt_outs',
       'sessions',
       'sidebar_layouts',
@@ -56,12 +57,11 @@ describe('schema do banco', () => {
     await client.close()
   })
 
-  it('USR-13 e-mails diferentes convivem e a situação padrão é ACTIVE', async () => {
+  it('USR-13 e-mails diferentes convivem e a senha não nasce provisória', async () => {
     const { db, client } = await createTestDb()
     await db.insert(users).values({ ...baseUser, email: 'ana@x.com' })
     await db.insert(users).values({ ...baseUser, email: 'bruno@x.com' })
     const all = await db.select().from(users)
-    expect(all.map((u) => u.status)).toEqual(['ACTIVE', 'ACTIVE'])
     expect(all.map((u) => u.mustChangePassword)).toEqual([false, false])
     await client.close()
   })

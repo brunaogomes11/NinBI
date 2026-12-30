@@ -1,0 +1,48 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { expect, it } from 'vitest'
+
+const SRC = resolve(__dirname, '../../src')
+
+/** Quem pode ler o banco sem filtro de organização, e por quê. */
+const ALLOWED: Record<string, string> = {
+  'auth/auth.service.ts':
+    'login e cadastro acontecem antes de haver organização',
+  'auth/login-throttle.service.ts': 'tentativas por e-mail',
+  'auth/session.service.ts': 'descobre a organização a partir da sessão',
+  'database/database.module.ts': 'define os dois acessos',
+  'health/health.controller.ts': 'só testa a conexão',
+  'oauth/oauth-authorize.service.ts':
+    'grava o código, que não é da organização',
+  'oauth/oauth-clients.service.ts': 'o registro do aplicativo não tem dono',
+  'oauth/oauth-grants.service.ts':
+    'trocar a senha revoga em todas as organizações',
+  'oauth/oauth-tokens.service.ts': 'descobre a organização a partir do token',
+  'setup/setup.service.ts': 'cria a primeira organização',
+}
+
+it('ORG-03 só a lista fechada usa o banco sem filtro de organização', () => {
+  const users = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
+    .filter((file) => file.endsWith('.ts'))
+    .map((file) => file.replaceAll('\\', '/'))
+    .filter((file) => /\bSYSTEM_DB\b/.test(withoutComments(file)))
+  expect(users.sort()).toEqual(Object.keys(ALLOWED).sort())
+})
+
+it('ORG-03 ninguém abre outra conexão com o banco do NinBI', () => {
+  const openers = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
+    .filter((file) => file.endsWith('.ts'))
+    .filter((file) => /DATABASE_URL/.test(withoutComments(file)))
+  expect(openers.sort()).toEqual([
+    'config/env.ts',
+    'database/app-role.ts',
+    'database/database.module.ts',
+    'database/migrate-cli.ts',
+  ])
+})
+
+function withoutComments(file: string): string {
+  return readFileSync(join(SRC, file), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '')
+}

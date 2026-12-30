@@ -5,23 +5,15 @@ import {
   dashboards,
   dashboardTabs,
   sidebarLayouts,
-  users,
   widgets,
 } from '../../src/database/schema'
 import { createTestDb } from '../db'
+import { createUser } from '../factories'
 import { createDbBeforeFontesSql } from './legacy-db'
 
 async function seed() {
   const { db, client } = await createTestDb()
-  const [owner] = await db
-    .insert(users)
-    .values({
-      name: 'Ana',
-      email: 'ana@x.com',
-      passwordHash: 'x',
-      role: 'EDITOR',
-    })
-    .returning()
+  const owner = await createUser(db)
   const [connection] = await db
     .insert(connections)
     .values({
@@ -31,7 +23,7 @@ async function seed() {
       passwordEncrypted: 'v1:a:b:c',
     })
     .returning()
-  if (!owner || !connection) throw new Error('seed falhou')
+  if (!connection) throw new Error('seed falhou')
   const [dashboard] = await db
     .insert(dashboards)
     .values({ name: 'Painel', ownerId: owner.id, connectionId: connection.id })

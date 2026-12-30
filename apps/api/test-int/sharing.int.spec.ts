@@ -1,13 +1,12 @@
 import type { DashboardSharesDto } from '@ninbi/contracts'
 import { eq } from 'drizzle-orm'
 import { afterEach, describe, expect, it } from 'vitest'
-import { PasswordHasher } from '../src/auth/password-hasher'
 import {
   connections,
   dashboardShares,
   dashboards,
-  users,
 } from '../src/database/schema'
+import { createUser } from '../test/factories'
 import { createIntApp } from './harness'
 
 let close: (() => Promise<void>) | undefined
@@ -21,14 +20,8 @@ describe('compartilhamentos no PostgreSQL real', () => {
   it('SHARE-17 dois envios simultâneos do mesmo destinatário deixam uma linha', async () => {
     const test = await createIntApp()
     close = test.close
-    const passwordHash = await new PasswordHasher().hash('senha-correta-123')
-    const [owner, guest] = await test.db
-      .insert(users)
-      .values([
-        { name: 'Ana', email: 'ana@x.com', passwordHash, role: 'EDITOR' },
-        { name: 'Bia', email: 'bia@x.com', passwordHash, role: 'EDITOR' },
-      ])
-      .returning()
+    const owner = await createUser(test.db)
+    const guest = await createUser(test.db, { name: 'Bia', email: 'bia@x.com' })
     const [connection] = await test.db
       .insert(connections)
       .values({

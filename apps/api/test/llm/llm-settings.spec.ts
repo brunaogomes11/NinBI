@@ -1,4 +1,3 @@
-import { eq } from 'drizzle-orm'
 import { afterEach, describe, expect, it } from 'vitest'
 import { CryptoService } from '../../src/crypto/crypto.service'
 import { llmSettings } from '../../src/database/schema'
@@ -29,10 +28,7 @@ const openai = (overrides: Record<string, unknown> = {}) => ({
 })
 
 async function storedRow(t: Awaited<ReturnType<typeof setup>>) {
-  const [row] = await t.db
-    .select()
-    .from(llmSettings)
-    .where(eq(llmSettings.id, 1))
+  const [row] = await t.db.select().from(llmSettings)
   return row
 }
 

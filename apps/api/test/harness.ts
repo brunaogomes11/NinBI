@@ -6,7 +6,11 @@ import { configureApp } from '../src/app.factory'
 import { AppModule } from '../src/app.module'
 import { Clock } from '../src/common/clock'
 import { DASHBOARD_SHARE_RESOLVER } from '../src/dashboard-access/dashboard-share-resolver'
-import { type AppDatabase, DB } from '../src/database/database.module'
+import {
+  type AppDatabase,
+  DB,
+  SYSTEM_DB,
+} from '../src/database/database.module'
 import { CHAT_MODEL_FACTORY } from '../src/llm/chat-model.factory'
 import { NEO4J_GATEWAY } from '../src/neo4j/neo4j.gateway'
 import {
@@ -49,7 +53,7 @@ export interface TestAppOptions {
 }
 
 export async function createTestApp(options: TestAppOptions = {}) {
-  const { db, client } = await createTestDb()
+  const { db, tenantDb, client } = await createTestDb()
   const clock = new FakeClock()
   const neo4j = new FakeNeo4jGateway()
   // Um gateway SQL falso por tipo de banco (fontes-sql).
@@ -65,6 +69,8 @@ export async function createTestApp(options: TestAppOptions = {}) {
     controllers: options.controllers,
   })
     .overrideProvider(DB)
+    .useValue(options.db ?? tenantDb)
+    .overrideProvider(SYSTEM_DB)
     .useValue(options.db ?? db)
     .overrideProvider(Clock)
     .useValue(clock)

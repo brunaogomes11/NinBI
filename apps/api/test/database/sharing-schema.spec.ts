@@ -6,19 +6,18 @@ import {
   dashboards,
   teamMembers,
   teams,
-  users,
 } from '../../src/database/schema'
 import { createTestDb } from '../db'
+import { createUser } from '../factories'
 
 async function seed() {
   const { db, client } = await createTestDb()
-  const [owner, member] = await db
-    .insert(users)
-    .values([
-      { name: 'Ana', email: 'ana@x.com', passwordHash: 'x', role: 'EDITOR' },
-      { name: 'Bia', email: 'bia@x.com', passwordHash: 'x', role: 'VIEWER' },
-    ])
-    .returning()
+  const owner = await createUser(db)
+  const member = await createUser(db, {
+    name: 'Bia',
+    email: 'bia@x.com',
+    role: 'VIEWER',
+  })
   const [connection] = await db
     .insert(connections)
     .values({
@@ -28,7 +27,7 @@ async function seed() {
       passwordEncrypted: 'v1:a:b:c',
     })
     .returning()
-  if (!owner || !member || !connection) throw new Error('seed falhou')
+  if (!connection) throw new Error('seed falhou')
   const [dashboard] = await db
     .insert(dashboards)
     .values({ name: 'Painel', ownerId: owner.id, connectionId: connection.id })

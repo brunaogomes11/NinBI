@@ -12,6 +12,7 @@ import { type AppDatabase, DB } from '../database/database.module'
 import { isForeignKeyViolation, isUniqueViolation } from '../database/pg-errors'
 import {
   dashboardShares,
+  memberships,
   type TeamRow,
   teamMembers,
   teams,
@@ -137,9 +138,9 @@ export class TeamsService {
   private async assertUsersExist(ids: string[]): Promise<void> {
     if (ids.length === 0) return
     const found = await this.db
-      .select({ id: users.id })
-      .from(users)
-      .where(inArray(users.id, ids))
+      .select({ id: memberships.userId })
+      .from(memberships)
+      .where(inArray(memberships.userId, ids))
     if (found.length !== new Set(ids).size) throw memberNotFound()
   }
 

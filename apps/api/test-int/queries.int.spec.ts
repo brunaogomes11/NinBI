@@ -1,14 +1,14 @@
 import neo4j from 'neo4j-driver'
 import { afterEach, describe, expect, it } from 'vitest'
-import { PasswordHasher } from '../src/auth/password-hasher'
 import { CryptoService } from '../src/crypto/crypto.service'
-import { connections, dashboards, users } from '../src/database/schema'
+import { connections, dashboards } from '../src/database/schema'
 import {
   NEO4J_GATEWAY,
   type Neo4jGateway,
   Neo4jGatewayError,
 } from '../src/neo4j/neo4j.gateway'
 import { QUERY_TIMEOUT_MS } from '../src/queries/query.service'
+import { createUser } from '../test/factories'
 import { createIntApp } from './harness'
 
 // Neo4j do docker-compose.dev.yml, com o dataset "Varejo".
@@ -36,15 +36,7 @@ async function setup(
         : [{ provide: QUERY_TIMEOUT_MS, useValue: options.timeoutMs }],
   })
   close = test.close
-  const [owner] = await test.db
-    .insert(users)
-    .values({
-      name: 'Ana',
-      email: 'ana@x.com',
-      passwordHash: await new PasswordHasher().hash('senha-correta-123'),
-      role: 'EDITOR',
-    })
-    .returning()
+  const owner = await createUser(test.db)
   const [connection] = await test.db
     .insert(connections)
     .values({

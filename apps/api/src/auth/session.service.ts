@@ -3,8 +3,9 @@ import { Inject, Injectable } from '@nestjs/common'
 import type { Role } from '@ninbi/contracts'
 import { and, eq, ne } from 'drizzle-orm'
 import { Clock } from '../common/clock'
-import { type AppDatabase, DB } from '../database/database.module'
-import { sessions, users } from '../database/schema'
+import { type AppDatabase, SYSTEM_DB } from '../database/database.module'
+import { memberships, sessions, users } from '../database/schema'
+import { activeMembershipOf, oldestMembership } from './active-membership'
 
 export const SESSION_IDLE_LIMIT_MS = 7 * 24 * 60 * 60 * 1000
 
@@ -12,6 +13,8 @@ export interface SessionUser {
   id: string
   name: string
   email: string
+  /** Organização em que a requisição age; `role` é o papel nela. */
+  organizationId: string
   role: Role
   mustChangePassword: boolean
 }
@@ -23,7 +26,7 @@ function hashToken(token: string): string {
 @Injectable()
 export class SessionService {
   constructor(
-    @Inject(DB) private readonly db: AppDatabase,
+    @Inject(SYSTEM_DB) private readonly db: AppDatabase,
     @Inject(Clock) private readonly clock: Clock,
   ) {}
 
@@ -48,14 +51,17 @@ export class SessionService {
         id: users.id,
         name: users.name,
         email: users.email,
-        role: users.role,
-        status: users.status,
+        organizationId: memberships.organizationId,
+        role: memberships.role,
         mustChangePassword: users.mustChangePassword,
       })
       .from(sessions)
       .innerJoin(users, eq(users.id, sessions.userId))
+      .innerJoin(memberships, activeMembershipOf(users.id))
       .where(eq(sessions.tokenHash, tokenHash))
-    if (row?.status !== 'ACTIVE') return null
+      .orderBy(...oldestMembership)
+      .limit(1)
+    if (!row) return null
 
     const now = this.clock.now()
     if (now.getTime() - row.lastUsedAt.getTime() > SESSION_IDLE_LIMIT_MS) {
@@ -69,6 +75,7 @@ export class SessionService {
       id: row.id,
       name: row.name,
       email: row.email,
+      organizationId: row.organizationId,
       role: row.role,
       mustChangePassword: row.mustChangePassword,
     }

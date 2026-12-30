@@ -10,15 +10,18 @@ import {
   bigint,
   boolean,
   check,
+  foreignKey,
   index,
   integer,
   jsonb,
   pgEnum,
+  pgPolicy,
   pgTable,
   primaryKey,
   smallint,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
   varchar,
@@ -65,6 +68,31 @@ export const assistantRoleEnum = pgEnum('assistant_role', ['USER', 'ASSISTANT'])
 const timestamptz = (name: string) =>
   timestamp(name, { withTimezone: true, mode: 'date' })
 
+/** Vazia depois de um `SET LOCAL`: sem o `nullif`, o cast de '' daria erro em vez de zero linhas (ORG-04). */
+const currentOrganization = sql`nullif(current_setting('app.organization_id', true), '')::uuid`
+
+/**
+ * Organização dona da linha. O padrão é a da operação em curso: quem grava não a informa, e
+ * sem organização definida a gravação falha (ORG-01, ORG-03).
+ */
+const organizationId = () =>
+  uuid('organization_id').notNull().default(currentOrganization)
+
+/** Só as linhas da organização em curso existem para o papel restrito (ORG-03). */
+const organizationIsolation = () =>
+  pgPolicy('organization_isolation', {
+    using: sql`organization_id = ${currentOrganization}`,
+    withCheck: sql`organization_id = ${currentOrganization}`,
+  })
+
+export const organizations = pgTable('organizations', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: varchar('name', { length: 80 }).notNull(),
+  slug: varchar('slug', { length: 60 }).notNull().unique(),
+  createdAt: timestamptz('created_at').notNull().defaultNow(),
+})
+
+/** Identidade da pessoa. Papel e situação são de cada organização: ver `memberships`. */
 export const users = pgTable(
   'users',
   {
@@ -72,8 +100,6 @@ export const users = pgTable(
     name: varchar('name', { length: 120 }).notNull(),
     email: varchar('email', { length: 120 }).notNull(),
     passwordHash: text('password_hash').notNull(),
-    role: roleEnum('role').notNull(),
-    status: userStatusEnum('status').notNull().default('ACTIVE'),
     mustChangePassword: boolean('must_change_password')
       .notNull()
       .default(false),
@@ -82,6 +108,39 @@ export const users = pgTable(
   },
   (table) => [
     uniqueIndex('users_email_lower_uq').on(sql`lower(${table.email})`),
+    // A conta só aparece para as organizações de que a pessoa é membro; `memberships` já é filtrada.
+    pgPolicy('users_of_organization_select', {
+      for: 'select',
+      using: sql`exists (select 1 from memberships m where m.user_id = users.id)`,
+    }),
+    pgPolicy('users_of_organization_update', {
+      for: 'update',
+      using: sql`exists (select 1 from memberships m where m.user_id = users.id)`,
+    }),
+    // A conta nasce antes da participação dela, na mesma transação.
+    pgPolicy('users_insert', { for: 'insert', withCheck: sql`true` }),
+  ],
+)
+
+/** Um usuário dentro de uma organização, com o papel e a situação dele ali. */
+export const memberships = pgTable(
+  'memberships',
+  {
+    organizationId: organizationId().references(() => organizations.id, {
+      onDelete: 'cascade',
+    }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    role: roleEnum('role').notNull(),
+    status: userStatusEnum('status').notNull().default('ACTIVE'),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.organizationId, table.userId] }),
+    index('memberships_user_id_idx').on(table.userId),
+    organizationIsolation(),
   ],
 )
 
@@ -119,6 +178,9 @@ export const connections = pgTable(
   'connections',
   {
     id: uuid('id').primaryKey().defaultRandom(),
+    organizationId: organizationId().references(() => organizations.id, {
+      onDelete: 'cascade',
+    }),
     name: varchar('name', { length: 80 }).notNull(),
     type: connectionTypeEnum('type').notNull().default('NEO4J'),
     uri: text('uri'),
@@ -135,31 +197,62 @@ export const connections = pgTable(
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
   },
   (table) => [
-    uniqueIndex('connections_name_lower_uq').on(sql`lower(${table.name})`),
+    unique('connections_id_organization_uq').on(table.id, table.organizationId),
+    uniqueIndex('connections_name_lower_uq').on(
+      table.organizationId,
+      sql`lower(${table.name})`,
+    ),
+    organizationIsolation(),
   ],
 )
 
-export const mcpConnections = pgTable('mcp_connections', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  name: varchar('name', { length: 80 }).notNull(),
-  endpoint: text('endpoint').notNull(),
-  enabledTools: jsonb('enabled_tools').$type<string[]>().notNull().default([]),
-})
+export const mcpConnections = pgTable(
+  'mcp_connections',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    organizationId: organizationId().references(() => organizations.id, {
+      onDelete: 'cascade',
+    }),
+    name: varchar('name', { length: 80 }).notNull(),
+    endpoint: text('endpoint').notNull(),
+    enabledTools: jsonb('enabled_tools')
+      .$type<string[]>()
+      .notNull()
+      .default([]),
+  },
+  (table) => [
+    unique('mcp_connections_id_organization_uq').on(
+      table.id,
+      table.organizationId,
+    ),
+    index('mcp_connections_organization_id_idx').on(table.organizationId),
+    organizationIsolation(),
+  ],
+)
 
-export const connectionSchemas = pgTable('connection_schemas', {
-  connectionId: uuid('connection_id')
-    .primaryKey()
-    .references(() => connections.id, { onDelete: 'cascade' }),
-  readAt: timestamptz('read_at').notNull(),
-  document: jsonb('document').notNull(),
-})
+export const connectionSchemas = pgTable(
+  'connection_schemas',
+  {
+    connectionId: uuid('connection_id').primaryKey(),
+    organizationId: organizationId(),
+    readAt: timestamptz('read_at').notNull(),
+    document: jsonb('document').notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'connection_schemas_connection_fk',
+      columns: [table.connectionId, table.organizationId],
+      foreignColumns: [connections.id, connections.organizationId],
+    }).onDelete('cascade'),
+    organizationIsolation(),
+  ],
+)
 
 export const schemaExampleOptOuts = pgTable(
   'schema_example_opt_outs',
   {
-    connectionId: uuid('connection_id')
-      .notNull()
-      .references(() => connections.id, { onDelete: 'cascade' }),
+    connectionId: uuid('connection_id').notNull(),
+    organizationId: organizationId(),
     elementKind: schemaElementKindEnum('element_kind').notNull(),
     elementName: text('element_name').notNull(),
     propertyName: text('property_name').notNull(),
@@ -173,6 +266,12 @@ export const schemaExampleOptOuts = pgTable(
         table.propertyName,
       ],
     }),
+    foreignKey({
+      name: 'schema_example_opt_outs_connection_fk',
+      columns: [table.connectionId, table.organizationId],
+      foreignColumns: [connections.id, connections.organizationId],
+    }).onDelete('cascade'),
+    organizationIsolation(),
   ],
 )
 
@@ -180,14 +279,13 @@ export const dashboards = pgTable(
   'dashboards',
   {
     id: uuid('id').primaryKey().defaultRandom(),
+    organizationId: organizationId().references(() => organizations.id, {
+      onDelete: 'cascade',
+    }),
     name: varchar('name', { length: 80 }).notNull(),
     icon: varchar('icon', { length: 40 }).$type<SidebarIcon>(),
-    ownerId: uuid('owner_id')
-      .notNull()
-      .references(() => users.id),
-    connectionId: uuid('connection_id').references(() => connections.id, {
-      onDelete: 'restrict',
-    }),
+    ownerId: uuid('owner_id').notNull(),
+    connectionId: uuid('connection_id'),
     version: integer('version').notNull().default(1),
     filters: jsonb('filters').$type<DashboardFilter[]>().notNull().default([]),
     refreshIntervalSec: integer('refresh_interval_sec').notNull().default(0),
@@ -197,6 +295,19 @@ export const dashboards = pgTable(
   (table) => [
     index('dashboards_owner_id_idx').on(table.ownerId),
     index('dashboards_connection_id_idx').on(table.connectionId),
+    index('dashboards_organization_id_idx').on(table.organizationId),
+    unique('dashboards_id_organization_uq').on(table.id, table.organizationId),
+    foreignKey({
+      name: 'dashboards_owner_fk',
+      columns: [table.organizationId, table.ownerId],
+      foreignColumns: [memberships.organizationId, memberships.userId],
+    }),
+    foreignKey({
+      name: 'dashboards_connection_fk',
+      columns: [table.connectionId, table.organizationId],
+      foreignColumns: [connections.id, connections.organizationId],
+    }).onDelete('restrict'),
+    organizationIsolation(),
   ],
 )
 
@@ -204,31 +315,36 @@ export const dashboardTabs = pgTable(
   'dashboard_tabs',
   {
     id: uuid('id').primaryKey(),
-    dashboardId: uuid('dashboard_id')
-      .notNull()
-      .references(() => dashboards.id, { onDelete: 'cascade' }),
+    dashboardId: uuid('dashboard_id').notNull(),
+    organizationId: organizationId(),
     name: varchar('name', { length: 40 }).notNull(),
     position: integer('position').notNull(),
   },
-  (table) => [index('dashboard_tabs_dashboard_id_idx').on(table.dashboardId)],
+  (table) => [
+    index('dashboard_tabs_dashboard_id_idx').on(table.dashboardId),
+    unique('dashboard_tabs_id_organization_uq').on(
+      table.id,
+      table.organizationId,
+    ),
+    foreignKey({
+      name: 'dashboard_tabs_dashboard_fk',
+      columns: [table.dashboardId, table.organizationId],
+      foreignColumns: [dashboards.id, dashboards.organizationId],
+    }).onDelete('cascade'),
+    organizationIsolation(),
+  ],
 )
 
 export const widgets = pgTable(
   'widgets',
   {
     id: uuid('id').primaryKey(),
-    dashboardId: uuid('dashboard_id')
-      .notNull()
-      .references(() => dashboards.id, { onDelete: 'cascade' }),
-    tabId: uuid('tab_id')
-      .notNull()
-      .references(() => dashboardTabs.id, { onDelete: 'cascade' }),
+    dashboardId: uuid('dashboard_id').notNull(),
+    organizationId: organizationId(),
+    tabId: uuid('tab_id').notNull(),
     title: varchar('title', { length: 80 }).notNull(),
     cypher: text('cypher'),
-    mcpConnectionId: uuid('mcp_connection_id').references(
-      () => mcpConnections.id,
-      { onDelete: 'restrict' },
-    ),
+    mcpConnectionId: uuid('mcp_connection_id'),
     mcpCall: jsonb('mcp_call').$type<Omit<McpCall, 'connectionId'>>(),
     visualization: varchar('visualization', { length: 40 })
       .notNull()
@@ -245,41 +361,86 @@ export const widgets = pgTable(
   (table) => [
     index('widgets_dashboard_id_idx').on(table.dashboardId),
     index('widgets_tab_id_idx').on(table.tabId),
+    foreignKey({
+      name: 'widgets_dashboard_fk',
+      columns: [table.dashboardId, table.organizationId],
+      foreignColumns: [dashboards.id, dashboards.organizationId],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'widgets_tab_fk',
+      columns: [table.tabId, table.organizationId],
+      foreignColumns: [dashboardTabs.id, dashboardTabs.organizationId],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'widgets_mcp_connection_fk',
+      columns: [table.mcpConnectionId, table.organizationId],
+      foreignColumns: [mcpConnections.id, mcpConnections.organizationId],
+    }).onDelete('restrict'),
+    organizationIsolation(),
   ],
 )
 
-export const sidebarLayouts = pgTable('sidebar_layouts', {
-  userId: uuid('user_id')
-    .primaryKey()
-    .references(() => users.id, { onDelete: 'cascade' }),
-  layout: jsonb('layout').$type<SidebarLayoutInput>().notNull(),
-  updatedAt: timestamptz('updated_at').notNull(),
-})
+export const sidebarLayouts = pgTable(
+  'sidebar_layouts',
+  {
+    organizationId: organizationId(),
+    userId: uuid('user_id').notNull(),
+    layout: jsonb('layout').$type<SidebarLayoutInput>().notNull(),
+    updatedAt: timestamptz('updated_at').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.organizationId, table.userId] }),
+    foreignKey({
+      name: 'sidebar_layouts_member_fk',
+      columns: [table.organizationId, table.userId],
+      foreignColumns: [memberships.organizationId, memberships.userId],
+    }).onDelete('cascade'),
+    organizationIsolation(),
+  ],
+)
 
 export const teams = pgTable(
   'teams',
   {
     id: uuid('id').primaryKey().defaultRandom(),
+    organizationId: organizationId().references(() => organizations.id, {
+      onDelete: 'cascade',
+    }),
     name: varchar('name', { length: 40 }).notNull(),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
   },
-  (table) => [uniqueIndex('teams_name_lower_uq').on(sql`lower(${table.name})`)],
+  (table) => [
+    unique('teams_id_organization_uq').on(table.id, table.organizationId),
+    uniqueIndex('teams_name_lower_uq').on(
+      table.organizationId,
+      sql`lower(${table.name})`,
+    ),
+    organizationIsolation(),
+  ],
 )
 
 export const teamMembers = pgTable(
   'team_members',
   {
-    teamId: uuid('team_id')
-      .notNull()
-      .references(() => teams.id, { onDelete: 'cascade' }),
-    userId: uuid('user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    teamId: uuid('team_id').notNull(),
+    userId: uuid('user_id').notNull(),
+    organizationId: organizationId(),
   },
   (table) => [
     primaryKey({ columns: [table.teamId, table.userId] }),
     index('team_members_user_id_idx').on(table.userId),
+    foreignKey({
+      name: 'team_members_team_fk',
+      columns: [table.teamId, table.organizationId],
+      foreignColumns: [teams.id, teams.organizationId],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'team_members_member_fk',
+      columns: [table.organizationId, table.userId],
+      foreignColumns: [memberships.organizationId, memberships.userId],
+    }).onDelete('cascade'),
+    organizationIsolation(),
   ],
 )
 
@@ -287,17 +448,14 @@ export const dashboardShares = pgTable(
   'dashboard_shares',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    dashboardId: uuid('dashboard_id')
-      .notNull()
-      .references(() => dashboards.id, { onDelete: 'cascade' }),
+    dashboardId: uuid('dashboard_id').notNull(),
+    organizationId: organizationId(),
     recipientType: shareRecipientTypeEnum('recipient_type').notNull(),
-    userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
-    teamId: uuid('team_id').references(() => teams.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id'),
+    teamId: uuid('team_id'),
     recipientKey: varchar('recipient_key', { length: 60 }).notNull(),
     permission: sharePermissionEnum('permission').notNull(),
-    createdBy: uuid('created_by')
-      .notNull()
-      .references(() => users.id),
+    createdBy: uuid('created_by').notNull(),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
   },
@@ -308,6 +466,27 @@ export const dashboardShares = pgTable(
     ),
     index('dashboard_shares_user_id_idx').on(table.userId),
     index('dashboard_shares_team_id_idx').on(table.teamId),
+    foreignKey({
+      name: 'dashboard_shares_dashboard_fk',
+      columns: [table.dashboardId, table.organizationId],
+      foreignColumns: [dashboards.id, dashboards.organizationId],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'dashboard_shares_member_fk',
+      columns: [table.organizationId, table.userId],
+      foreignColumns: [memberships.organizationId, memberships.userId],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'dashboard_shares_team_fk',
+      columns: [table.teamId, table.organizationId],
+      foreignColumns: [teams.id, teams.organizationId],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'dashboard_shares_created_by_fk',
+      columns: [table.organizationId, table.createdBy],
+      foreignColumns: [memberships.organizationId, memberships.userId],
+    }),
+    organizationIsolation(),
     check(
       'dashboard_shares_recipient_ck',
       sql`(${table.recipientType} = 'USER' and ${table.userId} is not null and ${table.teamId} is null) or (${table.recipientType} = 'TEAM' and ${table.teamId} is not null and ${table.userId} is null) or (${table.recipientType} = 'EVERYONE' and ${table.userId} is null and ${table.teamId} is null)`,
@@ -318,7 +497,9 @@ export const dashboardShares = pgTable(
 export const llmSettings = pgTable(
   'llm_settings',
   {
-    id: smallint('id').primaryKey(),
+    organizationId: organizationId()
+      .primaryKey()
+      .references(() => organizations.id, { onDelete: 'cascade' }),
     provider: llmProviderEnum('provider').notNull(),
     model: varchar('model', { length: 200 }).notNull(),
     baseUrl: text('base_url'),
@@ -329,7 +510,7 @@ export const llmSettings = pgTable(
     }),
     updatedAt: timestamptz('updated_at').notNull(),
   },
-  (table) => [check('llm_settings_single_row', sql`${table.id} = 1`)],
+  () => [organizationIsolation()],
 )
 
 export const assistantMessages = pgTable(
@@ -337,12 +518,9 @@ export const assistantMessages = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     seq: bigint('seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
-    dashboardId: uuid('dashboard_id')
-      .notNull()
-      .references(() => dashboards.id, { onDelete: 'cascade' }),
-    userId: uuid('user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    dashboardId: uuid('dashboard_id').notNull(),
+    organizationId: organizationId(),
+    userId: uuid('user_id').notNull(),
     role: assistantRoleEnum('role').notNull(),
     text: text('text').notNull(),
     details: jsonb('details').$type<AssistantReplyDetails>(),
@@ -354,11 +532,23 @@ export const assistantMessages = pgTable(
       table.userId,
       table.seq,
     ),
+    foreignKey({
+      name: 'assistant_messages_dashboard_fk',
+      columns: [table.dashboardId, table.organizationId],
+      foreignColumns: [dashboards.id, dashboards.organizationId],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'assistant_messages_member_fk',
+      columns: [table.organizationId, table.userId],
+      foreignColumns: [memberships.organizationId, memberships.userId],
+    }).onDelete('cascade'),
+    organizationIsolation(),
   ],
 )
 
 export type User = typeof users.$inferSelect
 export type NewUser = typeof users.$inferInsert
+export type Membership = typeof memberships.$inferSelect
 export type SessionRow = typeof sessions.$inferSelect
 export type ConnectionRow = typeof connections.$inferSelect
 export type DashboardRow = typeof dashboards.$inferSelect
@@ -392,9 +582,8 @@ export const oauthGrants = pgTable(
   'oauth_grants',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    userId: uuid('user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+    organizationId: organizationId(),
+    userId: uuid('user_id').notNull(),
     clientId: text('client_id')
       .notNull()
       .references(() => oauthClients.id, { onDelete: 'cascade' }),
@@ -404,9 +593,15 @@ export const oauthGrants = pgTable(
   },
   (table) => [
     uniqueIndex('oauth_grants_active_uq')
-      .on(table.userId, table.clientId)
+      .on(table.organizationId, table.userId, table.clientId)
       .where(sql`${table.revokedAt} IS NULL`),
     index('oauth_grants_user_id_idx').on(table.userId),
+    foreignKey({
+      name: 'oauth_grants_member_fk',
+      columns: [table.organizationId, table.userId],
+      foreignColumns: [memberships.organizationId, memberships.userId],
+    }).onDelete('cascade'),
+    organizationIsolation(),
   ],
 )
 

@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { eq } from 'drizzle-orm'
 import { Clock } from '../common/clock'
-import { type AppDatabase, DB } from '../database/database.module'
+import { type AppDatabase, SYSTEM_DB } from '../database/database.module'
 import { loginThrottle } from '../database/schema'
 
 export const THROTTLE_WINDOW_MS = 15 * 60 * 1000
@@ -14,7 +14,7 @@ function normalize(email: string): string {
 @Injectable()
 export class LoginThrottleService {
   constructor(
-    @Inject(DB) private readonly db: AppDatabase,
+    @Inject(SYSTEM_DB) private readonly db: AppDatabase,
     @Inject(Clock) private readonly clock: Clock,
   ) {}
 

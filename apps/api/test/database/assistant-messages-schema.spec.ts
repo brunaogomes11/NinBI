@@ -4,21 +4,13 @@ import {
   assistantMessages,
   connections,
   dashboards,
-  users,
 } from '../../src/database/schema'
 import { createTestDb } from '../db'
+import { createUser } from '../factories'
 
 async function seed() {
   const { db, client } = await createTestDb()
-  const [user] = await db
-    .insert(users)
-    .values({
-      name: 'Ana',
-      email: 'ana@x.com',
-      passwordHash: 'x',
-      role: 'EDITOR',
-    })
-    .returning()
+  const user = await createUser(db)
   const [connection] = await db
     .insert(connections)
     .values({
@@ -28,7 +20,7 @@ async function seed() {
       passwordEncrypted: 'v1:a:b:c',
     })
     .returning()
-  if (!user || !connection) throw new Error('seed falhou')
+  if (!connection) throw new Error('seed falhou')
   const [dashboard] = await db
     .insert(dashboards)
     .values({ name: 'Painel', ownerId: user.id, connectionId: connection.id })

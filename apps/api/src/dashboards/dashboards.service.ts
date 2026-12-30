@@ -20,6 +20,7 @@ import {
   dashboardNotFound,
 } from '../dashboard-access/dashboard-access.service'
 import { type AppDatabase, DB } from '../database/database.module'
+import { isUniqueViolation } from '../database/pg-errors'
 import {
   connections,
   dashboards,
@@ -86,7 +87,7 @@ export class DashboardsService {
     const access = await this.access.assert(user, dashboardId, 'edit')
     await this.assertConnectionExists(input.connectionId)
 
-    await this.db.transaction(async (tx) => {
+    const write = this.db.transaction(async (tx) => {
       const [updated] = await tx
         .update(dashboards)
         .set({
@@ -218,6 +219,10 @@ export class DashboardsService {
         }),
       )
       if (widgetRows.length) await tx.insert(widgets).values(widgetRows)
+    })
+    await write.catch((error: unknown) => {
+      // Id de aba ou widget de outra organização: a checagem acima não o vê, o banco recusa.
+      throw isUniqueViolation(error) ? invalidIds() : error
     })
     return this.load(access.dashboardId, access)
   }

@@ -4,7 +4,7 @@ import { and, desc, eq, isNull } from 'drizzle-orm'
 import type { SessionUser } from '../auth/session.service'
 import { AppError } from '../common/app-error'
 import { Clock } from '../common/clock'
-import { type AppDatabase, DB } from '../database/database.module'
+import { type AppDatabase, DB, SYSTEM_DB } from '../database/database.module'
 import {
   oauthClients,
   oauthCodes,
@@ -20,6 +20,7 @@ export class OAuthGrantsService {
 
   constructor(
     @Inject(DB) private readonly db: AppDatabase,
+    @Inject(SYSTEM_DB) private readonly system: AppDatabase,
     @Inject(Clock) private readonly clock: Clock,
   ) {}
 
@@ -73,7 +74,7 @@ export class OAuthGrantsService {
 
   /** Marca o grant como revogado e apaga seus tokens e códigos: vale na chamada seguinte. */
   async revokeGrant(grantId: string): Promise<void> {
-    await this.db.transaction(async (tx) => {
+    await this.system.transaction(async (tx) => {
       await tx
         .update(oauthGrants)
         .set({ revokedAt: this.clock.now() })
@@ -83,8 +84,18 @@ export class OAuthGrantsService {
     })
   }
 
+  /** Em todas as organizações: para quando a senha da conta muda (AD-148). */
   async revokeAllForUser(userId: string): Promise<void> {
-    const rows = await this.db
+    await this.revokeAllIn(this.system, userId)
+  }
+
+  /** Só nesta organização: para quando a pessoa é desativada nela (MEMB-04). */
+  async revokeAllInOrganization(userId: string): Promise<void> {
+    await this.revokeAllIn(this.db, userId)
+  }
+
+  private async revokeAllIn(db: AppDatabase, userId: string): Promise<void> {
+    const rows = await db
       .select({ id: oauthGrants.id })
       .from(oauthGrants)
       .where(and(eq(oauthGrants.userId, userId), isNull(oauthGrants.revokedAt)))

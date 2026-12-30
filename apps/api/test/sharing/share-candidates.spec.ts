@@ -1,7 +1,7 @@
 import type { ShareCandidatesDto } from '@ninbi/contracts'
 import { afterEach, describe, expect, it } from 'vitest'
 import { CryptoService } from '../../src/crypto/crypto.service'
-import { users } from '../../src/database/schema'
+import { memberships, users } from '../../src/database/schema'
 import {
   createConnection,
   createDashboard,
@@ -91,14 +91,21 @@ describe('busca de destinatários', () => {
 
   it('SHARE-04 q com percentual não casa com tudo e q vazio traz os 20 primeiros', async () => {
     const t = await setup()
-    await t.db.insert(users).values(
-      Array.from({ length: 25 }, (_, i) => ({
-        name: `Usuario ${String(i).padStart(2, '0')}`,
-        email: `u${i}@x.com`,
-        passwordHash: 'x',
-        role: 'EDITOR' as const,
-      })),
-    )
+    const added = await t.db
+      .insert(users)
+      .values(
+        Array.from({ length: 25 }, (_, i) => ({
+          name: `Usuario ${String(i).padStart(2, '0')}`,
+          email: `u${i}@x.com`,
+          passwordHash: 'x',
+        })),
+      )
+      .returning()
+    await t.db
+      .insert(memberships)
+      .values(
+        added.map((user) => ({ userId: user.id, role: 'EDITOR' as const })),
+      )
     await createUser(t.db, { name: '100% Real', email: 'cem@x.com' })
 
     const percent = (await t.search(t.owner, '%')).body as ShareCandidatesDto

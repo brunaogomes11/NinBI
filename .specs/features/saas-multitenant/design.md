@@ -8,7 +8,7 @@
 
 | Tabela | Mudança |
 | ------ | ------- |
-| `organizations` (nova) | `id`, `name`, `slug` único, `status` (`ACTIVE`, `SUSPENDED`, `DELETING`), `delete_after`, `created_at` |
+| `organizations` (nova) | `id`, `name`, `slug` único, `created_at`. A fase 5 acrescenta `status` (`ACTIVE`, `SUSPENDED`, `DELETING`) e `delete_after`, junto do que os usa |
 | `memberships` (nova) | Chave `(organization_id, user_id)`; recebe `role` e `status`, que saem de `users` |
 | `invitations` (nova) | `organization_id`, `email`, `role`, `token_hash`, `expires_at`, `accepted_at` |
 | `signup_requests` (nova) | Cadastro ainda não confirmado: `name`, `email`, `organization_name`, `token_hash`, `expires_at`, `used_at`. Não guarda senha: a conta só nasce quando a pessoa a define, depois do link |
@@ -26,8 +26,8 @@
 
 ## Isolamento em duas camadas
 
-1. **Código.** O `OrganizationGuard` roda entre o `SessionGuard` e o `PermissionGuard`: lê a organização da requisição, confere a participação e preenche `SessionUser.organizationId` e `role`. Como `role` continua no mesmo lugar, `can()` e a matriz de papéis não mudam.
-2. **Banco (RLS).** Todo acesso às tabelas da organização passa por `TenantDb.run(organizationId, (tx) => …)`, que abre uma transação e define `SET LOCAL ROLE ninbi_app` e `app.organization_id`.
+1. **Código.** A requisição abre um escopo sem organização (`tenant-context.ts`). Na fase 1, o `SessionGuard` põe nele a participação ativa mais antiga da pessoa e preenche `SessionUser.organizationId` e `role`; no MCP, vale a organização do grant. Na fase 2, o `OrganizationGuard` entra entre o `SessionGuard` e o `PermissionGuard` para ler a organização da requisição. Como `role` continua no mesmo lugar, `can()` e a matriz de papéis não mudam.
+2. **Banco (RLS).** O `DB` que todo serviço já injeta passa a ser um `TenantPool`: cada consulta avulsa e cada transação roda com `SET LOCAL ROLE ninbi_app` e `app.organization_id`, tirados do escopo. Nenhum serviço informa a organização, então nenhum pode esquecê-la; o padrão da coluna `organization_id` também vem da variável. O desenho anterior, `TenantDb.run(organizationId, …)`, exigia mudar cerca de 160 acessos e deixava cada um deles sujeito a esquecimento.
 
 A política de cada tabela é:
 
@@ -37,7 +37,9 @@ organization_id = nullif(current_setting('app.organization_id', true), '')::uuid
 
 O `nullif` é obrigatório: depois de um `SET LOCAL`, a variável volta como texto vazio na mesma conexão, e o cast de `''` para `uuid` dá erro em vez de zero linhas (ORG-04). O teste precisa reutilizar a conexão.
 
-**O papel `ninbi_app` é obrigatório.** No `docker-compose` a API conecta com o usuário que o PostgreSQL cria como superusuário, e superusuário ignora RLS. Testado com um protótipo de duas organizações no PGlite 0.5.16, o dos testes rápidos (PostgreSQL 18). Falta repetir no PostgreSQL 17 do compose:
+**Custo.** Uma consulta avulsa passa de uma para três idas ao PostgreSQL do NinBI (abrir, consultar, fechar). As consultas ao banco do cliente não mudam.
+
+**O papel `ninbi_app` é obrigatório.** No `docker-compose` a API conecta com o usuário que o PostgreSQL cria como superusuário, e superusuário ignora RLS. Testado com um protótipo de duas organizações no PGlite 0.5.16, o dos testes rápidos (PostgreSQL 18). Repetido no PostgreSQL 16 real, com superusuário e com usuário comum; o CI repete no 17 do compose:
 
 | Situação | Resultado |
 | -------- | --------- |
@@ -47,11 +49,11 @@ O `nullif` é obrigatório: depois de um `SET LOCAL`, a variável volta como tex
 | Inserir linha em outra organização | Recusado pelo RLS |
 | Dashboard da A com conexão da B | Recusado pela chave composta |
 
-A troca de papel dentro da transação mantém uma conexão só e não exige mudar o `DATABASE_URL`. Se o usuário do banco não puder criar papéis, a migração precisa falhar com uma mensagem que diga isso.
+A troca de papel dentro da transação mantém uma conexão só e não exige mudar o `DATABASE_URL`. O papel é criado antes das migrações, a cada partida, porque papéis são do servidor e não vêm no `pg_dump` do banco. Se o usuário do banco não puder criá-lo nem assumi-lo, a partida para com uma mensagem que diz o que fazer, sem ter migrado nada.
 
-**A transação não pode ficar aberta durante consulta ao banco do cliente ou chamada ao LLM**: são até 30 s ou mais, e o pool do NinBI se esgotaria. O padrão é ler, fechar, chamar o externo e abrir outra para gravar.
+**A transação não pode ficar aberta durante consulta ao banco do cliente ou chamada ao LLM**: são até 30 s ou mais, e o pool do NinBI se esgotaria. Como cada consulta avulsa abre e fecha a própria, isso só pode acontecer dentro de um `db.transaction`.
 
-Rodam sem organização, por um acesso separado e com lista fechada: login, sessão, cadastro, resolução do token OAuth, aceite de convite, limpeza periódica, retomada da leitura de schemas e a página do operador. Um teste de arquitetura impede injetar o acesso direto fora dessa lista.
+Rodam sem organização, por um acesso separado e com lista fechada: login, sessão, cadastro, resolução do token OAuth, aceite de convite, limpeza periódica, retomada da leitura de schemas e a página do operador. O acesso separado é o `SYSTEM_DB`, e um teste de arquitetura (`system-db.spec.ts`) impede injetá-lo fora dessa lista. Sessões, tokens e códigos OAuth nem têm permissão para o `ninbi_app`.
 
 ## Organização na requisição
 
@@ -85,7 +87,7 @@ Exceção: `NINBI_ALLOWED_PRIVATE_HOSTS` (nomes e redes CIDR, definida pelo oper
 
 - **Neo4j com roteamento.** Em `neo4j://`, o servidor devolve outros endereços para o driver usar, que podem ser internos. Verificar se o driver permite filtrá-los; se não, aceitar só `bolt`, conferindo antes se o Aura funciona assim.
 - **Segunda barreira na hospedagem.** Além do código, bloquear no servidor (Coolify) a saída do container da API para a rede interna, exceto o PostgreSQL dela. Fica a cargo do operador.
-- **Volume da fase 1.** São cerca de 160 acessos ao banco em 28 arquivos da API, e a maioria muda. É a fase mais arriscada, por isso vai sozinha e sem mudança visível.
+- **Excluir a organização (fase 5).** `dashboards → connections` e `widgets → mcp_connections` são `restrict`; apagar a organização em cascata pode esbarrar neles. Apagar os dashboards antes.
 - **Chave única de cifra.** `NINBI_ENCRYPTION_KEY` protege os segredos de todas as organizações. Chave por organização fica para depois.
 - **Um processo só.** O limite de consultas simultâneas fica em memória e vale para uma instância. Com mais de uma, vai para o banco.
 - **Tiles do mapa.** O servidor público do OpenStreetMap tem política de uso; conferir se ela comporta um SaaS ou configurar outro em `NINBI_MAP_TILE_URL`.

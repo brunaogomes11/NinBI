@@ -1,8 +1,8 @@
 import { eq } from 'drizzle-orm'
 import request from 'supertest'
 import { afterEach, describe, expect, it } from 'vitest'
-import { PasswordHasher } from '../src/auth/password-hasher'
-import { connections, dashboards, users } from '../src/database/schema'
+import { connections, dashboards } from '../src/database/schema'
+import { createUser } from '../test/factories'
 import { createIntApp } from './harness'
 
 let close: (() => Promise<void>) | undefined
@@ -16,15 +16,7 @@ describe('dashboards no PostgreSQL real', () => {
   it('EDIT-04 duas gravações simultâneas da mesma versão dão um 200 e um 409', async () => {
     const test = await createIntApp()
     close = test.close
-    const [owner] = await test.db
-      .insert(users)
-      .values({
-        name: 'Ana',
-        email: 'ana@x.com',
-        passwordHash: await new PasswordHasher().hash('senha-correta-123'),
-        role: 'EDITOR',
-      })
-      .returning()
+    const owner = await createUser(test.db)
     const [connection] = await test.db
       .insert(connections)
       .values({
