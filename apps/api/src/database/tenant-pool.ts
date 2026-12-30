@@ -15,8 +15,23 @@ type QueryArgs = Parameters<PoolClient['query']>
 export class TenantPool {
   constructor(private readonly pool: Pool) {}
 
-  async query(...args: QueryArgs): Promise<QueryResult> {
+  /**
+   * O pool só ouve o `error` de conexões ociosas. Sem este ouvinte, uma queda do PostgreSQL com
+   * a conexão em uso encerraria o processo; com ele, só a consulta em andamento é rejeitada.
+   */
+  private async checkout(): Promise<PoolClient> {
     const client = await this.pool.connect()
+    const release = client.release.bind(client)
+    client.on('error', ignoreConnectionError)
+    client.release = (error) => {
+      client.off('error', ignoreConnectionError)
+      release(error)
+    }
+    return client
+  }
+
+  async query(...args: QueryArgs): Promise<QueryResult> {
+    const client = await this.checkout()
     let broken: Error | undefined
     try {
       await client.query(`BEGIN; ${tenantPrelude(currentOrganizationId())}`)
@@ -35,7 +50,7 @@ export class TenantPool {
 
   /** Conexão para uma transação do drizzle, cujo primeiro comando é sempre o `begin`. */
   async connect(): Promise<Pick<PoolClient, 'release'> & TenantPoolClient> {
-    const client = await this.pool.connect()
+    const client = await this.checkout()
     let started = false
     return {
       query: async (...args) => {
@@ -59,6 +74,9 @@ export class TenantPool {
 interface TenantPoolClient {
   query(...args: QueryArgs): Promise<QueryResult>
 }
+
+/** A mesma falha já chega a quem consulta, como rejeição. */
+function ignoreConnectionError(): void {}
 
 function run(client: PoolClient, args: QueryArgs): Promise<QueryResult> {
   return client.query(...args) as unknown as Promise<QueryResult>

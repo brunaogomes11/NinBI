@@ -17,4 +17,5 @@
 - **Atualização real**: um banco PostgreSQL 16 da versão anterior, com 4 dashboards e 8 widgets, foi migrado pela imagem compilada (`migrate-cli` duas vezes seguidas). Contagens iguais, e uma sessão aberta antes continuou valendo em todas as listas.
 - **Volta por backup**: ensaiada com `pg_dump` e `pg_restore`. Restaurar por cima do banco migrado falha; recriar o banco funciona, e é o que `atualizacao.md` manda fazer.
 - **Defeito que o RLS criaria, evitado**: salvar um dashboard com o id de uma aba de outra organização daria 500; responde o 400 de ids inválidos.
+- **Defeito achado na revisão do PR #5 e corrigido**: uma queda do PostgreSQL com uma consulta em andamento encerrava a API inteira. `tenant.int.spec.ts` derruba a conexão no meio de uma consulta avulsa e de uma transação: só ela é rejeitada, e a seguinte funciona. O teste falha sem a correção.
 - **Não verificado**: o custo de tempo por consulta em produção (três idas ao PostgreSQL em vez de uma), que depende da distância entre a API e o banco.

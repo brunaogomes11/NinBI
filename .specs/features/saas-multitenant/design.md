@@ -87,6 +87,7 @@ Exceção: `NINBI_ALLOWED_PRIVATE_HOSTS` (nomes e redes CIDR, definida pelo oper
 
 - **Neo4j com roteamento.** Em `neo4j://`, o servidor devolve outros endereços para o driver usar, que podem ser internos. Verificar se o driver permite filtrá-los; se não, aceitar só `bolt`, conferindo antes se o Aura funciona assim.
 - **Segunda barreira na hospedagem.** Além do código, bloquear no servidor (Coolify) a saída do container da API para a rede interna, exceto o PostgreSQL dela. Fica a cargo do operador.
+- **Desativar um membro (fase 3).** `UsersService.deactivate` já revoga os aplicativos só na organização, mas ainda encerra as sessões da pessoa em todas. Com uma organização só não há diferença; MEMB-04 exige que o efeito fique na organização.
 - **Excluir a organização (fase 5).** `dashboards → connections` e `widgets → mcp_connections` são `restrict`; apagar a organização em cascata pode esbarrar neles. Apagar os dashboards antes.
 - **Chave única de cifra.** `NINBI_ENCRYPTION_KEY` protege os segredos de todas as organizações. Chave por organização fica para depois.
 - **Um processo só.** O limite de consultas simultâneas fica em memória e vale para uma instância. Com mais de uma, vai para o banco.

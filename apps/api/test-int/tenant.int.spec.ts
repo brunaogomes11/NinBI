@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { Pool } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -79,6 +80,38 @@ describe('isolamento no PostgreSQL real, com o superusuário do compose', () => 
     )
     expect(rows).toEqual([{ same: true, org: '' }])
   })
+
+  it.each([
+    ['consulta avulsa', () => db.execute(sql`select pg_sleep(20)`)],
+    [
+      'transação',
+      () =>
+        db.transaction(async (tx) => {
+          await tx.execute(sql`select pg_sleep(20)`)
+        }),
+    ],
+  ])(
+    'ORG-04 conexão derrubada no meio de uma %s rejeita só ela: a API segue de pé',
+    async (_name, sleep) => {
+      const interrupted = inOrganization(b.organizationId, sleep).then(
+        () => 'terminou',
+        () => 'rejeitada',
+      )
+      await expect
+        .poll(async () => {
+          const { rowCount } = await test.pool.query(
+            `select pg_terminate_backend(pid) from pg_stat_activity
+             where datname = current_database() and state = 'active'
+               and query like '%pg_sleep(20)%' and pid <> pg_backend_pid()`,
+          )
+          return rowCount
+        })
+        .toBe(1)
+      expect(await interrupted).toBe('rejeitada')
+      // O pool tem uma conexão só: se a derrubada voltasse para ele, esta falharia.
+      expect(await read(b.organizationId)).toHaveLength(1)
+    },
+  )
 
   it('ORG-03 requisições simultâneas de organizações diferentes não se misturam', async () => {
     const shared = tenantDatabase(test.pool)
