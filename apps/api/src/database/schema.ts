@@ -2,6 +2,7 @@ import type {
   AssistantReplyDetails,
   DashboardFilter,
   McpCall,
+  SidebarIcon,
   SidebarLayoutInput,
 } from '@ninbi/contracts'
 import { sql } from 'drizzle-orm'
@@ -180,6 +181,7 @@ export const dashboards = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     name: varchar('name', { length: 80 }).notNull(),
+    icon: varchar('icon', { length: 40 }).$type<SidebarIcon>(),
     ownerId: uuid('owner_id')
       .notNull()
       .references(() => users.id),

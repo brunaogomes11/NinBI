@@ -8,10 +8,11 @@ import {
   type QueryParamValue,
   type QueryResultDto,
   type SidebarDto,
+  type SidebarIcon,
 } from '@ninbi/contracts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { toLayoutInput } from '@/features/sidebar/layout'
+import { setDashboardIcon, toLayoutInput } from '@/features/sidebar/layout'
 import { apiFetch } from '@/lib/api'
 
 export function previewMcp(
@@ -69,7 +70,9 @@ export function useSidebar() {
  * Grava a organização da sidebar. Aplica a mudança na hora; se a gravação
  * falha, devolve o layout anterior e avisa (SIDE-12).
  */
-export function useSaveSidebar() {
+export function useSaveSidebar(
+  errorMessage: string = MESSAGES.sidebarSaveFailed,
+) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (layout: SidebarDto) =>
@@ -85,10 +88,48 @@ export function useSaveSidebar() {
     },
     onError: (_error, _layout, context) => {
       queryClient.setQueryData(SIDEBAR_QUERY_KEY, context?.previous)
-      toast.error(MESSAGES.sidebarSaveFailed)
+      toast.error(errorMessage)
     },
     onSuccess: (saved) => queryClient.setQueryData(SIDEBAR_QUERY_KEY, saved),
   })
+}
+
+/** Troca o ícone do dashboard na hora; se a gravação falha, volta o anterior (MENU-11). */
+export function useSetDashboardIcon() {
+  const queryClient = useQueryClient()
+
+  function apply(dashboardId: string, icon: SidebarIcon | null) {
+    queryClient.setQueryData<SidebarDto>(
+      SIDEBAR_QUERY_KEY,
+      (sidebar) => sidebar && setDashboardIcon(sidebar, dashboardId, icon),
+    )
+    queryClient.setQueryData<DashboardDto>(
+      dashboardQueryKey(dashboardId),
+      (dashboard) => dashboard && { ...dashboard, icon },
+    )
+  }
+
+  return useMutation({
+    mutationFn: ({ dashboardId, icon }: IconChange) =>
+      apiFetch(`/api/dashboards/${dashboardId}/icon`, {
+        method: 'PUT',
+        body: { icon },
+      }),
+    onMutate: async ({ dashboardId, icon }) => {
+      await queryClient.cancelQueries({ queryKey: SIDEBAR_QUERY_KEY })
+      apply(dashboardId, icon)
+    },
+    onError: (_error, { dashboardId, previous }) => {
+      apply(dashboardId, previous)
+      toast.error(MESSAGES.iconSaveFailed)
+    },
+  })
+}
+
+interface IconChange {
+  dashboardId: string
+  icon: SidebarIcon | null
+  previous: SidebarIcon | null
 }
 
 /** Cria o dashboard (dono = usuário, uma aba "Aba 1") e atualiza a sidebar. */

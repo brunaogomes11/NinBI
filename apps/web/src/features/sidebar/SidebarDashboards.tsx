@@ -3,36 +3,31 @@ import {
   MESSAGES,
   type SidebarDashboardNode,
   type SidebarGroupNode,
+  type SidebarIcon,
 } from '@ninbi/contracts'
-import {
-  ChevronDown,
-  ChevronRight,
-  FolderPlus,
-  MoreHorizontal,
-  Plus,
-} from 'lucide-react'
-import { type DragEvent, useRef, useState } from 'react'
-import { NavLink } from 'react-router'
+import { FolderPlus, Plus, RotateCw } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useSession } from '@/features/auth/useSession'
 import { useSaveSidebar, useSidebar } from '@/features/dashboards/api'
 import { NewDashboardDialog } from '@/features/dashboards/NewDashboardDialog'
-import { sidebarItemClass } from '@/features/shell/Sidebar'
 import { GroupNameDialog } from './GroupDialogs'
+import { DashboardIconDialog, IconPickerDialog } from './IconPickerDialog'
 import {
   addGroup,
-  type DropTarget,
   moveItem,
   removeGroup,
   renameGroup,
+  setGroupIcon,
 } from './layout'
+import { ItemName, RailTip, sidebarItemClass } from './SidebarItem'
+import {
+  DashboardItem,
+  type Dnd,
+  GroupSection,
+  RailGroup,
+} from './SidebarNodes'
 
 export const COLLAPSED_STORAGE_KEY = 'ninbi-sidebar-collapsed'
 
@@ -57,116 +52,123 @@ function writeCollapsed(ids: string[]) {
   }
 }
 
-/** Arrastar nativo: `draggable` e `dropOn` ligam um elemento ao arraste da lista. */
-interface Dnd {
-  draggable: (id: string) => {
-    draggable: true
-    onDragStart: (event: DragEvent) => void
-  }
-  dropOn: (target: DropTarget) => {
-    onDragOver: (event: DragEvent) => void
-    onDrop: (event: DragEvent) => void
-  }
+/** Recolhido, nada se arrasta (MENU-20); o link também não, que por padrão é arrastável. */
+const NO_DND: Dnd = {
+  draggable: () => ({ draggable: false }),
+  dropOn: () => ({}),
 }
 
-function DashboardItem({
-  node,
-  dnd,
-  dropTarget = true,
-}: {
-  node: SidebarDashboardNode
-  dnd: Dnd
-  dropTarget?: boolean
-}) {
-  return (
-    <NavLink
-      to={`/dashboards/${node.id}`}
-      className={sidebarItemClass}
-      {...dnd.draggable(node.id)}
-      {...(dropTarget ? dnd.dropOn({ before: node.id }) : {})}
-    >
-      <span title={node.name} className="min-w-0 truncate">
-        {node.name}
-      </span>
-    </NavLink>
-  )
-}
-
-function GroupSection({
-  group,
-  collapsed,
-  onToggle,
-  onRename,
-  onRemove,
-  dnd,
-}: {
-  group: SidebarGroupNode
-  collapsed: boolean
-  onToggle: () => void
-  onRename: () => void
-  onRemove: () => void
-  dnd: Dnd
-}) {
-  const Chevron = collapsed ? ChevronRight : ChevronDown
-  return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-1">
+function ListError({ rail, onRetry }: { rail: boolean; onRetry: () => void }) {
+  if (rail) {
+    return (
+      <RailTip rail label={MESSAGES.dashboardsLoadFailed}>
         <button
           type="button"
-          aria-expanded={!collapsed}
-          onClick={onToggle}
-          {...dnd.draggable(group.id)}
-          {...dnd.dropOn({ intoGroup: group.id })}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-control px-3 py-2 text-left font-medium text-muted-foreground text-sm hover:bg-card-elevated hover:text-foreground"
+          onClick={onRetry}
+          className={sidebarItemClass({ rail })}
         >
-          <Chevron className="size-4 shrink-0" aria-hidden="true" />
-          <span title={group.name} className="min-w-0 truncate">
-            {group.name}
-          </span>
+          <RotateCw className="text-destructive" aria-hidden="true" />
+          <ItemName name="Tentar novamente" rail />
         </button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={`Ações do grupo ${group.name}`}
-            >
-              <MoreHorizontal aria-hidden="true" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={onRename}>
-              Renomear grupo
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={onRemove}>
-              Excluir grupo
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-      {!collapsed && (
-        <div className="flex flex-col gap-1 pl-3">
-          {group.items.length === 0 ? (
-            <p className="px-3 py-1 text-muted-foreground text-sm">
-              {MESSAGES.groupEmpty}
-            </p>
-          ) : (
-            group.items.map((item) => (
-              <DashboardItem key={item.id} node={item} dnd={dnd} />
-            ))
-          )}
-        </div>
-      )}
+      </RailTip>
+    )
+  }
+  return (
+    <div className="flex flex-col items-start gap-2 px-1">
+      <p role="alert" className="text-destructive text-sm">
+        {MESSAGES.dashboardsLoadFailed}
+      </p>
+      <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+        Tentar novamente
+      </Button>
     </div>
   )
 }
 
+function ListSkeleton({ rail }: { rail: boolean }) {
+  const className = rail ? 'size-11 rounded-[6px]' : 'h-11 w-full rounded-[6px]'
+  return (
+    <>
+      <Skeleton className={className} />
+      <Skeleton className={className} />
+      <Skeleton className={className} />
+    </>
+  )
+}
+
+function NodeIconDialog({
+  node,
+  onPickForGroup,
+  onClose,
+}: {
+  node: SidebarDashboardNode | SidebarGroupNode
+  onPickForGroup: (icon: SidebarIcon | null) => void
+  onClose: () => void
+}) {
+  if (node.type === 'dashboard') {
+    return <DashboardIconDialog dashboard={node} onClose={onClose} />
+  }
+  return (
+    <IconPickerDialog
+      name={node.name}
+      current={node.icon}
+      resetLabel={MESSAGES.iconUseFolder}
+      onPick={onPickForGroup}
+      onClose={onClose}
+    />
+  )
+}
+
+function SharedSection({
+  items,
+  rail,
+  dnd,
+  onChangeIcon,
+}: {
+  items: SidebarDashboardNode[]
+  rail: boolean
+  dnd: Dnd
+  onChangeIcon: (node: SidebarDashboardNode) => void
+}) {
+  if (items.length === 0) return null
+  return (
+    <section
+      aria-labelledby="sidebar-shared-title"
+      className="mt-2 flex flex-col gap-1.5"
+    >
+      <h2
+        id="sidebar-shared-title"
+        className={
+          rail
+            ? 'sr-only'
+            : 'px-3 py-1 font-medium text-muted-foreground text-xs'
+        }
+      >
+        {MESSAGES.sharedWithMe}
+      </h2>
+      {items.map((item) => (
+        <DashboardItem
+          key={item.id}
+          node={item}
+          rail={rail}
+          dnd={dnd}
+          dropTarget={false}
+          onChangeIcon={onChangeIcon}
+        />
+      ))}
+    </section>
+  )
+}
+
 /** Dashboards soltos e grupos do usuário, dentro da área que rola da sidebar. */
-export function SidebarDashboards() {
+export function SidebarDashboards({ rail = false }: { rail?: boolean }) {
   const { user } = useSession()
   const sidebar = useSidebar()
   const save = useSaveSidebar()
+  const saveIcon = useSaveSidebar(MESSAGES.iconSaveFailed)
+  const [iconOf, setIconOf] = useState<
+    SidebarDashboardNode | SidebarGroupNode | null
+  >(null)
   const [collapsed, setCollapsed] = useState<string[]>(readCollapsed)
   const [newDashboardOpen, setNewDashboardOpen] = useState(false)
   const dragged = useRef<string | null>(null)
@@ -183,7 +185,7 @@ export function SidebarDashboards() {
     writeCollapsed(next)
   }
 
-  const dnd: Dnd = {
+  const liveDnd: Dnd = {
     draggable: (id) => ({
       draggable: true,
       onDragStart: (event) => {
@@ -206,10 +208,22 @@ export function SidebarDashboards() {
     }),
   }
 
+  const dnd = rail ? NO_DND : liveDnd
+
   return (
-    <div className="flex min-h-full flex-col gap-1">
+    <div className="flex min-h-full flex-col gap-1.5">
       {newDashboardOpen && (
         <NewDashboardDialog open onOpenChange={setNewDashboardOpen} />
+      )}
+      {iconOf && (
+        <NodeIconDialog
+          node={iconOf}
+          onClose={() => setIconOf(null)}
+          onPickForGroup={(icon) =>
+            sidebar.data &&
+            saveIcon.mutate(setGroupIcon(sidebar.data, iconOf.id, icon))
+          }
+        />
       )}
       {groupDialog && (
         <GroupNameDialog
@@ -228,52 +242,50 @@ export function SidebarDashboards() {
           }}
         />
       )}
-      <div className="flex flex-col gap-1 pb-2">
+      <div className="flex flex-col gap-1.5 pb-2">
         {canCreate && (
-          <Button
-            type="button"
-            variant="ghost"
-            className="justify-start"
-            onClick={() => setNewDashboardOpen(true)}
-          >
-            <Plus aria-hidden="true" />
-            Novo dashboard
-          </Button>
+          <RailTip rail={rail} label="Novo dashboard">
+            <button
+              type="button"
+              className={sidebarItemClass({ rail })}
+              onClick={() => setNewDashboardOpen(true)}
+            >
+              <Plus aria-hidden="true" />
+              <ItemName name="Novo dashboard" rail={rail} />
+            </button>
+          </RailTip>
         )}
-        <Button
-          type="button"
-          variant="ghost"
-          className="justify-start"
-          onClick={() => setGroupDialog({ mode: 'new' })}
-        >
-          <FolderPlus aria-hidden="true" />
-          Novo grupo
-        </Button>
+        {!rail && (
+          <button
+            type="button"
+            className={sidebarItemClass({})}
+            onClick={() => setGroupDialog({ mode: 'new' })}
+          >
+            <FolderPlus aria-hidden="true" />
+            <ItemName name="Novo grupo" rail={false} />
+          </button>
+        )}
       </div>
       {sidebar.isError ? (
-        <div className="flex flex-col items-start gap-2 px-1">
-          <p role="alert" className="text-destructive text-sm">
-            {MESSAGES.dashboardsLoadFailed}
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => sidebar.refetch()}
-          >
-            Tentar novamente
-          </Button>
-        </div>
+        <ListError rail={rail} onRetry={() => void sidebar.refetch()} />
       ) : !sidebar.data ? (
-        <div className="flex flex-col gap-2 px-1">
-          <Skeleton className="h-8 w-full" />
-          <Skeleton className="h-8 w-full" />
-          <Skeleton className="h-8 w-full" />
-        </div>
+        <ListSkeleton rail={rail} />
       ) : (
         <>
-          {sidebar.data.items.map((item) =>
-            item.type === 'group' ? (
+          {sidebar.data.items.map((item) => {
+            if (item.type === 'dashboard') {
+              return (
+                <DashboardItem
+                  key={item.id}
+                  node={item}
+                  rail={rail}
+                  dnd={dnd}
+                  onChangeIcon={setIconOf}
+                />
+              )
+            }
+            if (rail) return <RailGroup key={item.id} group={item} />
+            return (
               <GroupSection
                 key={item.id}
                 group={item}
@@ -284,33 +296,18 @@ export function SidebarDashboards() {
                   sidebar.data &&
                   save.mutate(removeGroup(sidebar.data, item.id))
                 }
+                onChangeIcon={() => setIconOf(item)}
+                onChangeDashboardIcon={setIconOf}
                 dnd={dnd}
               />
-            ) : (
-              <DashboardItem key={item.id} node={item} dnd={dnd} />
-            ),
-          )}
-          {sidebar.data.shared.length > 0 && (
-            <section
-              aria-labelledby="sidebar-shared-title"
-              className="mt-2 flex flex-col gap-1"
-            >
-              <h2
-                id="sidebar-shared-title"
-                className="px-3 py-1 font-medium text-muted-foreground text-xs"
-              >
-                {MESSAGES.sharedWithMe}
-              </h2>
-              {sidebar.data.shared.map((item) => (
-                <DashboardItem
-                  key={item.id}
-                  node={item}
-                  dnd={dnd}
-                  dropTarget={false}
-                />
-              ))}
-            </section>
-          )}
+            )
+          })}
+          <SharedSection
+            items={sidebar.data.shared}
+            rail={rail}
+            dnd={dnd}
+            onChangeIcon={setIconOf}
+          />
           <div
             data-testid="sidebar-end"
             className="min-h-8 flex-1"

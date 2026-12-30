@@ -1,20 +1,77 @@
-import { House, Menu, Settings } from 'lucide-react'
+import { MESSAGES } from '@ninbi/contracts'
+import {
+  House,
+  type LucideIcon,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Settings,
+} from 'lucide-react'
 import { useState } from 'react'
-import { NavLink, useLocation } from 'react-router'
+import { NavLink, useLocation, useMatch } from 'react-router'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { useSession } from '@/features/auth/useSession'
 import { visibleSettingsTabs } from '@/features/settings/settingsTabs'
 import { SidebarDashboards } from '@/features/sidebar/SidebarDashboards'
+import {
+  ItemName,
+  RailTip,
+  sidebarItemClass,
+} from '@/features/sidebar/SidebarItem'
 import { cn } from '@/lib/utils'
 import { BrandMark } from './BrandMark'
 import { ThemeToggle } from './ThemeToggle'
+import { useSidebarRail } from './useSidebarRail'
 
-/** Classes de um item da sidebar; o ativo ganha o gradiente da marca. */
-export function sidebarItemClass({ isActive }: { isActive: boolean }) {
-  return cn(
-    'flex items-center gap-3 rounded-control px-3 py-2.5 font-medium text-sm transition-colors',
-    isActive
-      ? 'bg-[image:var(--gradient-brand)] text-primary-foreground'
-      : 'text-muted-foreground hover:bg-card-elevated hover:text-foreground',
+function PageLink({
+  to,
+  end = false,
+  icon: Icon,
+  name,
+  rail,
+}: {
+  to: string
+  end?: boolean
+  icon: LucideIcon
+  name: string
+  rail: boolean
+}) {
+  const isActive = useMatch({ path: to, end }) !== null
+  return (
+    <RailTip rail={rail} label={name}>
+      <NavLink
+        to={to}
+        end={end}
+        className={sidebarItemClass({ isActive, rail })}
+      >
+        <Icon aria-hidden="true" />
+        <ItemName name={name} rail={rail} />
+      </NavLink>
+    </RailTip>
+  )
+}
+
+function RailToggle({
+  rail,
+  onToggle,
+}: {
+  rail: boolean
+  onToggle: () => void
+}) {
+  const label = rail ? MESSAGES.menuExpand : MESSAGES.menuCollapse
+  const Icon = rail ? PanelLeftOpen : PanelLeftClose
+  return (
+    <RailTip rail={rail} label={label}>
+      <button
+        type="button"
+        aria-label={label}
+        title={rail ? undefined : label}
+        onClick={onToggle}
+        className="grid size-11 shrink-0 place-items-center rounded-[6px] text-muted-foreground outline-none hover:bg-card-elevated hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <Icon className="size-5" aria-hidden="true" />
+      </button>
+    </RailTip>
   )
 }
 
@@ -24,38 +81,56 @@ export function Sidebar() {
   const expanded = expandedOn === key
   const { user } = useSession()
   const showSettings = !!user && visibleSettingsTabs(user.role).length > 0
+  const { rail, canToggle, toggle } = useSidebarRail()
 
   return (
-    <nav
-      aria-label="Barra lateral"
-      data-expanded={expanded}
-      className="ocean-nav flex w-60 shrink-0 flex-col gap-4 border-border border-r bg-sidebar p-4"
-    >
-      <div className="flex items-center justify-between">
-        <BrandMark className="px-2 pt-1" />
-        <button
-          type="button"
-          className="mobile-menu rounded-control p-2"
-          aria-label="Menu de navegação"
-          aria-expanded={expanded}
-          onClick={() => setExpandedOn(expanded ? null : key)}
+    <TooltipProvider>
+      <nav
+        aria-label="Barra lateral"
+        data-expanded={expanded}
+        data-rail={rail}
+        className={cn(
+          'ocean-nav flex shrink-0 flex-col gap-4 border-border border-r bg-sidebar p-4',
+          rail ? 'w-[72px]' : 'w-64',
+        )}
+      >
+        <div
+          className={cn(
+            'flex items-center',
+            rail ? 'flex-col gap-3' : 'justify-between',
+          )}
         >
-          <Menu aria-hidden="true" />
-        </button>
-      </div>
-      <NavLink to="/" end className={sidebarItemClass}>
-        <House className="size-4" aria-hidden="true" /> Visão geral
-      </NavLink>
-      <ThemeToggle />
-      <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
-        <SidebarDashboards />
-      </div>
-      {showSettings && (
-        <NavLink to="/configuracoes" className={sidebarItemClass}>
-          <Settings className="size-4" aria-hidden="true" />
-          Configurações
-        </NavLink>
-      )}
-    </nav>
+          <BrandMark symbolOnly={rail} className={rail ? '' : 'px-2 pt-1'} />
+          {canToggle && <RailToggle rail={rail} onToggle={toggle} />}
+          <button
+            type="button"
+            className="mobile-menu rounded-control p-2"
+            aria-label="Menu de navegação"
+            aria-expanded={expanded}
+            onClick={() => setExpandedOn(expanded ? null : key)}
+          >
+            <Menu aria-hidden="true" />
+          </button>
+        </div>
+        <PageLink to="/" end icon={House} name="Visão geral" rail={rail} />
+        <ThemeToggle rail={rail} />
+        <div
+          className={cn(
+            'flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto',
+            rail && '[scrollbar-width:none]',
+          )}
+        >
+          <SidebarDashboards rail={rail} />
+        </div>
+        {showSettings && (
+          <PageLink
+            to="/configuracoes"
+            icon={Settings}
+            name="Configurações"
+            rail={rail}
+          />
+        )}
+      </nav>
+    </TooltipProvider>
   )
 }

@@ -71,7 +71,15 @@ describe('DashboardPage', () => {
     const dashboard = twoTabs()
     const { user } = open(
       '/',
-      sidebarHandler([{ type: 'dashboard', id: 'd-1', name: 'Vendas' }]),
+      sidebarHandler([
+        {
+          type: 'dashboard',
+          id: 'd-1',
+          name: 'Vendas',
+          icon: null,
+          canChangeIcon: true,
+        },
+      ]),
       getDashboard(dashboard),
       runHandler([]),
     )

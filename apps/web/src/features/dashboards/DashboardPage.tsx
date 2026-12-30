@@ -64,6 +64,7 @@ import {
 import { useAutoRefresh } from '@/features/refresh/useAutoRefresh'
 import { ShareDialog } from '@/features/sharing/ShareDialog'
 import { TopBarAction } from '@/features/shell/TopBar'
+import { DashboardIconDialog } from '@/features/sidebar/IconPickerDialog'
 import {
   hasWidgetQuery,
   widgetResultKey,
@@ -248,6 +249,7 @@ function DashboardViewBody({
   onNotFound: () => void
 }) {
   const queryClient = useQueryClient()
+  const [iconOpen, setIconOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
   const { user: sessionUser } = useSession()
@@ -535,6 +537,9 @@ function DashboardViewBody({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => setIconOpen(true)}>
+                  {MESSAGES.iconChange}
+                </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setDeleteOpen(true)}>
                   Excluir
                 </DropdownMenuItem>
@@ -543,6 +548,12 @@ function DashboardViewBody({
           )}
         </div>
       </div>
+      {iconOpen && (
+        <DashboardIconDialog
+          dashboard={dashboard}
+          onClose={() => setIconOpen(false)}
+        />
+      )}
       {shareOpen && (
         <ShareDialog
           dashboardId={dashboard.id}

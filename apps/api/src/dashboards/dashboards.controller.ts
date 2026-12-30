@@ -12,9 +12,11 @@ import {
 import {
   type DashboardCreateInput,
   type DashboardDto,
+  type DashboardIconInput,
   type DashboardSaveInput,
   type DashboardSummaryDto,
   dashboardCreateSchema,
+  dashboardIconSchema,
   dashboardSaveSchema,
 } from '@ninbi/contracts'
 import { CurrentUser, RequirePermission } from '../auth/decorators'
@@ -61,6 +63,17 @@ export class DashboardsController {
     body: DashboardSaveInput,
   ): Promise<DashboardDto> {
     return this.dashboards.save(user, id, body)
+  }
+
+  @Put(':id/icon')
+  @HttpCode(204)
+  setIcon(
+    @CurrentUser() user: SessionUser,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(dashboardIconSchema))
+    body: DashboardIconInput,
+  ): Promise<void> {
+    return this.dashboards.setIcon(user, id, body.icon)
   }
 
   @Delete(':id')

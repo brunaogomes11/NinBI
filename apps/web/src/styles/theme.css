@@ -275,12 +275,22 @@
   color: var(--muted-foreground);
 }
 .ocean-nav {
+  transition: width 150ms ease;
   background:
     linear-gradient(to bottom, var(--sidebar) 0%, transparent 95%) bottom / 100%
     5rem no-repeat,
     url("/brand/waves.webp") left bottom / auto 5rem no-repeat,
     var(--sidebar);
   padding-bottom: 3.5rem;
+}
+.ocean-nav[data-rail="true"] {
+  padding: 1rem 13px;
+  background: var(--sidebar);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ocean-nav {
+    transition: none;
+  }
 }
 .ocean-nav > div:first-child {
   padding-block: 0.75rem 1.25rem;

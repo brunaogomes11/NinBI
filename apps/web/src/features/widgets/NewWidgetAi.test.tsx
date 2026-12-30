@@ -62,7 +62,15 @@ function open(configured: boolean, ...handlers: RequestHandler[]) {
       http.get('/api/ai/status', () => HttpResponse.json({ configured })),
       setupStatusHandler(false),
       sessionHandler(makeUser()),
-      sidebarHandler([{ type: 'dashboard', id: 'd-1', name: 'Vendas' }]),
+      sidebarHandler([
+        {
+          type: 'dashboard',
+          id: 'd-1',
+          name: 'Vendas',
+          icon: null,
+          canChangeIcon: true,
+        },
+      ]),
       connectionsHandler([makeConnection({ id: 'c-1', name: 'Vendas' })]),
       http.get('/api/dashboards/d-1', () => HttpResponse.json(makeDashboard())),
       http.post('/api/dashboards/:id/query', () =>

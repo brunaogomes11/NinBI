@@ -384,7 +384,15 @@ describe('Pedir à IA com filtros na página', () => {
         http.post(URL_PATH, () => ndjson([doneEvent({ cypher })])),
         setupStatusHandler(false),
         sessionHandler(makeUser({ role: 'ADMIN' })),
-        sidebarHandler([{ type: 'dashboard', id: 'd-1', name: 'Vendas' }]),
+        sidebarHandler([
+          {
+            type: 'dashboard',
+            id: 'd-1',
+            name: 'Vendas',
+            icon: null,
+            canChangeIcon: true,
+          },
+        ]),
         connectionsHandler([makeConnection({ id: 'c-1', name: 'Vendas' })]),
         http.get('/api/dashboards/d-1', () =>
           HttpResponse.json(makeDashboard({ filters: [CATEGORIA] })),
@@ -443,7 +451,15 @@ describe('Resultado da IA por tipo de conexão', () => {
         ),
         setupStatusHandler(false),
         sessionHandler(makeUser({ role: 'ADMIN' })),
-        sidebarHandler([{ type: 'dashboard', id: 'd-1', name: 'Vendas' }]),
+        sidebarHandler([
+          {
+            type: 'dashboard',
+            id: 'd-1',
+            name: 'Vendas',
+            icon: null,
+            canChangeIcon: true,
+          },
+        ]),
         connectionsHandler([
           makeConnection({ id: 'c-1', name: 'Vendas', type: 'POSTGRES' }),
         ]),

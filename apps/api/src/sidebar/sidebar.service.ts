@@ -8,7 +8,10 @@ import type {
 import { eq, inArray } from 'drizzle-orm'
 import type { SessionUser } from '../auth/session.service'
 import { Clock } from '../common/clock'
-import { DashboardAccessService } from '../dashboard-access/dashboard-access.service'
+import {
+  DashboardAccessService,
+  managesDashboard,
+} from '../dashboard-access/dashboard-access.service'
 import { type AppDatabase, DB } from '../database/database.module'
 import { dashboards, sidebarLayouts } from '../database/schema'
 
@@ -66,7 +69,7 @@ export class SidebarService {
   /**
    * Cruza o documento gravado com o que o usuário alcança hoje: tira os que sumiram,
    * acrescenta no fim, soltos, os próprios que faltam, separa os compartilhados que
-   * o usuário ainda não organizou em `shared` (AD-051) e põe o nome atual (AD-042).
+   * o usuário ainda não organizou em `shared` (AD-051) e põe o nome e o ícone atuais (AD-042, AD-155).
    */
   private async assemble(
     user: SessionUser,
@@ -74,21 +77,32 @@ export class SidebarService {
   ): Promise<SidebarDto> {
     const reachableIds = await this.access.sidebarDashboardIds(user)
     const sharedIds = new Set(await this.access.sharedDashboardIds(user))
-    const names = new Map<string, string>()
+    const found = new Map<string, SidebarDashboardNode>()
     if (reachableIds.length) {
       const rows = await this.db
-        .select({ id: dashboards.id, name: dashboards.name })
+        .select({
+          id: dashboards.id,
+          name: dashboards.name,
+          icon: dashboards.icon,
+          ownerId: dashboards.ownerId,
+        })
         .from(dashboards)
         .where(inArray(dashboards.id, reachableIds))
-      for (const row of rows) names.set(row.id, row.name)
+      for (const { ownerId, ...row } of rows) {
+        found.set(row.id, {
+          type: 'dashboard',
+          ...row,
+          canChangeIcon: managesDashboard(user, ownerId),
+        })
+      }
     }
 
     const placed = new Set<string>()
     const node = (id: string): SidebarDashboardNode[] => {
-      const name = names.get(id)
-      if (name === undefined || placed.has(id)) return []
+      const dashboard = found.get(id)
+      if (!dashboard || placed.has(id)) return []
       placed.add(id)
-      return [{ type: 'dashboard', id, name }]
+      return [dashboard]
     }
 
     const items: SidebarDto['items'] = layout.items.flatMap(
@@ -98,6 +112,7 @@ export class SidebarService {
           type: 'group',
           id: item.id,
           name: item.name,
+          icon: item.icon ?? null,
           items: item.items.flatMap((child) => node(child.id)),
         }
         return [group]

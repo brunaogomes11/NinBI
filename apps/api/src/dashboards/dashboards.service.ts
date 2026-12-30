@@ -8,6 +8,7 @@ import {
   type DashboardSummaryDto,
   extractParameterNames,
   MESSAGES,
+  type SidebarIcon,
 } from '@ninbi/contracts'
 import { and, asc, eq, inArray, ne } from 'drizzle-orm'
 import type { SessionUser } from '../auth/session.service'
@@ -221,6 +222,19 @@ export class DashboardsService {
     return this.load(access.dashboardId, access)
   }
 
+  /** Dono ou Admin (AD-155). Não muda `version`: não derruba a edição aberta de outra pessoa. */
+  async setIcon(
+    user: SessionUser,
+    dashboardId: string,
+    icon: SidebarIcon | null,
+  ): Promise<void> {
+    const access = await this.access.assert(user, dashboardId, 'share')
+    await this.db
+      .update(dashboards)
+      .set({ icon })
+      .where(eq(dashboards.id, access.dashboardId))
+  }
+
   async remove(user: SessionUser, dashboardId: string): Promise<void> {
     const access = await this.access.assert(user, dashboardId, 'delete')
     await this.db
@@ -275,6 +289,7 @@ export class DashboardsService {
       .select({
         id: dashboards.id,
         name: dashboards.name,
+        icon: dashboards.icon,
         version: dashboards.version,
         updatedAt: dashboards.updatedAt,
         ownerId: dashboards.ownerId,
@@ -309,6 +324,7 @@ export class DashboardsService {
     return {
       id: row.id,
       name: row.name,
+      icon: row.icon,
       version: row.version,
       updatedAt: row.updatedAt.toISOString(),
       ownerId: row.ownerId,
