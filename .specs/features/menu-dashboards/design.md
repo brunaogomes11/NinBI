@@ -1,7 +1,7 @@
 # Menu dos Dashboards Design
 
 **Spec**: `.specs/features/menu-dashboards/spec.md`
-**Status**: Rascunho, aguardando aprovação
+**Status**: Approved (2026-12-30)
 **Mockup**: `.specs/features/menu-dashboards/mockup.html` (arrastar, criar, renomear e excluir já existem no produto e não funcionam no mockup)
 
 ## Dados

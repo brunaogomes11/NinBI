@@ -1,6 +1,6 @@
 # Estilo das Abas Specification
 
-**Approved**: pendente. Estilo escolhido em 2026-12-30 - user: "Estilo das abas: b - pasta". Falta aprovar os comportamentos marcados com `n` abaixo.
+**Approved**: 2026-12-30 - user: "Aprovo as três specs, só saas." Estilo escolhido no mesmo dia: "Estilo das abas: b - pasta".
 
 ## Problem Statement
 
@@ -42,12 +42,12 @@ Escolhido: **B. Pasta**. `mockup.html` mostra só ele, com widgets dentro da mol
 | Assumption / decision | Chosen default | Rationale | Confirmed? |
 | --------------------- | -------------- | --------- | ---------- |
 | Estilo | B. Pasta | Escolha do usuário | y |
-| Fundo da moldura | O da página, não o dos cards | Com o fundo dos cards, os widgets sumiriam na moldura | n - suposição do design |
-| Onde ficam as ações | Lápis e lixeira dentro da aba ativa; as outras mostram só o nome | Visível sem poluir; clicar na aba já revela as ações dela | n - suposição do design |
-| Fora da edição | Botão "Editar abas" no fim da barra, só para quem pode editar; entra no modo de edição do dashboard | Hoje não há pista nenhuma | n - suposição do design |
-| Renomear | No próprio lugar, sem janela | Menos passos | n - suposição do design |
-| Aba nova | Já nasce com o nome em edição | "Aba 3" quase sempre é trocado | n - suposição do design |
-| Aba ativa após excluir | A seguinte; se era a última, a anterior | Hoje volta sempre para a primeira | n - suposição do design |
+| Fundo da moldura | O da página, não o dos cards | Com o fundo dos cards, os widgets sumiriam na moldura | y - aprovado com a spec |
+| Onde ficam as ações | Lápis e lixeira dentro da aba ativa; as outras mostram só o nome | Visível sem poluir; clicar na aba já revela as ações dela | y - aprovado com a spec |
+| Fora da edição | Botão "Editar abas" no fim da barra, só para quem pode editar; entra no modo de edição do dashboard | Hoje não há pista nenhuma | y - aprovado com a spec |
+| Renomear | No próprio lugar, sem janela | Menos passos | y - aprovado com a spec |
+| Aba nova | Já nasce com o nome em edição | "Aba 3" quase sempre é trocado | y - aprovado com a spec |
+| Aba ativa após excluir | A seguinte; se era a última, a anterior | Hoje volta sempre para a primeira | y - aprovado com a spec |
 
 ## Acceptance Criteria
 
@@ -91,6 +91,4 @@ Escolhido: **B. Pasta**. `mockup.html` mostra só ele, com widgets dentro da mol
 
 **Dashboards já salvos:** nada muda nos dados nem no contrato da API.
 
-## Open questions
-
-Nenhuma sobre o estilo. Falta o usuário aprovar as suposições marcadas com `n`.
+**Open questions:** none.

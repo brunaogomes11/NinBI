@@ -1,6 +1,6 @@
 # Menu dos Dashboards Specification
 
-**Approved**: pendente. Pergunta 1 respondida em 2026-12-30 - user: "Administrador do dashboard/do tenant pode modificar os ícones." Falta aprovar os itens marcados com `n`.
+**Approved**: 2026-12-30 - user: "Aprovo as três specs, só saas." Pergunta 1: "Administrador do dashboard/do tenant pode modificar os ícones."
 
 ## Problem Statement
 
@@ -35,15 +35,15 @@ Pedido do usuário: "Menu dos dashboards personalizavel com icones e retratil. b
 | Assumption / decision | Chosen default | Rationale | Confirmed? |
 | --------------------- | -------------- | --------- | ---------- |
 | Ícone do dashboard | É do dashboard, igual para todos | Resposta à pergunta 1 | y |
-| Quem é "administrador do dashboard" | O dono. Com o Admin da organização, são os mesmos que hoje podem excluir e compartilhar; "pode editar" não basta | Leitura da resposta | n - suposição do design |
-| Ícone do grupo | De cada usuário | O grupo só existe na sidebar de quem o criou (AD-013); ninguém mais o vê | n - suposição do design |
-| Quando o ícone é gravado | Na hora, sem entrar em edição | Não mexe no conteúdo do dashboard nem conflita com quem o edita | n - suposição do design |
-| Sem ícone escolhido | Dashboard mostra as iniciais do nome ("Recursos humanos" vira "RH"); grupo mostra a pasta | Um ícone padrão igual para todos deixaria o menu recolhido ilegível | n - suposição do design |
-| Lista de ícones | 40 ícones do Lucide, já instalado, com nome e busca em português | Sem dependência nova | n - suposição do design |
-| Grupo com o menu recolhido | Um ícone só; clicar abre ao lado a lista com os nomes | Mantém o menu curto | n - suposição do design |
-| Recolhido ou expandido | Lembrado por navegador | Depende da tela, como já é com os grupos (AD-042) | n - suposição do design |
-| Largura expandida | 256 px, no lugar de 240 | Compensa o espaço do ícone e do "…" | n - suposição do design |
-| Celular | Não recolhe; segue o menu atual, com ícones e nomes | Ali o menu já fica escondido | n - suposição do design |
+| Quem é "administrador do dashboard" | O dono. Com o Admin da organização, são os mesmos que hoje podem excluir e compartilhar; "pode editar" não basta | Leitura da resposta | y - aprovado com a spec |
+| Ícone do grupo | De cada usuário | O grupo só existe na sidebar de quem o criou (AD-013); ninguém mais o vê | y - aprovado com a spec |
+| Quando o ícone é gravado | Na hora, sem entrar em edição | Não mexe no conteúdo do dashboard nem conflita com quem o edita | y - aprovado com a spec |
+| Sem ícone escolhido | Dashboard mostra as iniciais do nome ("Recursos humanos" vira "RH"); grupo mostra a pasta | Um ícone padrão igual para todos deixaria o menu recolhido ilegível | y - aprovado com a spec |
+| Lista de ícones | 40 ícones do Lucide, já instalado, com nome e busca em português | Sem dependência nova | y - aprovado com a spec |
+| Grupo com o menu recolhido | Um ícone só; clicar abre ao lado a lista com os nomes | Mantém o menu curto | y - aprovado com a spec |
+| Recolhido ou expandido | Lembrado por navegador | Depende da tela, como já é com os grupos (AD-042) | y - aprovado com a spec |
+| Largura expandida | 256 px, no lugar de 240 | Compensa o espaço do ícone e do "…" | y - aprovado com a spec |
+| Celular | Não recolhe; segue o menu atual, com ícones e nomes | Ali o menu já fica escondido | y - aprovado com a spec |
 
 ## Acceptance Criteria
 
@@ -85,6 +85,4 @@ Pedido do usuário: "Menu dos dashboards personalizavel com icones e retratil. b
 
 **O que já está salvo:** dashboards e sidebars continuam válidos e, até alguém escolher um ícone, mostram iniciais e pastas [MENU-25]
 
-## Open questions
-
-Nenhuma. Falta o usuário aprovar as suposições marcadas com `n`.
+**Open questions:** none.

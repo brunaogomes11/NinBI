@@ -1,7 +1,7 @@
 # SaaS Multitenant Design
 
 **Spec**: `.specs/features/saas-multitenant/spec.md`
-**Status**: Rascunho, aguardando a pergunta 1 e a aprovação
+**Status**: Approved (2026-12-30), só SaaS
 **Mockup**: `.specs/features/saas-multitenant/mockup.html` (criar conta, confirmação, convite, seletor, membros, organização e operador)
 
 ## Modelo de dados
@@ -56,7 +56,7 @@ Rodam sem organização, por um acesso separado e com lista fechada: login, sess
 
 Em uma transação: cria as tabelas, a organização e os membros; adiciona as colunas como nulas, preenche, torna obrigatórias; troca chaves e índices; liga o RLS. `users.role` e `users.status` só são removidas em uma versão seguinte, para permitir voltar a imagem anterior.
 
-Grants existentes recebem a única organização. Instalação nova, sem usuários, não ganha organização na migração: ela nasce no primeiro acesso.
+Grants existentes recebem a única organização. Instalação nova, sem usuários, não ganha organização na migração: ela nasce no primeiro acesso (fases 1 e 2) ou no cadastro (da fase 3 em diante).
 
 ## Saída para a rede (SEG-01, SEG-02)
 
@@ -68,11 +68,11 @@ Grants existentes recebem a única organização. Instalação nova, sem usuári
 | LLM com URL própria (Ollama, compatível com OpenAI) e servidor MCP | `fetch` com a resolução de nome controlada |
 | Neo4j | Ver riscos |
 
-No modo `self-hosted` a regra fica desligada: usar banco na rede local é o caso normal.
+Exceção: `NINBI_ALLOWED_PRIVATE_HOSTS` (nomes e redes CIDR, definida pelo operador) libera destinos privados. Serve ao desenvolvimento, aos testes de integração e aos bancos internos que a instalação atual já usa. **Antes da fase 4, listar as conexões existentes com endereço privado e liberá-las, ou elas param.**
 
 ## Riscos e o que verificar antes de codar
 
-- **Neo4j com roteamento.** Em `neo4j://`, o servidor devolve outros endereços para o driver usar, que podem ser internos. Verificar se o driver permite filtrá-los; se não, aceitar só `bolt` no modo `saas`, conferindo antes se o Aura funciona assim.
+- **Neo4j com roteamento.** Em `neo4j://`, o servidor devolve outros endereços para o driver usar, que podem ser internos. Verificar se o driver permite filtrá-los; se não, aceitar só `bolt`, conferindo antes se o Aura funciona assim.
 - **Segunda barreira na hospedagem.** Além do código, bloquear no servidor (Coolify) a saída do container da API para a rede interna, exceto o PostgreSQL dela. Fica a cargo do operador.
 - **Volume da fase 1.** São cerca de 160 acessos ao banco em 28 arquivos da API, e a maioria muda. É a fase mais arriscada, por isso vai sozinha e sem mudança visível.
 - **Chave única de cifra.** `NINBI_ENCRYPTION_KEY` protege os segredos de todas as organizações. Chave por organização fica para depois.
@@ -82,7 +82,7 @@ No modo `self-hosted` a regra fica desligada: usar banco na rede local é o caso
 
 ## Configuração nova
 
-`NINBI_MODE`, `NINBI_SMTP_URL`, `NINBI_MAIL_FROM`, `NINBI_PLATFORM_ADMINS`, `NINBI_ORG_MAX_MEMBERS`, `NINBI_ORG_MAX_CONNECTIONS`, `NINBI_ORG_MAX_DASHBOARDS`, `NINBI_ORG_MAX_CONCURRENT_QUERIES`, `NINBI_USER_MAX_ORGS`. O envio de e-mail pede uma dependência nova (`nodemailer`).
+`NINBI_SIGNUP_ENABLED`, `NINBI_ALLOWED_PRIVATE_HOSTS`, `NINBI_SMTP_URL`, `NINBI_MAIL_FROM`, `NINBI_PLATFORM_ADMINS`, `NINBI_ORG_MAX_MEMBERS`, `NINBI_ORG_MAX_CONNECTIONS`, `NINBI_ORG_MAX_DASHBOARDS`, `NINBI_ORG_MAX_CONCURRENT_QUERIES`, `NINBI_USER_MAX_ORGS`. O envio de e-mail pede uma dependência nova (`nodemailer`).
 
 `NINBI_MAIL_FROM=norep-ninbi@gmail.com` entra só no `.env.example`, nunca como padrão no código: a conta ainda não existe e, até ser criada, o endereço pode ser de outra pessoa. Com Gmail, o SMTP exige a conta criada, verificação em duas etapas e uma senha de app, e há limite diário de envio. Antes de abrir ao público, vale trocar por um domínio próprio, para os e-mails não caírem no spam.
 

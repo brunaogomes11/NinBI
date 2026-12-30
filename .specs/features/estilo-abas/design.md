@@ -1,7 +1,7 @@
 # Estilo das Abas Design
 
 **Spec**: `.specs/features/estilo-abas/spec.md`
-**Status**: Rascunho; estilo B (Pasta) escolhido em 2026-12-30, aguardando aprovação da spec
+**Status**: Approved (2026-12-30)
 **Mockup**: `.specs/features/estilo-abas/mockup.html` (widgets ilustrativos; os do produto não mudam)
 
 ## Arquitetura
