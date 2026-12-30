@@ -78,7 +78,7 @@ function ActiveTabActions({
     <div
       data-tab-active
       style={{ order }}
-      className="tab-folder tab-folder-active flex h-[42px] shrink-0 items-center rounded-l-none border-l-0 pr-1"
+      className="tab-folder tab-folder-active tab-folder-end flex h-[42px] shrink-0 items-center pr-1"
     >
       <button
         type="button"
@@ -252,7 +252,7 @@ export function DashboardTabsBar({
                     'tab-folder max-w-[200px] shrink-0 truncate px-3.5 font-medium text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
                     index > 0 && 'ml-1',
                     selected ? 'tab-folder-active h-[42px]' : 'h-9',
-                    selected && editing && 'rounded-r-none border-r-0 pr-1.5',
+                    selected && editing && 'tab-folder-start pr-1.5',
                   )}
                 >
                   {tab.name}

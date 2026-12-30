@@ -84,7 +84,7 @@ export function Sidebar() {
   const { rail, canToggle, toggle } = useSidebarRail()
 
   return (
-    <TooltipProvider>
+    <TooltipProvider disableHoverableContent>
       <nav
         aria-label="Barra lateral"
         data-expanded={expanded}

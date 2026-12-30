@@ -329,6 +329,15 @@
   box-shadow: inset 0 3px 0 var(--accent-text);
   color: var(--foreground);
 }
+/* A aba ativa em edição são dois pedaços colados: o nome e as ações. */
+.tab-folder-start {
+  border-right: 0;
+  border-top-right-radius: 0;
+}
+.tab-folder-end {
+  border-left: 0;
+  border-top-left-radius: 0;
+}
 .tab-folder-frame {
   min-height: 180px;
   padding: 12px;
