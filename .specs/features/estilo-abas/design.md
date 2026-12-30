@@ -1,0 +1,37 @@
+# Estilo das Abas Design
+
+**Spec**: `.specs/features/estilo-abas/spec.md`
+**Status**: Rascunho, aguardando a escolha do estilo
+**Mockup**: `.specs/features/estilo-abas/mockup.html` (as abas são as mesmas nos cinco blocos: mudar em um muda em todos)
+
+## Arquitetura
+
+Só o web. Sem banco, API ou contrato.
+
+| Peça | Mudança |
+| ---- | ------- |
+| `DashboardTabsBar.tsx` | Novo desenho; ações na aba ativa; nome editável no lugar; sai o `DropdownMenu` e o uso de `GroupNameDialog` |
+| `DashboardTabsBar.tsx` (`TabsEdit`) | Continua com `onAdd`, `onRename`, `onRemove`; nova prop `onStartEdit`, presente só com permissão e fora da edição |
+| `DashboardPage.tsx` | Liga `onStartEdit` ao mesmo caminho do botão "Editar"; escolhe a aba ativa depois de excluir |
+| `draft.ts` | Função pura `tabAfterRemoval(tabs, removedId)` (ABA-12) |
+| `MESSAGES` | Textos novos |
+
+A validação do nome reaproveita o schema de nome curto (1 a 40) que `GroupNameDialog` já usa.
+
+## Acessibilidade
+
+Botões de ação não podem ser filhos de `role="tablist"`. O contêiner visual fica sem papel, e um `tablist` lista as abas por `aria-owns`; lápis e lixeira ficam fora dele na árvore acessível.
+
+Delete e F2 agem só com o foco na aba, nunca com o foco no campo do nome.
+
+## Testes existentes que mudam de expectativa
+
+`DashboardTabsEdit.test.tsx`: TAB-04, TAB-05 e TAB-06 abrem hoje "Menu da aba"; passam a usar lápis e lixeira, com as mesmas asserções de resultado.
+
+## Decisão a registrar na aprovação
+
+- Estilo escolhido, ações visíveis na aba ativa e renomear no próprio lugar. Próximo número livre de `AD-*` em `.specs/STATE.md`.
+
+## Riscos
+
+- Tirar o foco confirma o nome (ABA-07), mas clicar em "Cancelar" também tira o foco. O `pointerdown` de "Cancelar" precisa ser tratado antes do `blur`.
