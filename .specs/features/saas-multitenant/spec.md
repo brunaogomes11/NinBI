@@ -1,6 +1,6 @@
 # SaaS Multitenant Specification
 
-**Approved**: pendente
+**Approved**: pendente. Perguntas 2, 3 e 4 respondidas em 2026-12-30 - user: "Sim, uma pessoa pode ser dona de mais de uma organização."; "Não."; "Qualquer pessoa, iremos configurar o email smtp". Falta a pergunta 1 e aprovar os itens marcados com `n`.
 
 ## Problem Statement
 
@@ -41,7 +41,7 @@ As decisões novas só entram em `STATE.md` com a aprovação.
 
 | Feature | Reason |
 | ------- | ------ |
-| Cobrança, planos pagos, cartão, nota fiscal | Pergunta 3; merece spec própria depois que o isolamento estiver provado |
+| Cobrança, planos pagos, cartão, nota fiscal | O usuário decidiu deixar fora; merece spec própria depois que o isolamento estiver provado |
 | Subdomínio ou domínio próprio por cliente, marca do cliente | Não foi pedido; a URL com a organização resolve |
 | Login com Google, Microsoft ou SAML; segundo fator | Não foi pedido |
 | Banco ou servidor dedicado por cliente | Um banco só, com isolamento por linha |
@@ -54,11 +54,13 @@ As decisões novas só entram em `STATE.md` com a aprovação.
 | Assumption / decision | Chosen default | Rationale | Confirmed? |
 | --------------------- | -------------- | --------- | ---------- |
 | Self-hosted | Continua; `NINBI_MODE=self-hosted` (padrão) ou `saas` | Quem já instalou não é afetado; uma base de código só | n - **pergunta 1** |
-| Pessoa em várias organizações | Sim, com um seletor | Consultor de BI atende vários clientes; mudar depois exigiria migrar contas | n - **pergunta 2** |
-| Cobrança | Fora desta entrega; limites iguais para todos | Provar o isolamento antes de cobrar | n - **pergunta 3** |
-| Quem cria conta | Qualquer pessoa, confirmando o e-mail | É o "clientes criam conta" de `REQUISITOS.md` | n - **pergunta 4** |
+| Pessoa em várias organizações | Sim, com um seletor | Consultor de BI atende vários clientes; mudar depois exigiria migrar contas | y - pode ser dona de mais de uma |
+| Cobrança | Fora desta entrega; limites iguais para todos | Provar o isolamento antes de cobrar | y |
+| Quem cria conta | Qualquer pessoa, confirmando o e-mail | É o "clientes criam conta" de `REQUISITOS.md` | y |
 | Isolamento | Mesmo banco, coluna de organização e RLS do PostgreSQL como segunda barreira | Um filtro esquecido no código não vaza dados | n - suposição do design |
 | Organização na URL | `/o/<slug>/...`; o slug sai do nome, é único e não muda | Duas abas do navegador em organizações diferentes não se confundem | n - suposição do design |
+| Remetente | `norep-ninbi@gmail.com`, provisório, só como exemplo de configuração | Resposta do usuário: a conta ainda será criada | y - provisório |
+| Organizações por pessoa | Pode criar até 3; ser convidada não tem limite | Freia abuso no cadastro aberto; ajustável por variável | n - suposição do design |
 | E-mail | SMTP por variável de ambiente, obrigatório no modo `saas` | Confirmação, convite e senha esquecida dependem dele; hoje o NinBI não envia e-mail | n - suposição do design |
 | Senha provisória definida pelo Admin | Só no modo `self-hosted` | No SaaS, o Admin de um cliente tomaria a conta de alguém que também é de outro | n - suposição do design |
 | Limites iniciais por organização | 25 membros, 10 conexões, 100 dashboards, 10 consultas ao mesmo tempo; ajustáveis por variável | Impede que um cliente derrube os outros | n - suposição do design |
@@ -109,7 +111,7 @@ As decisões novas só entram em `STATE.md` com a aprovação.
 
 ### P1: Convidar e gerenciar membros ⭐ MVP (modo `saas`)
 
-24. WHEN um Admin convida um e-mail com um papel THEN o sistema SHALL enviar um link válido por 7 dias e mostrar o convite como "Pendente", com "Reenviar" e "Cancelar" [MEMB-01]
+24. WHILE o modo é `saas` a aba "Usuários" SHALL se chamar "Membros"; WHEN um Admin convida um e-mail com um papel THEN o sistema SHALL enviar um link válido por 7 dias e mostrar o convite como "Pendente", com "Reenviar" e "Cancelar" [MEMB-01]
 25. WHEN a pessoa convidada abre o link THEN o sistema SHALL pedir login, ou nome e senha se ela não tem conta, e SHALL torná-la membro com o papel do convite [MEMB-02]
 26. IF quem está logado tem outro e-mail THEN o sistema SHALL recusar com "Este convite é para outro e-mail" [MEMB-03]
 27. WHEN um Admin muda o papel ou desativa um membro THEN a mudança SHALL valer na próxima requisição e só nessa organização; desativar SHALL revogar os aplicativos dele nessa organização [MEMB-04]
@@ -118,7 +120,7 @@ As decisões novas só entram em `STATE.md` com a aprovação.
 
 ### P1: Trabalhar em mais de uma organização ⭐ MVP (modo `saas`)
 
-30. WHEN o usuário é membro ativo de duas ou mais organizações THEN o menu SHALL mostrar um seletor com o nome da atual e as demais [TROCA-01]
+30. WHILE o modo é `saas` o menu SHALL mostrar um seletor com o nome da organização atual, o papel do usuário nela, as demais organizações dele e "Nova organização", mesmo quando há uma só [TROCA-01]
 31. WHEN o usuário troca de organização THEN o sistema SHALL abrir a página inicial da escolhida, sem mostrar nenhum dado da anterior, nem durante o carregamento [TROCA-02]
 32. WHEN duas abas do navegador estão em organizações diferentes THEN cada ação SHALL valer só para a organização da URL daquela aba [TROCA-03]
 33. IF a URL é de uma organização inexistente ou da qual o usuário não é membro ativo THEN o sistema SHALL mostrar "Organização não encontrada" nos dois casos [TROCA-04]
@@ -165,9 +167,6 @@ O modo `saas` **não pode ser aberto ao público antes da fase 4**.
 
 ## Open questions
 
-1. **O NinBI self-hosted continua?** (a) Sim, os dois modos no mesmo código (recomendado). (b) Não, só SaaS: menos caminhos para testar, mas quem instalou fica sem atualização.
-2. **Uma pessoa pode estar em várias organizações?** (a) Sim, com seletor (recomendado). (b) Não: mais simples, mas o e-mail fica preso ao primeiro cliente.
-3. **Cobrança entra agora?** (a) Não, limites iguais para todos (recomendado). (b) Sim: preciso saber os planos, os preços e o meio de pagamento, e isso vira uma quarta spec.
-4. **Quem pode criar conta?** (a) Qualquer pessoa, confirmando o e-mail (recomendado). (b) Só quem o operador convidar: bom para começar com poucos clientes.
+1. **O NinBI self-hosted continua?** Ou seja: além do SaaS hospedado por nós, uma empresa ainda pode baixar o NinBI e rodar no próprio servidor, como hoje? (a) Sim, os dois modos no mesmo código (recomendado). (b) Não, só SaaS: menos caminhos para testar, mas quem instalou fica sem atualização.
 
-As telas (criar conta, convite, seletor, membros, operador) ganham mockup na próxima rodada, porque mudam conforme as respostas.
+As telas estão em `mockup.html` e não dependem desta resposta.

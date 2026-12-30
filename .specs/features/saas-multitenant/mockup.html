@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NinBI: telas do SaaS</title>
+<!-- Ícones: Lucide (licença ISC). Dados fictícios; nenhum formulário envia nada. -->
+<style>
+:root{--background:#eef5f4;--foreground:#102f38;--card:#fff;--card-elevated:#e4efee;--border:#bacfcf;--muted-foreground:#49656b;--accent-text:#08717e;--primary:#2ee6f0;--primary-foreground:#041820;--destructive:#d12e4c;--sidebar:#fff;--gradient-brand:linear-gradient(90deg,#71b9c5,#2ee6f0)}
+.dark{--background:#041820;--foreground:#f3f6ef;--card:#0c2935;--card-elevated:#143744;--border:#31515e;--muted-foreground:#abc3c8;--accent-text:#2ee6f0;--destructive:#f0506e;--sidebar:#092733}
+*{box-sizing:border-box}
+body{margin:0;background:var(--background);color:var(--foreground);font:14px/1.4 "Plus Jakarta Sans Variable",ui-sans-serif,system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.45}
+:focus-visible{outline:2px solid var(--accent-text);outline-offset:1px}
+svg.i{width:20px;height:20px;flex:none;display:block}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--border);background:var(--sidebar)}
+.bar h1{margin:0 auto 0 0;font:400 20px Georgia,serif}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:9px;overflow:hidden}
+.seg button,.btn{border:0;background:transparent;padding:6px 10px}
+.btn{border:1px solid var(--border);border-radius:9px}
+.seg button[aria-pressed=true]{background:var(--primary);color:var(--primary-foreground);font-weight:600}
+.scrim{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:#0009}
+.dlg{width:min(100%,460px);max-height:100%;overflow:auto;padding:20px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+.dlg h2{margin:0 0 12px;font-size:18px}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.danger{background:var(--destructive);border-color:var(--destructive);color:#fff}
+.dark .danger{color:#041820}
+
+select{font:inherit;color:inherit;padding:8px 10px;border:1px solid var(--border);border-radius:9px;background:var(--background);max-width:100%}
+svg.i{width:18px;height:18px}
+.auth{display:grid;place-items:center;min-height:calc(100dvh - 60px);padding:20px;background:linear-gradient(90deg,#05232f,#0d4a5a)}
+.card{width:100%;padding:24px;border:1px solid var(--border);border-radius:14px;background:var(--card);color:var(--foreground)}
+.auth .card{max-width:416px}
+.brand{font:400 27px/1 Georgia,serif;letter-spacing:-.035em}.brand i{font-style:normal;color:var(--accent-text)}
+.card h2{margin:14px 0 6px;font:400 26px Georgia,serif}.card p{margin:0 0 14px;color:var(--muted-foreground)}
+label{display:block;margin:0 0 12px;font-weight:500}label input,label select{display:block;width:100%;margin-top:5px}
+input{padding:9px 12px;border:1px solid var(--border);border-radius:9px;background:var(--background)}
+.pri{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground);font-weight:600}
+.full{width:100%;padding:10px}.lnk{border:0;background:none;padding:0;color:var(--accent-text);text-decoration:underline}
+.app{display:flex;min-height:calc(100dvh - 60px)}
+nav{width:256px;flex:none;padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--sidebar);border-right:1px solid var(--border);position:relative}
+nav .brand{padding:4px 4px 12px}
+.org,.it{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 10px;border:1px solid var(--border);border-radius:6px;background:var(--card);text-align:left;font-weight:500}
+.org span,.pop span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.org small{display:block;font-weight:400;font-size:12px;color:var(--muted-foreground)}
+.ini{display:grid;place-items:center;width:26px;height:26px;flex:none;border-radius:6px;background:var(--gradient-brand);color:#041820;font-size:12px;font-weight:700}
+.pop{position:absolute;z-index:9;top:108px;left:16px;right:16px;padding:6px;border:1px solid var(--border);border-radius:9px;background:var(--card);box-shadow:0 12px 34px #00101755}
+.pop button{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:0 8px;border:0;border-radius:6px;background:transparent;text-align:left}.pop button:hover{background:var(--card-elevated)}
+.pop hr{border:0;border-top:1px solid var(--border)}
+main{flex:1;min-width:0;padding:24px}main h1{margin:0 0 14px;font:400 32px Georgia,serif}
+.sub{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--border);margin-bottom:16px}.sub span{padding:8px 12px;color:var(--muted-foreground);white-space:nowrap}.sub .on{color:var(--foreground);border-bottom:2px solid var(--primary)}
+.head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}.head b{font-size:16px}
+.tb{overflow-x:auto;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+table{width:100%;border-collapse:collapse}th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}tr:last-child td{border:0}td small{display:block;color:var(--muted-foreground)}
+.bd{padding:2px 8px;border:1px solid var(--border);border-radius:99px;font-size:12px}.bd.y{border-color:var(--accent-text);color:var(--accent-text)}.bd.r{border-color:var(--destructive);color:var(--destructive)}
+.mut{color:var(--muted-foreground)}.stack{display:grid;gap:16px;max-width:620px}.stack h2{margin:0 0 6px;font:600 16px inherit}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:90vw;padding:10px 16px;border:1px solid var(--border);border-radius:9px;background:var(--card-elevated)}
+@media(max-width:767px){.app{flex-direction:column}nav{width:100%;border-right:0;border-bottom:1px solid var(--border)}nav .it{display:none}main{padding:16px}}
+</style>
+</head>
+<body>
+<div class="bar"><h1>Telas do SaaS</h1><select id="scr" aria-label="Tela">
+<option value="signup">1. Criar conta</option><option value="sent">2. E-mail enviado</option><option value="expired">3. Link vencido</option><option value="invite">4. Aceitar convite</option><option value="home">5. Seletor de organização</option><option value="members">6. Membros e convites</option><option value="org">7. Organização</option><option value="noorg">8. Sem organização</option><option value="platform">9. Operador (P2)</option></select>
+<button class="btn" id="theme">Tema claro/escuro</button></div>
+<div id="v"></div><div id="over"></div>
+<script>
+const ICONS={"house": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\" /> <path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\" />", "settings": "<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" />", "plus": "<path d=\"M5 12h14\" /> <path d=\"M12 5v14\" />", "check": "<path d=\"M20 6 9 17l-5-5\" />", "chevrons-up-down": "<path d=\"m7 15 5 5 5-5\" /> <path d=\"m7 9 5-5 5 5\" />"};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
+const V=document.getElementById('v'),O=document.getElementById('over'),B='<div class="brand">Nin<i>BI</i></div>';
+const orgs=['Loja Aurora','Transportes Vento Sul'];let org=0,open=false,cur='signup';
+const members=[['Ana Souza','ana@exemplo.com','Admin','Ativo'],['Bruno Lima','bruno@exemplo.com','Editor','Ativo'],['Carla Dias','carla@exemplo.com','Visualizador','Desativado']];
+let inv=[['davi@exemplo.com','Editor','vence em 6 dias']];
+const ini=s=>{const w=s.split(' ');return w[0][0]+w[w.length-1][0]};
+const auth=h=>`<div class="auth"><div class="card">${B}${h}</div></div>`;
+const shell=h=>`<div class="app"><nav>${B}<button class="org" id="sw" aria-expanded="${open}"><i class="ini" style="font-style:normal">${ini(orgs[org])}</i><span>${orgs[org]}<small>${org?'Editor':'Admin'}</small></span>${ic('chevrons-up-down')}</button>${open?`<div class="pop">${orgs.map((o,i)=>`<button data-org="${i}"><i class="ini" style="font-style:normal">${ini(o)}</i><span>${o}</span>${i===org?ic('check'):''}</button>`).join('')}<hr><button data-t="Abre um campo para o nome da nova organização">${ic('plus')}Nova organização</button></div>`:''}<div class="it">${ic('house')}Visão geral</div><div class="it">${ic('settings')}Configurações</div></nav><main>${h}</main></div>`;
+const sub=a=>`<div class="sub">${['Conexões','Membros','Dashboards','LLM','Aplicativos','Organização'].map(t=>`<span class="${t===a?'on':''}">${t}</span>`).join('')}</div>`;
+const S={
+signup:()=>auth(`<h2>Criar conta</h2><label>Nome<input autocomplete="off"></label><label>E-mail<input type="email" autocomplete="off"></label><label>Senha<input type="password" autocomplete="off"></label><label>Nome da organização<input placeholder="Ex.: Loja Aurora"></label><button class="btn pri full" data-s="sent">Criar conta</button><p style="margin:14px 0 0">Já tem conta? <button class="lnk">Entrar</button></p>`),
+sent:()=>auth(`<h2>Confira seu e-mail</h2><p>Enviamos um link para o seu e-mail. Ele vale por 24 horas.</p><button class="btn full" data-t="Link reenviado">Enviar de novo</button>`),
+expired:()=>auth(`<h2>Este link não vale mais</h2><p>Ele venceu ou já foi usado.</p><button class="btn pri full" data-s="sent">Enviar outro link</button>`),
+invite:()=>auth(`<h2>Convite para Loja Aurora</h2><p>Ana Souza convidou você como <b>Editor</b>.</p><label>E-mail<input value="davi@exemplo.com" readonly></label><label>Nome<input></label><label>Senha<input type="password" autocomplete="off"></label><button class="btn pri full" data-s="home">Criar conta e entrar</button><p style="margin:14px 0 0">Já tem conta? <button class="lnk">Entrar para aceitar</button></p>`),
+home:()=>shell(`<h1>Visão geral</h1><p class="mut">Dashboards de ${orgs[org]}. O endereço desta aba é <code>/o/${orgs[org].toLowerCase().replaceAll(' ','-')}</code>.</p>`),
+members:()=>shell(`<h1>Configurações</h1>${sub('Membros')}<div class="head"><b>Membros <span class="mut">3 de 25</span></b><button class="btn pri" id="inv">Convidar</button></div><div class="tb"><table><tr><th>Nome</th><th>Papel</th><th>Situação</th><th></th></tr>${members.map(m=>`<tr><td>${m[0]}<small>${m[1]}</small></td><td>${m[2]}</td><td><span class="bd ${m[3]==='Ativo'?'y':''}">${m[3]}</span></td><td><button class="btn" data-t="Mudar papel, desativar ou reativar">Ações</button></td></tr>`).join('')}</table></div><div class="head" style="margin-top:24px"><b>Convites pendentes</b></div>${inv.length?`<div class="tb"><table>${inv.map((x,i)=>`<tr><td>${x[0]}<small>${x[2]}</small></td><td>${x[1]}</td><td><span class="bd">Pendente</span></td><td><button class="btn" data-t="Convite reenviado">Reenviar</button> <button class="btn" data-c="${i}">Cancelar</button></td></tr>`).join('')}</table></div>`:'<p class="mut">Nenhum convite pendente</p>'}`),
+org:()=>shell(`<h1>Configurações</h1>${sub('Organização')}<div class="stack"><div class="card"><h2>Nome</h2><p>O endereço não muda quando o nome muda.</p><label>Nome da organização<input value="${orgs[org]}"></label><button class="btn pri" data-t="Nome salvo">Salvar</button></div><div class="card"><h2>Excluir organização</h2><p>O acesso é bloqueado na hora. Conexões, dashboards e conversas são apagados após 7 dias; até lá, um Admin pode cancelar.</p><button class="btn danger" id="del">Excluir organização</button></div></div>`),
+noorg:()=>auth(`<h2>Você não está em nenhuma organização</h2><p>Crie uma ou peça um convite a quem administra a sua.</p><button class="btn pri full" data-s="home">Nova organização</button><button class="btn full" style="margin-top:8px">Sair</button>`),
+platform:()=>`<main style="max-width:1000px;margin:auto"><h1>Plataforma</h1><p class="mut">Só contagens: o operador não abre dashboards, consultas nem conexões dos clientes.</p><div class="tb"><table><tr><th>Organização</th><th>Criada em</th><th>Membros</th><th>Conexões</th><th>Dashboards</th><th>Situação</th><th></th></tr>${[['Loja Aurora','12/01/2027',3,2,14,'Ativa'],['Transportes Vento Sul','15/01/2027',8,4,31,'Ativa'],['Clínica Horizonte','20/01/2027',1,0,0,'Suspensa']].map(o=>`<tr>${o.slice(0,5).map(c=>`<td>${c}</td>`).join('')}<td><span class="bd ${o[5]==='Ativa'?'y':'r'}">${o[5]}</span></td><td><button class="btn" data-t="Pede confirmação antes">${o[5]==='Ativa'?'Suspender':'Reativar'}</button></td></tr>`).join('')}</table></div></main>`};
+const draw=()=>{V.innerHTML=S[cur]();document.getElementById('scr').value=cur};
+const go=s=>{cur=s;open=s==='home';draw()};
+let tm;const toast=t=>{document.querySelector('.toast')?.remove();const e=Object.assign(document.createElement('div'),{className:'toast',textContent:t});e.setAttribute('role','status');document.body.append(e);clearTimeout(tm);tm=setTimeout(()=>e.remove(),2500)};
+const dlg=h=>{O.innerHTML=`<div class="scrim"><div class="dlg" role="dialog" aria-modal="true">${h}</div></div>`;O.querySelector('input').focus();O.querySelector('#x').onclick=()=>O.innerHTML=''};
+V.onclick=e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
+if(D.s)go(D.s);else if(D.t)toast(D.t);else if(b.id==='sw'){open=!open;draw()}else if(D.org){org=+D.org;go('home');open=false;draw()}else if(D.c){inv.splice(+D.c,1);draw()}
+else if(b.id==='inv'){dlg('<h2>Convidar para a organização</h2><label>E-mail<input type="email"></label><label>Papel<select><option>Editor</option><option>Visualizador</option><option>Admin</option></select></label><div class="row"><button class="btn" id="x">Cancelar</button><button class="btn pri" id="ok">Enviar convite</button></div>');O.querySelector('#ok').onclick=()=>{const m=O.querySelector('input');if(!m.value||!m.checkValidity())return m.focus();const t=document.createElement('i');t.textContent=m.value;inv.push([t.innerHTML,O.querySelector('select').value,'vence em 7 dias']);O.innerHTML='';draw();toast('Convite enviado')}}
+else if(b.id==='del'){dlg(`<h2>Excluir ${orgs[org]}?</h2><label>Digite o nome da organização para confirmar<input></label><div class="row"><button class="btn" id="x">Cancelar</button><button class="btn danger" id="ok" disabled>Excluir organização</button></div>`);const k=O.querySelector('#ok');O.querySelector('input').oninput=e=>k.disabled=e.target.value!==orgs[org];k.onclick=()=>{O.innerHTML='';toast('Exclusão marcada para daqui a 7 dias')}}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')O.innerHTML=''});
+document.getElementById('scr').onchange=e=>go(e.target.value);
+document.getElementById('theme').onclick=()=>document.documentElement.classList.toggle('dark');
+draw();
+</script>
+</body>
+</html>

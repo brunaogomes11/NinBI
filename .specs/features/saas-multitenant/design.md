@@ -1,8 +1,8 @@
 # SaaS Multitenant Design
 
 **Spec**: `.specs/features/saas-multitenant/spec.md`
-**Status**: Rascunho, aguardando as 4 respostas
-**Mockup**: próxima rodada, depois das respostas
+**Status**: Rascunho, aguardando a pergunta 1 e a aprovação
+**Mockup**: `.specs/features/saas-multitenant/mockup.html` (criar conta, confirmação, convite, seletor, membros, organização e operador)
 
 ## Modelo de dados
 
@@ -82,7 +82,9 @@ No modo `self-hosted` a regra fica desligada: usar banco na rede local é o caso
 
 ## Configuração nova
 
-`NINBI_MODE`, `NINBI_SMTP_URL`, `NINBI_MAIL_FROM`, `NINBI_PLATFORM_ADMINS`, `NINBI_ORG_MAX_MEMBERS`, `NINBI_ORG_MAX_CONNECTIONS`, `NINBI_ORG_MAX_DASHBOARDS`, `NINBI_ORG_MAX_CONCURRENT_QUERIES`. O envio de e-mail pede uma dependência nova (`nodemailer`).
+`NINBI_MODE`, `NINBI_SMTP_URL`, `NINBI_MAIL_FROM`, `NINBI_PLATFORM_ADMINS`, `NINBI_ORG_MAX_MEMBERS`, `NINBI_ORG_MAX_CONNECTIONS`, `NINBI_ORG_MAX_DASHBOARDS`, `NINBI_ORG_MAX_CONCURRENT_QUERIES`, `NINBI_USER_MAX_ORGS`. O envio de e-mail pede uma dependência nova (`nodemailer`).
+
+`NINBI_MAIL_FROM=norep-ninbi@gmail.com` entra só no `.env.example`, nunca como padrão no código: a conta ainda não existe e, até ser criada, o endereço pode ser de outra pessoa. Com Gmail, o SMTP exige a conta criada, verificação em duas etapas e uma senha de app, e há limite diário de envio. Antes de abrir ao público, vale trocar por um domínio próprio, para os e-mails não caírem no spam.
 
 ## Relação com as outras specs
 

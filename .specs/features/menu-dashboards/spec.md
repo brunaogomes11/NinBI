@@ -1,6 +1,6 @@
 # Menu dos Dashboards Specification
 
-**Approved**: pendente
+**Approved**: pendente. Pergunta 1 respondida em 2026-12-30 - user: "Administrador do dashboard/do tenant pode modificar os ícones." Falta aprovar os itens marcados com `n`.
 
 ## Problem Statement
 
@@ -15,7 +15,8 @@ Pedido do usuário: "Menu dos dashboards personalizavel com icones e retratil. b
 
 ## Goals
 
-- [ ] Cada pessoa escolhe o ícone de cada dashboard e grupo do seu menu.
+- [ ] O dono do dashboard e o Admin escolhem o ícone dele, e todos veem o mesmo.
+- [ ] Cada pessoa escolhe o ícone dos próprios grupos.
 - [ ] Recolhido, o menu mostra só ícones, e a área do dashboard ganha 184 px.
 - [ ] Todo item continua identificável com o menu recolhido, inclusive os que não têm ícone escolhido.
 
@@ -33,7 +34,10 @@ Pedido do usuário: "Menu dos dashboards personalizavel com icones e retratil. b
 
 | Assumption / decision | Chosen default | Rationale | Confirmed? |
 | --------------------- | -------------- | --------- | ---------- |
-| De quem é o ícone | De cada usuário, só no próprio menu | AD-013: cada um é responsável pela própria sidebar; vale também para o Visualizador | n - **pergunta 1** |
+| Ícone do dashboard | É do dashboard, igual para todos | Resposta à pergunta 1 | y |
+| Quem é "administrador do dashboard" | O dono. Com o Admin da organização, são os mesmos que hoje podem excluir e compartilhar; "pode editar" não basta | Leitura da resposta | n - suposição do design |
+| Ícone do grupo | De cada usuário | O grupo só existe na sidebar de quem o criou (AD-013); ninguém mais o vê | n - suposição do design |
+| Quando o ícone é gravado | Na hora, sem entrar em edição | Não mexe no conteúdo do dashboard nem conflita com quem o edita | n - suposição do design |
 | Sem ícone escolhido | Dashboard mostra as iniciais do nome ("Recursos humanos" vira "RH"); grupo mostra a pasta | Um ícone padrão igual para todos deixaria o menu recolhido ilegível | n - suposição do design |
 | Lista de ícones | 40 ícones do Lucide, já instalado, com nome e busca em português | Sem dependência nova | n - suposição do design |
 | Grupo com o menu recolhido | Um ícone só; clicar abre ao lado a lista com os nomes | Mantém o menu curto | n - suposição do design |
@@ -47,19 +51,19 @@ Pedido do usuário: "Menu dos dashboards personalizavel com icones e retratil. b
 
 1. The system SHALL desenhar cada item do menu (Visão geral, Novo dashboard, Novo grupo, dashboards, grupos, Configurações) como botão retangular de 44 px de altura, raio de 6 px e contorno de 1 px, com o ícone de 20 px à esquerda do nome [MENU-01]
 2. WHEN um item está ativo THEN ele SHALL ter o fundo `--gradient-brand` e texto e ícone em `--primary-foreground` [MENU-02]
-3. The system SHALL mostrar em cada dashboard e grupo o botão "Ações de <nome>" ("…"), sempre visível com o menu expandido, e no grupo uma seta que indica se ele está aberto [MENU-03]
+3. The system SHALL mostrar o botão "Ações de <nome>" ("…") em cada grupo e em cada dashboard cujo ícone o usuário pode trocar, sempre visível com o menu expandido; nos demais dashboards SHALL NOT mostrá-lo; no grupo SHALL haver uma seta que indica se ele está aberto [MENU-03]
 
 **Ícones**
 
-4. WHEN o usuário aciona "Trocar ícone" no menu "…" THEN o sistema SHALL abrir "Ícone de “<nome>”", com busca, os 40 ícones e o atual marcado com `aria-pressed="true"` [MENU-04]
-5. WHEN o usuário escolhe um ícone THEN o sistema SHALL fechar a janela, mostrar o ícone no item e gravá-lo na sidebar do usuário [MENU-05]
+4. WHEN o usuário aciona "Trocar ícone", no "…" do item ou no menu da página do dashboard, THEN o sistema SHALL abrir "Ícone de “<nome>”", com busca, os 40 ícones e o atual marcado com `aria-pressed="true"` [MENU-04]
+5. WHEN o usuário escolhe um ícone THEN o sistema SHALL fechar a janela, mostrar o ícone no item e gravá-lo: no dashboard, sem mudar a versão dele (AD-043), ou no grupo, na sidebar do usuário [MENU-05]
 6. WHEN o usuário busca por um nome THEN o sistema SHALL filtrar sem diferenciar maiúsculas nem acentos; sem resultado, SHALL mostrar "Nenhum ícone encontrado" [MENU-06]
 7. WHEN o usuário aciona "Usar as iniciais" (dashboard) ou "Usar a pasta" (grupo) THEN o sistema SHALL remover o ícone escolhido [MENU-07]
 8. WHILE um dashboard não tem ícone escolhido o sistema SHALL mostrar as iniciais do nome atual, pela regra do avatar do usuário (`initialsOf`) [MENU-08]
-9. WHEN o ícone é de um item de "Compartilhados comigo" THEN o sistema SHALL gravá-lo sem tirar o item da seção [MENU-09]
-10. WHEN um usuário escolhe um ícone THEN o menu dos outros usuários SHALL NOT mudar [MENU-10]
-11. IF a gravação falha THEN o ícone anterior SHALL voltar e o sistema SHALL mostrar "Não foi possível salvar a organização" [MENU-11]
-12. WHEN o usuário move, agrupa ou solta um item THEN o ícone dele SHALL ser mantido; WHEN o grupo é excluído ou o dashboard deixa de ser alcançável THEN o ícone SHALL sair do documento gravado [MENU-12]
+9. IF quem não é dono do dashboard nem Admin tenta trocar o ícone pela API THEN o sistema SHALL responder 403 se a pessoa vê o dashboard e 404 se não vê [MENU-09]
+10. WHEN o ícone de um dashboard muda THEN todos que o veem SHALL ver o novo no próximo carregamento do menu; WHEN o ícone de um grupo muda THEN o menu dos outros SHALL NOT mudar [MENU-10]
+11. IF a gravação falha THEN o ícone anterior SHALL voltar e o sistema SHALL mostrar "Não foi possível salvar o ícone" [MENU-11]
+12. WHEN o usuário move, agrupa ou solta um item THEN o ícone dele SHALL ser mantido; WHEN o grupo é excluído THEN o ícone dele SHALL ser descartado, e os dashboards SHALL manter os seus [MENU-12]
 13. IF a API recebe um ícone fora da lista THEN SHALL responder 400 [MENU-13]
 
 **Recolher**
@@ -79,8 +83,8 @@ Pedido do usuário: "Menu dos dashboards personalizavel com icones e retratil. b
 
 24. WHILE a tela tem menos de 768 px o sistema SHALL NOT mostrar "Recolher menu" e SHALL mostrar os itens com ícone e nome, sem mudar o estado guardado [MENU-24]
 
-**Sidebars já salvas:** continuam válidas e, até alguém escolher um ícone, mostram iniciais e pastas [MENU-25]
+**O que já está salvo:** dashboards e sidebars continuam válidos e, até alguém escolher um ícone, mostram iniciais e pastas [MENU-25]
 
 ## Open questions
 
-1. **De quem é o ícone?** (a) De cada usuário, no próprio menu (recomendado). (b) Do dashboard: quem edita escolhe e todos veem o mesmo; o Visualizador não personaliza.
+Nenhuma. Falta o usuário aprovar as suposições marcadas com `n`.

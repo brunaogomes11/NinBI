@@ -100,7 +100,7 @@ const find=id=>all().find(i=>i.id===id);
 const initials=n=>{const w=n.trim().split(/\s+/);return(w.length<2?w[0].slice(0,2):w[0][0]+w[w.length-1][0]).toUpperCase()};
 const mark=i=>i.icon?ic(i.icon):i.group?ic('folder'):`<span class="ini" aria-hidden="true">${initials(i.name)}</span>`;
 function row(i,r){const on=i.id===active||(r&&i.group&&i.items.some(c=>c.id===active));
- return `<div class="it ${on?'on':''}"><button class="go" data-go="${i.id}" ${r?`aria-label="${i.name}" data-tip="${i.name}"`:`title="${i.name}"`} ${i.group?`aria-expanded="${r?false:i.open}"`:''}>${mark(i)}${r?'':`<span class="n">${i.name}</span>${i.group?`<span class="ch">${ic(i.open?'chevron-down':'chevron-right')}</span>`:''}`}</button>${r?(i.group?'<span class="dot"></span>':''):`<button class="sq" data-menu="${i.id}" aria-label="Ações de ${i.name}">${ic('ellipsis')}</button>`}</div>`}
+ return `<div class="it ${on?'on':''}"><button class="go" data-go="${i.id}" ${r?`aria-label="${i.name}" data-tip="${i.name}"`:`title="${i.name}"`} ${i.group?`aria-expanded="${r?false:i.open}"`:''}>${mark(i)}${r?'':`<span class="n">${i.name}</span>${i.group?`<span class="ch">${ic(i.open?'chevron-down':'chevron-right')}</span>`:''}`}</button>${r?(i.group?'<span class="dot"></span>':''):shared.includes(i)?'':`<button class="sq" data-menu="${i.id}" aria-label="Ações de ${i.name}">${ic('ellipsis')}</button>`}</div>`}
 const fixed=(id,icon,name,r,cls='')=>`<div class="it ${cls} ${active===id?'on':''}"><button class="go" data-go="${id}" ${r?`aria-label="${name}" data-tip="${name}"`:''}>${ic(icon)}${r?'':`<span class="n">${name}</span>`}</button></div>`;
 function draw(){
  const r=rail&&!phone;nav.className=(r?'rail ':'')+(phone&&shut?'shut':'');
@@ -113,7 +113,7 @@ function draw(){
  ${items.map(i=>row(i,r)+(!r&&i.group&&i.open?`<div class="kids">${i.items.map(c=>row(c)).join('')}</div>`:'')).join('')}
  ${r?'<hr>':'<p class="lbl">Compartilhados comigo</p>'}${shared.map(i=>row(i,r)).join('')}</div>
  ${fixed('cfg','settings','Configurações',r)}`;
- const a=find(active);main.innerHTML=`<h2>${a?a.name:active==='cfg'?'Configurações':'Visão geral'}</h2><p>${r?'Menu recolhido: a área do dashboard ganha 184 px.':'Use “…” em um item para trocar o ícone.'}</p><div class="g"><div></div><div></div><div></div></div>`;
+ const a=find(active);main.innerHTML=`<h2>${a?a.name:active==='cfg'?'Configurações':'Visão geral'}</h2><p>${r?'Menu recolhido: a área do dashboard ganha 184 px.':'O dono e o Admin trocam o ícone no “…”, e todos veem o mesmo. Nos compartilhados com você, o “…” não aparece.'}</p><div class="g"><div></div><div></div><div></div></div>`;
 }
 const close=()=>{O.innerHTML='';over=null};
 function place(p,b){const r=b.getBoundingClientRect();p.style.left=Math.min(r.right+8,innerWidth-p.offsetWidth-8)+'px';p.style.top=Math.min(r.top,innerHeight-p.offsetHeight-8)+'px'}
