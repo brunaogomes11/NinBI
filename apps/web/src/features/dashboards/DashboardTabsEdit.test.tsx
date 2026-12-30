@@ -153,6 +153,34 @@ describe('DashboardTabsBar em edição', () => {
     expect(tab('Estoque')).toBeInTheDocument()
   })
 
+  it('ABA-07 sair pelo teclado, passando por Confirmar e Cancelar, grava o nome', async () => {
+    const { user } = openEditing(threeTabs())
+    await startRenaming(user, 'Vendas')
+    await user.keyboard('Receita')
+
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Confirmar nome' })).toHaveFocus()
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus()
+    expect(nameField()).toHaveValue('Receita')
+    await user.tab()
+
+    expect(tab('Receita')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Nome da aba' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Nova aba' })).toHaveFocus()
+  })
+
+  it('ABA-08 Cancelar pelo teclado desiste do nome', async () => {
+    const { user } = openEditing()
+    await startRenaming(user, 'Aba 1')
+    await user.keyboard('Outro')
+    await user.tab()
+    await user.tab()
+    await user.keyboard('{Enter}')
+
+    expect(tab('Aba 1')).toHaveFocus()
+  })
+
   it.each(['Estoque', 'Nova aba'])(
     'ABA-07 o campo só fecha depois do clique, que chega em %s',
     async (target) => {

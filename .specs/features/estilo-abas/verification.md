@@ -7,3 +7,4 @@
 - **Defeito achado e corrigido**: a aba ativa em edição aparecia partida em duas.
 - **Não verificado**: arrastar um widget por cima da moldura e a exportação PNG (ABA-23) no navegador. A exportação captura só o cartão do widget, que fica dentro da moldura.
 - **Defeito achado na revisão do PR #4 e corrigido**: ao renomear e clicar direto em outra aba ou em "Nova aba", o clique se perdia, porque a barra encolhia antes de o botão do mouse ser solto. Provado no navegador com `mouse.down` e `mouse.up` separados por 80 ms, inclusive clicando em "Salvar".
+- **Defeito achado na segunda revisão e corrigido**: sair do campo com Tab, passando por "Confirmar nome" e "Cancelar", não gravava o nome. Provado no navegador, salvando pelo teclado em seguida.

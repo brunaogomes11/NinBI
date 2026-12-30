@@ -91,8 +91,8 @@ export function TabNameEditor({
   }
 
   function onBlur(event: FocusEvent) {
-    // O foco foi para "Confirmar nome" ou "Cancelar": quem decide é o botão.
-    if (event.relatedTarget?.closest('[data-tab-name-action]')) return
+    // Entre o campo, "Confirmar nome" e "Cancelar" o foco ainda não saiu do editor.
+    if (event.currentTarget.contains(event.relatedTarget)) return
     if (done.current) return
     done.current = true
     const parsed = shortNameSchema.safeParse(name)
@@ -104,7 +104,13 @@ export function TabNameEditor({
   }
 
   return (
-    <>
+    // biome-ignore lint/a11y/useSemanticElements: um fieldset traria estilo e papel de formulário para dentro da aba
+    <div
+      role="group"
+      aria-label={MESSAGES.tabNameLabel}
+      onBlur={onBlur}
+      className="contents"
+    >
       <input
         // biome-ignore lint/a11y/noAutofocus: o campo só aparece quando o usuário pede para renomear
         autoFocus
@@ -119,12 +125,10 @@ export function TabNameEditor({
           onError(null)
         }}
         onKeyDown={onKeyDown}
-        onBlur={onBlur}
         className="mx-1.5 h-8 w-40 rounded-[6px] border border-input bg-card px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive"
       />
       <button
         type="button"
-        data-tab-name-action
         aria-label={MESSAGES.tabNameConfirm}
         title={MESSAGES.tabNameConfirm}
         className={TAB_ACTION_CLASS}
@@ -135,7 +139,6 @@ export function TabNameEditor({
       </button>
       <button
         type="button"
-        data-tab-name-action
         aria-label="Cancelar"
         title="Cancelar"
         className={TAB_ACTION_CLASS}
@@ -144,6 +147,6 @@ export function TabNameEditor({
       >
         <X aria-hidden="true" />
       </button>
-    </>
+    </div>
   )
 }
