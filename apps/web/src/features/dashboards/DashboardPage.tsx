@@ -71,20 +71,17 @@ import {
 import { WidgetEditorDialog } from '@/features/widgets/WidgetEditorDialog'
 import { ApiError } from '@/lib/api'
 import { useDashboard } from './api'
+import { DashboardFolder } from './DashboardFolder'
 import { DashboardGrid } from './DashboardGrid'
-import { DashboardTabsBar } from './DashboardTabsBar'
 import { DeleteDashboardDialog } from './DeleteDashboardDialog'
 import {
   addFilter,
-  addTab,
   addWidget,
   connectionSwitchNeedsConfirm,
   type DashboardDraft,
   moveWidget,
   removeFilter,
-  removeTab,
   removeWidget,
-  renameTab,
   setConnection,
   setLayout,
   setName,
@@ -93,7 +90,7 @@ import {
   updateFilter,
   updateWidget,
 } from './draft'
-import { useDashboardEditor } from './useDashboardEditor'
+import { type DashboardEditor, useDashboardEditor } from './useDashboardEditor'
 
 function NotFound() {
   return (
@@ -240,8 +237,6 @@ function DashboardEditFields({
     </div>
   )
 }
-
-type DashboardEditor = ReturnType<typeof useDashboardEditor>
 
 function DashboardViewBody({
   dashboard,
@@ -573,83 +568,74 @@ function DashboardViewBody({
         >
           {shownTab && (
             <>
-              <DashboardTabsBar
+              <DashboardFolder
                 tabs={tabs}
-                activeTabId={shownTab.id}
+                activeTab={shownTab}
                 onSelect={setSelectedTabId}
-                edit={
-                  draft
-                    ? {
-                        onAdd: () => {
-                          const id = crypto.randomUUID()
-                          editor.change((current) => addTab(current, id))
-                          setSelectedTabId(id)
-                        },
-                        onRename: (tabId, name) =>
-                          editor.change((current) =>
-                            renameTab(current, tabId, name),
-                          ),
-                        onRemove: (tabId) =>
-                          editor.change((current) => removeTab(current, tabId)),
-                      }
-                    : undefined
-                }
-              />
-              <DashboardGrid
-                key={shownTab.id}
-                dashboardId={dashboard.id}
-                version={dashboard.version}
-                widgets={shownTab.widgets}
-                edit={
-                  draft && shownTab
-                    ? {
-                        connectionId: draft.connectionId,
-                        language,
-                        onLayoutChange: (layouts) =>
-                          editor.change((current) =>
-                            setLayout(current, shownTab.id, layouts),
-                          ),
-                        onResizeWidget: (widgetId, size) =>
-                          editor.change((current) =>
-                            setWidgetSize(current, shownTab.id, widgetId, size),
-                          ),
-                        onMoveWidget: (widgetId, direction) =>
-                          editor.change((current) =>
-                            moveWidget(
-                              current,
-                              shownTab.id,
-                              widgetId,
-                              direction,
+                editor={editor}
+                canEdit={dashboard.permissions.edit}
+              >
+                <DashboardGrid
+                  key={shownTab.id}
+                  dashboardId={dashboard.id}
+                  version={dashboard.version}
+                  widgets={shownTab.widgets}
+                  edit={
+                    draft && shownTab
+                      ? {
+                          connectionId: draft.connectionId,
+                          language,
+                          onLayoutChange: (layouts) =>
+                            editor.change((current) =>
+                              setLayout(current, shownTab.id, layouts),
                             ),
-                          ),
-                        onEditWidget: setEditingWidgetId,
-                        ai:
-                          canUseAi && hasDatabase
-                            ? {
-                                available: aiStatus.data?.configured === true,
-                                busy: assistant.running,
-                                stateOf: ai.stateOf,
-                                start: (widgetId, prompt) =>
-                                  void ai.start(widgetId, prompt),
-                                cancel: ai.cancel,
-                              }
-                            : undefined,
-                        onRemoveWidget: (widgetId) =>
-                          editor.change((current) =>
-                            removeWidget(current, shownTab.id, widgetId),
-                          ),
-                        onAddWidget: () => {
-                          const id = crypto.randomUUID()
-                          editor.change((current) =>
-                            addWidget(current, shownTab.id, id),
-                          )
-                          setEditingWidgetId(id)
-                          setNewWidgetId(id)
-                        },
-                      }
-                    : undefined
-                }
-              />
+                          onResizeWidget: (widgetId, size) =>
+                            editor.change((current) =>
+                              setWidgetSize(
+                                current,
+                                shownTab.id,
+                                widgetId,
+                                size,
+                              ),
+                            ),
+                          onMoveWidget: (widgetId, direction) =>
+                            editor.change((current) =>
+                              moveWidget(
+                                current,
+                                shownTab.id,
+                                widgetId,
+                                direction,
+                              ),
+                            ),
+                          onEditWidget: setEditingWidgetId,
+                          ai:
+                            canUseAi && hasDatabase
+                              ? {
+                                  available: aiStatus.data?.configured === true,
+                                  busy: assistant.running,
+                                  stateOf: ai.stateOf,
+                                  start: (widgetId, prompt) =>
+                                    void ai.start(widgetId, prompt),
+                                  cancel: ai.cancel,
+                                }
+                              : undefined,
+                          onRemoveWidget: (widgetId) =>
+                            editor.change((current) =>
+                              removeWidget(current, shownTab.id, widgetId),
+                            ),
+                          onAddWidget: () => {
+                            const id = crypto.randomUUID()
+                            editor.change((current) =>
+                              addWidget(current, shownTab.id, id),
+                            )
+                            setEditingWidgetId(id)
+                            setNewWidgetId(id)
+                          },
+                        }
+                      : undefined
+                  }
+                />
+              </DashboardFolder>
               {editingWidget && draft && (
                 <WidgetEditorDialog
                   key={editingWidget.id}

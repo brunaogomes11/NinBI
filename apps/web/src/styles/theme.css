@@ -298,6 +298,39 @@
 .dashboard-widget-grid > .react-grid-item {
   transition: none;
 }
+/* Abas em pasta: a barra desce 1 px sobre a moldura, e a aba ativa cobre a borda dela (ABA-02, ABA-20). */
+.tab-folder-bar {
+  position: relative;
+  z-index: 1;
+  margin-bottom: -1px;
+}
+.tab-folder {
+  border: 1px solid var(--border);
+  border-radius: 10px 10px 0 0;
+  background: var(--card-elevated);
+  color: var(--muted-foreground);
+}
+.tab-folder:hover {
+  color: var(--foreground);
+}
+.tab-folder-active {
+  border-bottom-color: var(--background);
+  background: var(--background);
+  box-shadow: inset 0 3px 0 var(--accent-text);
+  color: var(--foreground);
+}
+.tab-folder-frame {
+  min-height: 180px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 0 var(--radius-card) var(--radius-card) var(--radius-card);
+  background: var(--background);
+}
+@media (max-width: 767px) {
+  .tab-folder-frame {
+    padding: 8px;
+  }
+}
 .ocean-widget {
   background-image: linear-gradient(
     130deg,

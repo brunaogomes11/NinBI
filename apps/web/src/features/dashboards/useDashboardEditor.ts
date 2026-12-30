@@ -113,3 +113,5 @@ export function useDashboardEditor(
     blocker,
   }
 }
+
+export type DashboardEditor = ReturnType<typeof useDashboardEditor>

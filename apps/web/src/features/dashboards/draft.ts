@@ -110,6 +110,15 @@ export function removeTab(
   return { ...draft, tabs: draft.tabs.filter((tab) => tab.id !== tabId) }
 }
 
+/** A aba que fica ativa quando `removedId` sai: a seguinte ou, se era a última, a anterior (ABA-12). */
+export function tabAfterRemoval(
+  tabs: { id: string }[],
+  removedId: string,
+): string | undefined {
+  const index = tabs.findIndex((tab) => tab.id === removedId)
+  return (tabs[index + 1] ?? tabs[index - 1])?.id
+}
+
 function mapTab(
   draft: DashboardDraft,
   tabId: string,

@@ -107,7 +107,8 @@ const dashboardName = z
   .min(1, MESSAGES.dashboardNameRequired)
   .max(80, MESSAGES.dashboardNameTooLong)
 
-const shortName = z
+/** Nome de aba ou de grupo: 1 a 40 caracteres. */
+export const shortNameSchema = z
   .string()
   .trim()
   .min(1, MESSAGES.nameRequired)
@@ -173,7 +174,7 @@ const widgetSchema = z
 
 const tabSchema = z.object({
   id: z.uuid(),
-  name: shortName,
+  name: shortNameSchema,
   widgets: z.array(widgetSchema),
 })
 
@@ -249,7 +250,7 @@ const sidebarDashboardSchema = z.object({
 const sidebarGroupSchema = z.object({
   type: z.literal('group'),
   id: z.uuid(),
-  name: shortName,
+  name: shortNameSchema,
   items: z.array(sidebarDashboardSchema),
 })
 

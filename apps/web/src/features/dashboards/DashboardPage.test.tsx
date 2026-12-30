@@ -219,7 +219,8 @@ describe('DashboardPage', () => {
   it('TAB-08 barra de abas rola na horizontal sem quebrar linha', async () => {
     open('/dashboards/d-1', getDashboard(twoTabs()), runHandler([]))
 
-    const bar = await screen.findByRole('tablist')
+    // O `tablist` só agrupa as abas (`display: contents`); quem rola é a faixa em volta dele.
+    const bar = (await screen.findByRole('tablist')).parentElement
 
     expect(bar).toHaveClass('overflow-x-auto')
     expect(bar).toHaveClass('whitespace-nowrap')
