@@ -14,6 +14,7 @@ import { createGuardedFetch } from '../../src/network/guarded-fetch'
 import { MssqlGateway } from '../../src/sources/gateways/mssql.gateway'
 import { MysqlGateway } from '../../src/sources/gateways/mysql.gateway'
 import { PgGateway } from '../../src/sources/gateways/pg.gateway'
+import { SourceTimeoutError } from '../../src/sources/source'
 import { resolverOf } from '../support/address-policy'
 import { startBoltRouter } from './bolt-server'
 
@@ -249,6 +250,29 @@ describe('destinos indicados pelo servidor', () => {
     await expect(
       gateway.verify(sqlConfig('/var/run/postgresql'), opts),
     ).rejects.toThrow(NOT_ALLOWED)
+  })
+
+  it('SEG-02 SQL Server: DNS lento da instância nomeada respeita prazo e cancelamento', async () => {
+    const slow = new AddressPolicy([], (_host, _options, callback) => {
+      setTimeout(
+        () => callback(null, [{ address: '8.8.8.8', family: 4 }]),
+        1_500,
+      )
+    })
+    const gateway = new MssqlGateway(slow)
+    const config = sqlConfig('lento\\SQLEXPRESS')
+    const started = Date.now()
+    await expect(
+      gateway.verify(config, { timeoutMs: 200 }),
+    ).rejects.toBeInstanceOf(SourceTimeoutError)
+    await expect(
+      gateway.read(config, 'SELECT 1', [], {
+        timeoutMs: 5_000,
+        maxRows: 1,
+        signal: AbortSignal.timeout(200),
+      }),
+    ).rejects.toBeInstanceOf(SourceTimeoutError)
+    expect(Date.now() - started).toBeLessThan(1_200)
   })
 
   it('SEG-01 SQL Server: a instância nomeada também é conferida', async () => {

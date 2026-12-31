@@ -22,10 +22,13 @@ for (const [net, prefix] of [
 }
 for (const [net, prefix] of [
   // `::/96` cobre `::`, `::1` e o IPv4 embutido antigo; os prefixos de tradução
-  // (`64:ff9b::`, `2002::`) carregam um IPv4 que pode ser interno.
+  // (`64:ff9b::`, `2002::`, `2001::`...) carregam um IPv4 que pode ser interno.
   ['::', 96],
+  ['::ffff:0:0:0', 96],
   ['64:ff9b::', 96],
   ['64:ff9b:1::', 48],
+  ['100::', 64],
+  ['2001::', 32],
   ['2001:db8::', 32],
   ['2002::', 16],
   ['fc00::', 7],

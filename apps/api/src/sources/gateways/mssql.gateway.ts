@@ -8,6 +8,7 @@ import {
   SourceGatewayError,
   type SourceReadOptions,
   type SourceResult,
+  SourceTimeoutError,
 } from '../source'
 import { runWithDeadline } from './run-with-deadline'
 import {
@@ -229,20 +230,28 @@ export class MssqlGateway implements SqlGateway {
     opts: { timeoutMs: number },
   ): Promise<void> {
     const outbound = new Outbound(this.policy)
-    const session = await this.open(cfg, opts.timeoutMs, outbound)
+    let session: MssqlSession | undefined
+    let closed = false
     await runWithDeadline(
       {
         timeoutMs: opts.timeoutMs,
         toError: (error) => outbound.toError(error, toError),
       },
       async () => {
-        await session.connect()
-        const request = session.query('SELECT 1', [])
+        const current = await this.open(cfg, opts.timeoutMs, outbound)
+        // O prazo venceu enquanto o nome era resolvido: não há quem feche depois.
+        if (closed) return
+        session = current
+        await current.connect()
+        const request = current.query('SELECT 1', [])
         for await (const _ of request.rows) {
           // Só prova que a consulta roda.
         }
       },
-      () => session.close(),
+      async () => {
+        closed = true
+        await session?.close()
+      },
     )
   }
 
@@ -253,7 +262,8 @@ export class MssqlGateway implements SqlGateway {
     opts: SourceReadOptions,
   ): Promise<SourceResult> {
     const outbound = new Outbound(this.policy)
-    const session = await this.open(cfg, opts.timeoutMs, outbound)
+    let session: MssqlSession | undefined
+    let closed = false
     let begun = false
     let request: MssqlRequest | null = null
     return runWithDeadline(
@@ -264,15 +274,19 @@ export class MssqlGateway implements SqlGateway {
         toError: (error) => outbound.toError(error, toError),
       },
       async () => {
-        await session.connect()
-        await session.begin()
+        const opened = await this.open(cfg, opts.timeoutMs, outbound)
+        // O prazo venceu enquanto o nome era resolvido: não há quem feche depois.
+        if (closed) throw new SourceTimeoutError()
+        session = opened
+        await opened.connect()
+        await opened.begin()
         begun = true
         const params = values.map((value, i) =>
           value instanceof SqlDateParam
             ? { name: `p${i + 1}`, value: value.value, date: true }
             : { name: `p${i + 1}`, value },
         )
-        const current = session.query(text, params)
+        const current = opened.query(text, params)
         request = current
         const limit = opts.maxRows ?? Number.POSITIVE_INFINITY
         const rows: unknown[][] = []
@@ -302,12 +316,13 @@ export class MssqlGateway implements SqlGateway {
         }
       },
       async (timedOut) => {
+        closed = true
         if (timedOut) {
           ;(request as MssqlRequest | null)?.cancel()
         } else if (begun) {
-          await session.rollback().catch(() => undefined)
+          await session?.rollback().catch(() => undefined)
         }
-        await session.close()
+        await session?.close()
       },
     )
   }
@@ -332,12 +347,7 @@ export class MssqlGateway implements SqlGateway {
     if (instance === undefined) {
       return this.createSession({ ...config, options })
     }
-    let address: string
-    try {
-      address = await outbound.resolve(host)
-    } catch (error) {
-      throw outbound.toError(error, toError)
-    }
+    const address = await outbound.resolve(host)
     return this.createSession({
       ...config,
       server: `${address}\\${instance}`,
