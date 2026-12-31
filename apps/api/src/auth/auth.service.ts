@@ -138,26 +138,32 @@ export class AuthService {
     await this.grants.revokeAllForUser(userId)
   }
 
-  async setInitialPassword(userId: string, newPassword: string): Promise<void> {
-    const [user] = await this.db
-      .select()
-      .from(users)
-      .where(eq(users.id, userId))
-    if (!user?.mustChangePassword) {
+  /**
+   * Troca a senha provisória pela da pessoa e encerra as outras sessões: o Admin que escolheu a
+   * provisória pode ter entrado com ela.
+   */
+  async setInitialPassword(input: {
+    userId: string
+    sessionToken: string
+    newPassword: string
+  }): Promise<void> {
+    const passwordHash = await this.hasher.hash(input.newPassword)
+    // Conferir e gravar juntos: de dois envios simultâneos, só um define a senha.
+    const [updated] = await this.db
+      .update(users)
+      .set({ passwordHash, mustChangePassword: false, updatedAt: new Date() })
+      .where(
+        and(eq(users.id, input.userId), eq(users.mustChangePassword, true)),
+      )
+      .returning()
+    if (!updated) {
       throw new AppError(
         409,
         'PASSWORD_NOT_TEMPORARY',
         MESSAGES.passwordNotTemporary,
       )
     }
-    await this.db
-      .update(users)
-      .set({
-        passwordHash: await this.hasher.hash(newPassword),
-        mustChangePassword: false,
-        updatedAt: new Date(),
-      })
-      .where(eq(users.id, userId))
+    await this.sessions.revokeOthersForUser(input.userId, input.sessionToken)
   }
 
   private getDummyHash(): Promise<string> {

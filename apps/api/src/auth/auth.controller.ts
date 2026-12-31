@@ -94,10 +94,16 @@ export class AuthController {
   @HttpCode(204)
   async initialPassword(
     @CurrentUser() user: Account,
+    @Req() req: Request,
     @Body(new ZodValidationPipe(initialPasswordSchema))
     body: InitialPasswordInput,
   ): Promise<void> {
-    await this.auth.setInitialPassword(user.id, body.newPassword)
+    await this.auth.setInitialPassword({
+      userId: user.id,
+      // O SessionGuard já validou o cookie: a sessão existe.
+      sessionToken: readSessionToken(req) ?? '',
+      newPassword: body.newPassword,
+    })
   }
 
   @Get('me')

@@ -179,6 +179,24 @@ describe('cadastro público', () => {
 })
 
 describe('login, logout e sessão atual', () => {
+  it('ORG-02 definir a própria senha encerra a sessão de quem entrou com a provisória', async () => {
+    const test = await setup()
+    await createUser(test.db, { mustChangePassword: true })
+    const credentials = { email: 'ana@x.com', password: PASSWORD }
+    const intruder = request.agent(test.app.getHttpServer())
+    await intruder.post('/api/auth/login').send(credentials).expect(200)
+    await test.http.post('/api/auth/login').send(credentials).expect(200)
+
+    const newPassword = 'senha-so-minha-456'
+    await test.http
+      .post('/api/auth/initial-password')
+      .send({ newPassword, confirmPassword: newPassword })
+      .expect(204)
+
+    await test.http.get('/api/auth/me').expect(200)
+    await intruder.get('/api/auth/me').expect(401)
+  })
+
   it('AUTH-01 login correto cria a sessão', async () => {
     const test = await setup()
     const user = await createUser(test.db)
