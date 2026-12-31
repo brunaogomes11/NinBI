@@ -2,6 +2,7 @@ import type { McpCall } from '@ninbi/contracts'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { McpClientService } from '../../src/mcp/mcp-client.service'
 import { McpTableService } from '../../src/mcp/mcp-table.service'
+import { LOOPBACK_ALLOWED } from '../support/address-policy'
 import { startMcpFixture } from './server-fixture'
 
 const rows = {
@@ -58,7 +59,7 @@ beforeAll(async () => {
 afterAll(() => fixture.close())
 
 function service(enabledTools = ['tickets']) {
-  return new McpTableService(new McpClientService(5000), {
+  return new McpTableService(new McpClientService(5000, LOOPBACK_ALLOWED), {
     get: async (id) => ({
       id,
       name: 'Teste',

@@ -14,6 +14,7 @@ import { LlmModule } from './llm/llm.module'
 import { MapConfigModule } from './map-config/map-config.module'
 import { McpModule } from './mcp/mcp.module'
 import { McpServerModule } from './mcp-server/mcp-server.module'
+import { NetworkModule } from './network/network.module'
 import { OAuthModule } from './oauth/oauth.module'
 import { QueriesModule } from './queries/queries.module'
 import { SchemaModule } from './schema/schema.module'
@@ -42,6 +43,7 @@ import { WebModule } from './web/web.module'
     MapConfigModule,
     McpModule,
     McpServerModule,
+    NetworkModule,
     OAuthModule,
     QueriesModule,
     SchemaModule,

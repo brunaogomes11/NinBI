@@ -14,6 +14,8 @@ export default defineConfig({
   },
   test: {
     env: {
+      // Os bancos do teste estão nesta máquina.
+      NINBI_ALLOWED_PRIVATE_HOSTS: 'localhost',
       NINBI_ENCRYPTION_KEY: 'bmluYmktdGVzdC1rZXluaW5iaS10ZXN0LWtleW5pbmI=',
     },
     include: ['test-int/**/*.int.spec.ts'],

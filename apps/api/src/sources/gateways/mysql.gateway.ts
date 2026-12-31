@@ -5,6 +5,8 @@ import {
   type FieldPacket,
   type TypeCast,
 } from 'mysql2'
+import type { AddressPolicy } from '../../network/address-policy'
+import { Outbound } from '../../network/outbound'
 import { toSqlResultValue } from '../../queries/sql-result-value'
 import {
   SourceGatewayError,
@@ -175,6 +177,7 @@ function errorCode(error: unknown): string | undefined {
  */
 export class MysqlGateway implements SqlGateway {
   constructor(
+    private readonly policy: AddressPolicy,
     private readonly createConnection: MysqlConnectionFactory = createMysqlConnection,
   ) {}
 
@@ -182,11 +185,16 @@ export class MysqlGateway implements SqlGateway {
     cfg: SqlConnectionConfig,
     opts: { timeoutMs: number },
   ): Promise<void> {
-    const connection = this.createConnection(
-      mysqlConnectionOptions(cfg, opts.timeoutMs),
-    )
+    const outbound = new Outbound(this.policy)
+    const connection = this.createConnection({
+      ...mysqlConnectionOptions(cfg, opts.timeoutMs),
+      stream: () => outbound.socket().connect(cfg.port, cfg.host),
+    })
     await runWithDeadline(
-      { timeoutMs: opts.timeoutMs, toError: (error) => this.toError(error) },
+      {
+        timeoutMs: opts.timeoutMs,
+        toError: (error) => outbound.toError(error, (e) => this.toError(e)),
+      },
       async () => {
         await connection.connect()
         await connection.query('SELECT 1')
@@ -204,9 +212,11 @@ export class MysqlGateway implements SqlGateway {
     values: unknown[],
     opts: SourceReadOptions,
   ): Promise<SourceResult> {
-    const connection = this.createConnection(
-      mysqlConnectionOptions(cfg, opts.timeoutMs),
-    )
+    const outbound = new Outbound(this.policy)
+    const connection = this.createConnection({
+      ...mysqlConnectionOptions(cfg, opts.timeoutMs),
+      stream: () => outbound.socket().connect(cfg.port, cfg.host),
+    })
     let connected = false
     // Parar no meio do resultado deixa a conexão ocupada com o resto das linhas.
     let interrupted = false
@@ -215,7 +225,7 @@ export class MysqlGateway implements SqlGateway {
         timeoutMs: opts.timeoutMs,
         signal: opts.signal,
         isTimeout: isQueryTimeout,
-        toError: (error) => this.toError(error),
+        toError: (error) => outbound.toError(error, (e) => this.toError(e)),
       },
       async () => {
         await connection.connect()

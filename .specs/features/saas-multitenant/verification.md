@@ -19,3 +19,18 @@
 - **Defeito que o RLS criaria, evitado**: salvar um dashboard com o id de uma aba de outra organização daria 500; responde o 400 de ids inválidos.
 - **Defeito achado na revisão do PR #5 e corrigido**: uma queda do PostgreSQL com uma consulta em andamento encerrava a API inteira. `tenant.int.spec.ts` derruba a conexão no meio de uma consulta avulsa e de uma transação: só ela é rejeitada, e a seguinte funciona. O teste falha sem a correção.
 - **Não verificado**: o custo de tempo por consulta em produção (três idas ao PostgreSQL em vez de uma), que depende da distância entre a API e o banco.
+
+## Fase 1b: endereços permitidos (SEG-01, SEG-02)
+
+**Data**: 2026-12-31
+
+| Critério | Prova |
+| -------- | ----- |
+| SEG-01, regra e variável | `test/network/address-policy.spec.ts` |
+| SEG-01, SEG-02 em cada saída | `test/network/outbound.spec.ts`: os drivers reais contra um servidor local que conta quem chega. PostgreSQL, MySQL, SQL Server, Neo4j (`bolt` e `neo4j`), MCP, Ollama e compatível com OpenAI |
+| SEG-02, destinos indicados pelo servidor | Mesmo arquivo: tabela de rotas do Neo4j (servidor Bolt mínimo) e redirecionamento HTTP |
+| SEG-02, nome no certificado | Mesmo arquivo: PostgreSQL, Neo4j e HTTPS pedem o certificado pelo nome original |
+| SEG-01, ao salvar | `test/network/save-refused.spec.ts`: MCP e LLM; as conexões de banco são testadas antes de gravar |
+
+- **Os testes pegam o defeito**: tirar a conferência do IP literal, do DNS, do Neo4j ou do HTTP faz de 3 a 12 testes falharem.
+- **Não verificado**: redirecionamento de um SQL Server real (Azure) e a atualização no Coolify.

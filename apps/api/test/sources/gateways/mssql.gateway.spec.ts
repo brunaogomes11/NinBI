@@ -17,6 +17,7 @@ import {
   SourceTimeoutError,
 } from '../../../src/sources/source'
 import { SqlSource } from '../../../src/sources/sql.source'
+import { LOOPBACK_ALLOWED } from '../../support/address-policy'
 
 const cfg = {
   host: 'db.exemplo.com',
@@ -92,7 +93,7 @@ class FakeMssqlSession implements MssqlSession {
 
 function gatewayWith(script: Script) {
   const sessions: FakeMssqlSession[] = []
-  const gateway = new MssqlGateway((config) => {
+  const gateway = new MssqlGateway(LOOPBACK_ALLOWED, (config) => {
     const session = new FakeMssqlSession(config, script)
     sessions.push(session)
     return session

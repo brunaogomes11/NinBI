@@ -1,5 +1,7 @@
-import { Injectable } from '@nestjs/common'
-import neo4j, { type Session } from 'neo4j-driver'
+import { Inject, Injectable } from '@nestjs/common'
+import neo4j, { type Driver, type Session } from 'neo4j-driver'
+import { AddressPolicy } from '../network/address-policy'
+import { Outbound } from '../network/outbound'
 import {
   type Neo4jConnectionConfig,
   type Neo4jGateway,
@@ -21,9 +23,49 @@ function toGatewayError(error: unknown): Neo4jGatewayError {
   )
 }
 
+interface ServerAddress {
+  host(): string
+  resolveWith(address: string): ServerAddress
+}
+
+interface ConnectionProvider {
+  _createChannelConnection?: (address: ServerAddress) => Promise<unknown>
+}
+
+/**
+ * Confere e fixa cada endereço que o driver vai abrir (SEG-02), inclusive os
+ * que o servidor devolve na tabela de rotas do `neo4j://`. O driver não tem
+ * opção pública para isso: a troca é no ponto único que abre conexões, e uma
+ * versão sem ele falha aqui, em vez de conectar sem conferir.
+ */
+function guardConnections(driver: Driver, outbound: Outbound): void {
+  const provider = (
+    driver as unknown as {
+      _getOrCreateConnectionProvider?: () => ConnectionProvider
+    }
+  )._getOrCreateConnectionProvider?.()
+  const open = provider?._createChannelConnection
+  if (!provider || !open) {
+    throw new Error('Versão do driver Neo4j sem ponto de conferência')
+  }
+  provider._createChannelConnection = async (address) =>
+    open.call(
+      provider,
+      address.resolveWith(await outbound.resolve(address.host())),
+    )
+}
+
+/** O erro do próprio Neo4j vale mais que a recusa de um dos endereços da tabela de rotas. */
+function isServerError(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null)?.code
+  return typeof code === 'string' && code.startsWith('Neo.')
+}
+
 /** Driver real: um driver por operação, sessão só de leitura, fechado no fim. */
 @Injectable()
 export class DriverNeo4jGateway implements Neo4jGateway {
+  constructor(@Inject(AddressPolicy) private readonly policy: AddressPolicy) {}
+
   async verify(
     cfg: Neo4jConnectionConfig,
     opts: { timeoutMs: number },
@@ -81,7 +123,8 @@ export class DriverNeo4jGateway implements Neo4jGateway {
     signal: AbortSignal | undefined,
     work: (session: Session) => Promise<T>,
   ): Promise<T> {
-    let driver: ReturnType<typeof neo4j.driver>
+    const outbound = new Outbound(this.policy)
+    let driver: Driver
     try {
       driver = neo4j.driver(
         cfg.uri,
@@ -92,6 +135,7 @@ export class DriverNeo4jGateway implements Neo4jGateway {
           maxTransactionRetryTime: 0,
         },
       )
+      guardConnections(driver, outbound)
     } catch (error) {
       throw toGatewayError(error)
     }
@@ -121,7 +165,9 @@ export class DriverNeo4jGateway implements Neo4jGateway {
     try {
       return await Promise.race([working, deadline])
     } catch (error) {
-      throw error instanceof Neo4jTimeoutError ? error : toGatewayError(error)
+      if (error instanceof Neo4jTimeoutError) throw error
+      if (isServerError(error)) throw toGatewayError(error)
+      throw outbound.toError(error, toGatewayError)
     } finally {
       clearTimeout(timer)
       if (signal && onAbort) signal.removeEventListener('abort', onAbort)

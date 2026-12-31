@@ -13,6 +13,7 @@ import {
 } from '../src/database/database.module'
 import { CHAT_MODEL_FACTORY } from '../src/llm/chat-model.factory'
 import { NEO4J_GATEWAY } from '../src/neo4j/neo4j.gateway'
+import { AddressPolicy } from '../src/network/address-policy'
 import {
   MYSQL_GATEWAY,
   POSTGRES_GATEWAY,
@@ -23,6 +24,7 @@ import { FakeChatModelFactory } from './fakes/fake-chat-model.factory'
 import { FakeNeo4jGateway } from './fakes/fake-neo4j.gateway'
 import { FakeShareResolver } from './fakes/fake-share-resolver'
 import { FakeSqlGateway } from './fakes/fake-sql.gateway'
+import { LOOPBACK_ALLOWED } from './support/address-policy'
 
 /** Relógio controlável: começa em 2026-01-01T12:00:00Z e só anda quando o teste manda. */
 export class FakeClock extends Clock {
@@ -74,6 +76,8 @@ export async function createTestApp(options: TestAppOptions = {}) {
     .useValue(options.db ?? db)
     .overrideProvider(Clock)
     .useValue(clock)
+    .overrideProvider(AddressPolicy)
+    .useValue(LOOPBACK_ALLOWED)
     .overrideProvider(NEO4J_GATEWAY)
     .useValue(neo4j)
     .overrideProvider(POSTGRES_GATEWAY)

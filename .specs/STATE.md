@@ -896,6 +896,14 @@
 - **Date**: 2026-12-30
 - **Status**: active
 
+### AD-159 (active)
+- **Decision**: Toda conexão que o NinBI abre a pedido de uma organização passa por `AddressPolicy` (`apps/api/src/network/`). Endereço interno é recusado, salvo os de `NINBI_ALLOWED_PRIVATE_HOSTS`. Uma saída nova para a rede usa `Outbound` ou `createGuardedFetch` e entra em `test/network/outbound.spec.ts`.
+- **Reason**: Fase 1b de `saas-multitenant` (SEG-01, SEG-02). Em um servidor compartilhado, um Admin alcançaria a rede interna.
+- **Trade-off**: O Neo4j é conferido por um ponto interno do driver, sem opção pública para isso. A lista de liberados vale para todas as organizações.
+- **Scope**: API e instalação.
+- **Date**: 2026-12-31
+- **Status**: active
+
 ## Handoff
 
 - **Feature**: MVP do NinBI, oito features em `.specs/features/`, nesta ordem de dependência:

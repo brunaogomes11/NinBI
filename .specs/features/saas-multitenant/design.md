@@ -73,19 +73,22 @@ Grants existentes recebem a única organização. Instalação nova, sem usuári
 
 ## Saída para a rede (SEG-01, SEG-02)
 
-`isBlockedAddress` sai de `oauth/cimd-fetcher.ts` para um módulo comum e passa a valer para:
+`apps/api/src/network/` guarda a regra (`AddressPolicy`) e os encaixes. A conferência fica na resolução de nome que o próprio socket usa, então o endereço conferido é o conectado, e o driver continua vendo o nome original (o certificado é validado por ele).
 
-| Destino | Como fixar o endereço verificado |
-| ------- | -------------------------------- |
-| PostgreSQL, MySQL, SQL Server | Conectar ao IP verificado e manter o nome original na validação do certificado |
-| LLM com URL própria (Ollama, compatível com OpenAI) e servidor MCP | `fetch` com a resolução de nome controlada |
-| Neo4j | Ver riscos |
+| Destino | Encaixe |
+| ------- | ------- |
+| PostgreSQL, MySQL | `stream` do driver: um socket que só conecta em endereço permitido |
+| SQL Server | `connector` do driver, que vale também para o redirecionamento do servidor; na instância nomeada, o endereço é conferido e fixado antes da pergunta por UDP |
+| LLM com URL própria (Ollama, compatível com OpenAI) e servidor MCP | `fetch` do `undici` com a conferência na abertura do socket, inclusive a cada redirecionamento |
+| Neo4j | Ponto único do driver que abre conexões, inclusive as da tabela de rotas do `neo4j://`. É interno do driver: se uma versão nova o tirar, toda conexão Neo4j falha, em vez de sair sem conferência, e os testes acusam |
+
+OpenAI, Anthropic e Google têm endereço fixo e não passam pela regra.
 
 Exceção: `NINBI_ALLOWED_PRIVATE_HOSTS` (nomes e redes CIDR, definida pelo operador) libera destinos privados. Serve ao desenvolvimento, aos testes de integração e aos bancos internos que a instalação atual já usa. **Antes da fase 1b, listar as conexões existentes com endereço privado e liberá-las, ou elas param.**
 
 ## Riscos e o que verificar antes de codar
 
-- **Neo4j com roteamento.** Em `neo4j://`, o servidor devolve outros endereços para o driver usar, que podem ser internos. Verificar se o driver permite filtrá-los; se não, aceitar só `bolt`, conferindo antes se o Aura funciona assim.
+- **Liberados valem para todos.** `NINBI_ALLOWED_PRIVATE_HOSTS` é da instalação: qualquer organização pode tentar conectar nos hosts liberados (ainda precisa da senha do banco). Antes de abrir o cadastro ao público, tirar da lista o que não deve ser tentado por estranhos ou expor esses bancos por endereço público com TLS.
 - **Segunda barreira na hospedagem.** Além do código, bloquear no servidor (Coolify) a saída do container da API para a rede interna, exceto o PostgreSQL dela. Fica a cargo do operador.
 - **Desativar um membro (fase 3).** `UsersService.deactivate` já revoga os aplicativos só na organização, mas ainda encerra as sessões da pessoa em todas. Com uma organização só não há diferença; MEMB-04 exige que o efeito fique na organização.
 - **Excluir a organização (fase 5).** `dashboards → connections` e `widgets → mcp_connections` são `restrict`; apagar a organização em cascata pode esbarrar neles. Apagar os dashboards antes.

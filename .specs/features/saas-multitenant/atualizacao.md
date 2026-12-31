@@ -37,3 +37,11 @@ Pare o NinBI, recrie o banco a partir do backup e só então suba a imagem anter
    ```bash
    docker exec -i <container> pg_restore -U ninbi -d ninbi < ninbi-antes-das-organizacoes.dump
    ```
+
+## Fase 1b: liberar os bancos internos
+
+A partir desta versão, conexões para endereços internos são recusadas com "Este endereço não é permitido", salvo as liberadas. **Faça isto antes de atualizar**, ou os dashboards que usam um banco interno param. Os dados não mudam: liberar depois resolve na hora do reinício.
+
+1. No NinBI, abra as conexões em Configurações e copie o host de cada banco interno, sem a porta. No Coolify, é o nome que aparece na URL interna do banco, entre `@` e `:`. Faça o mesmo com a URL do LLM e os servidores MCP, se forem internos.
+2. No Coolify, na aplicação do NinBI, crie a variável `NINBI_ALLOWED_PRIVATE_HOSTS` com esses nomes separados por vírgula. Use o `docker-compose.coolify.yml` desta versão: é ele que repassa a variável.
+3. Atualize e teste uma conexão.

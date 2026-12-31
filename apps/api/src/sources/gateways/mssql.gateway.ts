@@ -1,5 +1,8 @@
+import type { Socket } from 'node:net'
 import { Readable } from 'node:stream'
 import sql from 'mssql'
+import type { AddressPolicy } from '../../network/address-policy'
+import { Outbound } from '../../network/outbound'
 import { toSqlResultValue } from '../../queries/sql-result-value'
 import {
   SourceGatewayError,
@@ -44,6 +47,13 @@ export function mssqlConfig(
     },
   }
 }
+
+/** Abre a conexão no lugar do `tedious`, que o chama com o destino e o sinal de prazo. */
+type MssqlConnector = (
+  target: { host: string; port: number },
+  lookup: unknown,
+  signal: AbortSignal,
+) => Promise<Socket>
 
 export interface MssqlColumn {
   name: string
@@ -210,6 +220,7 @@ function toError(error: unknown): SourceGatewayError {
  */
 export class MssqlGateway implements SqlGateway {
   constructor(
+    private readonly policy: AddressPolicy,
     private readonly createSession: MssqlSessionFactory = createMssqlSession,
   ) {}
 
@@ -217,9 +228,13 @@ export class MssqlGateway implements SqlGateway {
     cfg: SqlConnectionConfig,
     opts: { timeoutMs: number },
   ): Promise<void> {
-    const session = this.createSession(mssqlConfig(cfg, opts.timeoutMs))
+    const outbound = new Outbound(this.policy)
+    const session = await this.open(cfg, opts.timeoutMs, outbound)
     await runWithDeadline(
-      { timeoutMs: opts.timeoutMs, toError },
+      {
+        timeoutMs: opts.timeoutMs,
+        toError: (error) => outbound.toError(error, toError),
+      },
       async () => {
         await session.connect()
         const request = session.query('SELECT 1', [])
@@ -237,7 +252,8 @@ export class MssqlGateway implements SqlGateway {
     values: unknown[],
     opts: SourceReadOptions,
   ): Promise<SourceResult> {
-    const session = this.createSession(mssqlConfig(cfg, opts.timeoutMs))
+    const outbound = new Outbound(this.policy)
+    const session = await this.open(cfg, opts.timeoutMs, outbound)
     let begun = false
     let request: MssqlRequest | null = null
     return runWithDeadline(
@@ -245,7 +261,7 @@ export class MssqlGateway implements SqlGateway {
         timeoutMs: opts.timeoutMs,
         signal: opts.signal,
         isTimeout: isRequestTimeout,
-        toError,
+        toError: (error) => outbound.toError(error, toError),
       },
       async () => {
         await session.connect()
@@ -294,5 +310,38 @@ export class MssqlGateway implements SqlGateway {
         await session.close()
       },
     )
+  }
+
+  /**
+   * O driver conecta por `connector`, inclusive no endereço para onde o
+   * servidor o redirecionar. A instância nomeada (`host\\INSTANCIA`) é
+   * perguntada antes por UDP, fora do `connector`: nela o nome dá lugar ao
+   * endereço já conferido, e segue só na validação do certificado.
+   */
+  private async open(
+    cfg: SqlConnectionConfig,
+    timeoutMs: number,
+    outbound: Outbound,
+  ): Promise<MssqlSession> {
+    const config = mssqlConfig(cfg, timeoutMs)
+    const connector: MssqlConnector = ({ host, port }, _lookup, signal) =>
+      outbound.connect(host, port, signal)
+    // Os tipos do `mssql` declaram o `connector` sem os argumentos que ele recebe.
+    const options = { ...config.options, connector } as sql.IOptions
+    const [host = '', instance] = cfg.host.split('\\')
+    if (instance === undefined) {
+      return this.createSession({ ...config, options })
+    }
+    let address: string
+    try {
+      address = await outbound.resolve(host)
+    } catch (error) {
+      throw outbound.toError(error, toError)
+    }
+    return this.createSession({
+      ...config,
+      server: `${address}\\${instance}`,
+      options: { ...options, serverName: host } as sql.IOptions,
+    })
   }
 }

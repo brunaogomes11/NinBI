@@ -1,9 +1,7 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import {
-  HttpsCimdFetcher,
-  isBlockedAddress,
-} from '../../src/oauth/cimd-fetcher'
+import { isBlockedAddress } from '../../src/network/blocked-address'
+import { HttpsCimdFetcher } from '../../src/oauth/cimd-fetcher'
 import { sameResource } from '../../src/oauth/oauth-config'
 import { pkceMatches } from '../../src/oauth/oauth-crypto'
 import {

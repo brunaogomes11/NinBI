@@ -12,6 +12,8 @@ import { Clock } from '../common/clock'
 import { CryptoService } from '../crypto/crypto.service'
 import { type AppDatabase, DB } from '../database/database.module'
 import { type LlmSettingsRow, llmSettings } from '../database/schema'
+import { AddressPolicy } from '../network/address-policy'
+import { assertAllowedUrl } from '../network/assert-allowed-url'
 import type { LlmSnapshot } from './chat-model.factory'
 
 export type LlmSettingsInput = z.output<typeof llmSettingsSchema>
@@ -43,6 +45,7 @@ export class LlmSettingsService {
     @Inject(DB) private readonly db: AppDatabase,
     @Inject(CryptoService) private readonly crypto: CryptoService,
     @Inject(Clock) private readonly clock: Clock,
+    @Inject(AddressPolicy) private readonly policy: AddressPolicy,
   ) {}
 
   async get(): Promise<LlmSettingsResponse> {
@@ -60,6 +63,8 @@ export class LlmSettingsService {
     ) {
       throw apiKeyRequired()
     }
+    if (input.baseUrl)
+      await assertAllowedUrl(this.policy, input.baseUrl, 'baseUrl')
     const key = typedKey
       ? {
           apiKeyEncrypted: this.crypto.encrypt(typedKey),

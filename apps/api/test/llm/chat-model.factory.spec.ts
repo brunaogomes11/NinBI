@@ -7,8 +7,9 @@ import {
   LangChainChatModelFactory,
   type LlmSnapshot,
 } from '../../src/llm/chat-model.factory'
+import { LOOPBACK_ALLOWED } from '../support/address-policy'
 
-const factory = new LangChainChatModelFactory()
+const factory = new LangChainChatModelFactory(LOOPBACK_ALLOWED)
 
 const snapshot = (overrides: Partial<LlmSnapshot>): LlmSnapshot => ({
   provider: 'OPENAI',
