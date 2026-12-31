@@ -14,9 +14,10 @@ export function linkInvalid(): AppError {
  * o e-mail já tem conta. Os outros cadastros pendentes dele deixam de valer (MEMB-02).
  */
 export async function insertAccount(
-  tx: Pick<AppDatabase, 'insert' | 'delete'>,
+  tx: Pick<AppDatabase, 'execute' | 'insert' | 'delete'>,
   account: { name: string; email: string; passwordHash: string },
 ) {
+  await lockEmail(tx, account.email)
   const [user] = await tx
     .insert(users)
     .values(account)
@@ -27,6 +28,19 @@ export async function insertAccount(
     .delete(signupRequests)
     .where(sameEmail(signupRequests.email, account.email))
   return user
+}
+
+/**
+ * Um cadastro por vez para o mesmo e-mail, até o fim da transação. Dois links diferentes da mesma
+ * pessoa, abertos juntos, esperariam um pelo outro: cada um gasta o seu e apaga o do outro.
+ */
+export async function lockEmail(
+  tx: Pick<AppDatabase, 'execute'>,
+  email: string,
+): Promise<void> {
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtext(${`account:${email.toLowerCase()}`}))`,
+  )
 }
 
 export function sameEmail(

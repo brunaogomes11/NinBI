@@ -20,6 +20,7 @@ import { eq } from 'drizzle-orm'
 import type { z } from 'zod'
 import { AiWidgetService, type GenerateInput } from '../ai/ai-widget.service'
 import { AppError } from '../common/app-error'
+import { describeError } from '../common/describe-error'
 import { type AppDatabase, DB } from '../database/database.module'
 import { connections } from '../database/schema'
 import type { LlmSnapshot } from '../llm/chat-model.factory'
@@ -151,9 +152,7 @@ export class AssistantService {
         result = 'cancelled'
       } else {
         result = 'error'
-        this.logger.error(
-          `pedido interrompido: ${error instanceof Error ? error.message : 'erro desconhecido'}`,
-        )
+        this.logger.error(`pedido interrompido: ${describeError(error)}`)
         if (!signal.aborted) {
           emit({ type: 'error', message: MESSAGES.internalError })
         }

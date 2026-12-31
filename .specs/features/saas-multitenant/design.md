@@ -112,7 +112,7 @@ Exceção: `NINBI_ALLOWED_PRIVATE_HOSTS` (nomes e redes CIDR, definida pelo oper
 - **Token no fragmento.** Os links são `/cadastro/senha#…`, `/nova-senha#…` e `/convite#…`: o que vem depois do `#` não chega ao servidor nem aos logs. A tela manda o token no corpo.
 - **Link gasto dentro da transação.** O uso é o `DELETE … RETURNING` da linha; de dois envios simultâneos, só um cria a conta.
 - **Texto de terceiros só no convite.** Os e-mails de cadastro e senha não levam nome nem organização, porque qualquer um digita qualquer endereço.
-- **Limites além da spec**: 5 e-mails por hora para o mesmo endereço, sem aviso a quem pede, e 30 convites por hora por organização. Ficam em memória, por processo.
+- **Limites além da spec**: 5 e-mails de cadastro e 5 de senha por hora para o mesmo endereço, sem aviso a quem pede, e 30 convites por hora por organização. Ficam em memória, por processo.
 - **Cadastro fechado por padrão.** Sem `NINBI_SIGNUP_ENABLED`, vale `false`. O `docker-compose.yml` local usa `true`, com uma caixa de e-mail de teste.
 - **MCP ligado em toda instalação**, porque `NINBI_PUBLIC_URL` passou a ser obrigatória. Um aplicativo continua precisando da autorização de cada pessoa.
 - **Autorizar um aplicativo durante a troca da senha.** A autorização trava a conta e confere a sessão na mesma transação; a troca de senha encerra sessões e aplicativos na dela. Qualquer que termine antes, nenhuma autorização sobrevive.

@@ -2,6 +2,7 @@ import type { CallToolResult } from '@modelcontextprotocol/server'
 import { Logger } from '@nestjs/common'
 import { MESSAGES } from '@ninbi/contracts'
 import { AppError } from '../common/app-error'
+import { describeError } from '../common/describe-error'
 import { OperationError } from './dashboard-operations'
 
 const logger = new Logger('Mcp')
@@ -26,9 +27,7 @@ export function toolError(error: unknown): CallToolResult {
     body = { code: error.code, message: error.message }
     if (error.fieldErrors) body.fieldErrors = error.fieldErrors
   } else {
-    logger.error(
-      `mcp tool unexpected error=${error instanceof Error ? `${error.name}: ${error.message}` : 'unknown'}`,
-    )
+    logger.error(`mcp tool unexpected error=${describeError(error)}`)
     body = { code: 'INTERNAL_ERROR', message: MESSAGES.internalError }
   }
   return {

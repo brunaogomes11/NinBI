@@ -79,5 +79,10 @@
 - **Envios simultâneos no PostgreSQL real** (`test-int/accounts.int.spec.ts`): cinco usos do mesmo link criam uma conta; três convites ao mesmo e-mail viram um.
 - **Autorização de aplicativo durante a troca da senha**, pendência da fase 2: em 5 trocas com 40 autorizações espalhadas em cada uma, nenhuma ficou valendo. Sem a proteção o teste falha.
 - **Defeito achado e corrigido**: quem atualizasse direto de uma versão sem cadastro pendente teria a migração recusada pelo PostgreSQL ("New enum values must be committed").
+- **Achados da revisão do PR #8, corrigidos com teste**:
+  - trocar a senha dentro do app não invalidava os links de redefinição já enviados;
+  - pedidos de conta com o e-mail de alguém consumiam o limite do "Esqueci minha senha" dele. Os contadores agora são separados;
+  - links diferentes da mesma pessoa, usados juntos, davam impasse no PostgreSQL e 500 (`accounts.int.spec.ts`, 10 rodadas com 3 links);
+  - uma consulta que falhava ia ao log com os valores, como o e-mail (`test/common/error-log.spec.ts`). Vale também para IA, assistente e MCP.
 - **No navegador**, com a API compilada, PostgreSQL 16 e um servidor SMTP local: cadastro do operador com o cadastro fechado, link reaberto, convite de conta nova e de conta existente, senha esquecida, convite com a conta errada, estranho sem e-mail, 390 px. Nenhum token apareceu no log da API.
 - **Não verificado**: envio por um provedor real (Gmail), entrega fora do spam e a atualização no Coolify.

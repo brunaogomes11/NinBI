@@ -9,6 +9,7 @@ import { OAuthGrantsService } from '../oauth/oauth-grants.service'
 import { OrganizationsService } from '../organizations/organizations.service'
 import { LoginThrottleService } from './login-throttle.service'
 import { PasswordHasher } from './password-hasher'
+import { discardPasswordResets } from './password-resets'
 import { SessionService } from './session.service'
 
 @Injectable()
@@ -104,6 +105,7 @@ export class AuthService {
       if (!updated) throw incorrect
       await this.sessions.revokeOthersForUser(userId, input.sessionToken, tx)
       await this.grants.revokeAllForUser(userId, tx)
+      await discardPasswordResets(tx, userId)
     })
   }
 
@@ -139,6 +141,7 @@ export class AuthService {
         tx,
       )
       await this.grants.revokeAllForUser(input.userId, tx)
+      await discardPasswordResets(tx, input.userId)
     })
   }
 

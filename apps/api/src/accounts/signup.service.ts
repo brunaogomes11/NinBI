@@ -16,7 +16,7 @@ import { OrganizationsService } from '../organizations/organizations.service'
 import { ACCOUNT_CONFIG, type AccountConfig } from './account-config'
 import { AccountEmails } from './account-emails'
 import { LinkLimits } from './link-limits'
-import { insertAccount, linkInvalid, sameEmail } from './links'
+import { insertAccount, linkInvalid, lockEmail, sameEmail } from './links'
 
 export const SIGNUP_LINK_TTL_MS = 24 * 60 * 60 * 1000
 export const SIGNUP_REQUEST_TTL_MS = 7 * 24 * 60 * 60 * 1000
@@ -37,7 +37,10 @@ export class SignupService {
   ) {}
 
   async request(input: SignupInput): Promise<void> {
-    if (!this.accepts(input.email) || !this.limits.takeEmail(input.email)) {
+    if (
+      !this.accepts(input.email) ||
+      !this.limits.takeEmail('signup', input.email)
+    ) {
       return
     }
     const [existing] = await this.db
@@ -75,9 +78,11 @@ export class SignupService {
   async complete(
     input: SignupCompleteInput,
   ): Promise<{ user: SessionUserDto; token: string }> {
-    await this.link(input.token) // recusa o link ruim antes de gastar o scrypt
+    // Recusa o link ruim antes de gastar o scrypt.
+    const { email } = await this.link(input.token)
     const passwordHash = await this.hasher.hash(input.password)
     const user = await this.db.transaction(async (tx) => {
+      await lockEmail(tx, email)
       // Gasta o link: de dois envios simultâneos, o segundo não acha mais a linha.
       const [request] = await tx
         .delete(signupRequests)

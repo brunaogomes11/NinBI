@@ -6,6 +6,7 @@ import type {
 import { and, eq, gt, lte } from 'drizzle-orm'
 import { LoginThrottleService } from '../auth/login-throttle.service'
 import { PasswordHasher } from '../auth/password-hasher'
+import { discardPasswordResets } from '../auth/password-resets'
 import { SessionService } from '../auth/session.service'
 import { Clock } from '../common/clock'
 import { hashToken, randomToken } from '../common/tokens'
@@ -34,7 +35,7 @@ export class PasswordResetService {
   ) {}
 
   async request(email: string): Promise<void> {
-    if (!this.limits.takeEmail(email)) return
+    if (!this.limits.takeEmail('passwordReset', email)) return
     const [user] = await this.db
       .select({ id: users.id, email: users.email })
       .from(users)
@@ -64,6 +65,12 @@ export class PasswordResetService {
     const { email } = await this.link(input.token)
     const passwordHash = await this.hasher.hash(input.password)
     await this.db.transaction(async (tx) => {
+      // A conta é travada antes do link: dois links dela, usados juntos, travariam um ao outro.
+      await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.email, email))
+        .for('update')
       const [reset] = await tx
         .delete(passwordResets)
         .where(this.validLink(input.token))
@@ -73,10 +80,7 @@ export class PasswordResetService {
         .update(users)
         .set({ passwordHash, mustChangePassword: false, updatedAt: new Date() })
         .where(eq(users.id, reset.userId))
-      // Os outros links pedidos não podem trocar de novo a senha.
-      await tx
-        .delete(passwordResets)
-        .where(eq(passwordResets.userId, reset.userId))
+      await discardPasswordResets(tx, reset.userId)
       await this.sessions.revokeAllForUser(reset.userId, tx)
       await this.grants.revokeAllForUser(reset.userId, tx)
     })

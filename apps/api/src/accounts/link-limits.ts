@@ -13,7 +13,11 @@ const INVITATIONS_PER_ORGANIZATION = 30
 @Injectable()
 export class LinkLimits {
   private readonly byIp = new RateLimiter(LINKS_PER_IP, HOUR_MS)
-  private readonly byEmail = new RateLimiter(LINKS_PER_EMAIL, HOUR_MS)
+  // Separados: pedir contas com o e-mail de alguém não pode travar o "Esqueci minha senha" dele.
+  private readonly byEmail = {
+    signup: new RateLimiter(LINKS_PER_EMAIL, HOUR_MS),
+    passwordReset: new RateLimiter(LINKS_PER_EMAIL, HOUR_MS),
+  }
   private readonly byOrganization = new RateLimiter(
     INVITATIONS_PER_ORGANIZATION,
     HOUR_MS,
@@ -32,8 +36,8 @@ export class LinkLimits {
    * Falso quando o e-mail já recebeu o bastante, mesmo vindo de vários IPs. Quem pediu não é
    * avisado: a resposta é sempre a mesma.
    */
-  takeEmail(email: string): boolean {
-    return this.byEmail.take(email.toLowerCase(), this.now())
+  takeEmail(kind: 'signup' | 'passwordReset', email: string): boolean {
+    return this.byEmail[kind].take(email.toLowerCase(), this.now())
   }
 
   /** O convite leva texto da organização a qualquer endereço: sem freio, viraria spam. */

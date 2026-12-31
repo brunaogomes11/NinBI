@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { passwordResets, sessions } from '../../src/database/schema'
+import { SignupService } from '../../src/accounts/signup.service'
+import { passwordResets, sessions, users } from '../../src/database/schema'
 import { createUser } from '../factories'
 import { createAccountsApp, HOUR, NEW_PASSWORD, PASSWORD } from './support'
 
@@ -75,6 +76,51 @@ describe('esqueci minha senha', () => {
     expect((await login(NEW_PASSWORD).expect(200)).body).toMatchObject({
       mustChangePassword: false,
     })
+  })
+
+  it.each([
+    {
+      path: '/api/auth/password',
+      temporary: false,
+      body: {
+        currentPassword: PASSWORD,
+        newPassword: NEW_PASSWORD,
+        confirmPassword: NEW_PASSWORD,
+      },
+    },
+    {
+      path: '/api/auth/initial-password',
+      temporary: true,
+      body: { newPassword: NEW_PASSWORD, confirmPassword: NEW_PASSWORD },
+    },
+  ])(
+    'CONTA-07 trocar a senha por $path invalida o link já enviado',
+    async ({ path, temporary, body }) => {
+      const test = await setup()
+      await test.db.update(users).set({ mustChangePassword: temporary })
+      const agent = await test.signIn(EMAIL)
+      const token = await test.requestLink()
+      await agent.post(path).send(body).expect(204)
+      await test.complete(token, 'terceira-789').expect(410)
+      await test.signIn(EMAIL, NEW_PASSWORD)
+    },
+  )
+
+  it('CONTA-07 pedidos de conta com o e-mail da pessoa não travam o link de senha dela', async () => {
+    const test = await setup()
+    for (let i = 0; i < 5; i++) {
+      await test.app
+        .get(SignupService)
+        .request({ name: 'X', email: EMAIL, organizationName: 'X' })
+    }
+    await test.requestLink()
+    await test.app.get(SignupService).request({
+      name: 'X',
+      email: EMAIL,
+      organizationName: 'X',
+    })
+    // 5 avisos de conta existente e o link: o sexto pedido de conta não saiu.
+    expect(test.mailer.sent).toHaveLength(6)
   })
 
   it('CONTA-07 o link vence em 1 hora', async () => {

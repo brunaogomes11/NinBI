@@ -1,4 +1,5 @@
 import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common'
+import { describeError } from '../common/describe-error'
 
 /**
  * Trabalho que segue depois da resposta. Pedir um link responde antes de consultar a conta, para
@@ -12,9 +13,7 @@ export class BackgroundTasks implements OnModuleDestroy {
   run(name: string, task: () => Promise<void>): void {
     const promise = task()
       .catch((error: unknown) => {
-        // Só o tipo: a mensagem do banco pode trazer o e-mail.
-        const type = error instanceof Error ? error.name : typeof error
-        this.logger.error(`${name} failed error=${type}`)
+        this.logger.error(`${name} failed error=${describeError(error)}`)
       })
       .finally(() => this.running.delete(promise))
     this.running.add(promise)

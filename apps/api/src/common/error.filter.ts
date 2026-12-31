@@ -8,6 +8,7 @@ import {
 import { type ApiErrorBody, MESSAGES } from '@ninbi/contracts'
 import type { Response } from 'express'
 import { AppError } from './app-error'
+import { describeError } from './describe-error'
 
 @Catch()
 export class AppErrorFilter implements ExceptionFilter {
@@ -46,9 +47,7 @@ export class AppErrorFilter implements ExceptionFilter {
         }
       }
     }
-    this.logger.error(
-      exception instanceof Error ? exception.message : 'erro desconhecido',
-    )
+    this.logger.error(describeError(exception))
     return {
       status: 500,
       body: { code: 'INTERNAL_ERROR', message: MESSAGES.internalError },

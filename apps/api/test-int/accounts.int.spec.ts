@@ -56,6 +56,44 @@ describe('contas e convites no PostgreSQL real', () => {
     expect(await test.db.select().from(organizations)).toHaveLength(2)
   })
 
+  it('CONTA-04 CONTA-07 links diferentes da mesma pessoa, usados juntos, não travam um ao outro', async () => {
+    const test = await setup()
+    const signups = test.app.get(SignupService)
+    const resets = test.app.get(PasswordResetService)
+    const useAll = async (path: string, tokens: string[]) =>
+      statuses(
+        await Promise.all(
+          tokens.map((token) =>
+            test
+              .anonymous()
+              .post(path)
+              .send({ token, ...both }),
+          ),
+        ),
+      )
+    for (let round = 0; round < 10; round++) {
+      const email = `p${round}@x.com`
+      const linksFrom = async (request: () => Promise<void>) => {
+        const tokens: string[] = []
+        for (let i = 0; i < 3; i++) {
+          await request()
+          tokens.push(test.mailer.tokenFor(email))
+        }
+        return tokens
+      }
+      const signupLinks = await linksFrom(() =>
+        signups.request({ name: 'P', email, organizationName: `Org ${round}` }),
+      )
+      expect(await useAll('/api/auth/signup/complete', signupLinks)).toEqual([
+        201, 410, 410,
+      ])
+      const resetLinks = await linksFrom(() => resets.request(email))
+      expect(
+        await useAll('/api/auth/password-reset/complete', resetLinks),
+      ).toEqual([204, 410, 410])
+    }
+  })
+
   it('MEMB-01 MEMB-02 convites simultâneos ao mesmo e-mail viram um só, aceito uma vez', async () => {
     const test = await setup()
     await createUser(test.db, { email: 'admin@x.com', role: 'ADMIN' })
