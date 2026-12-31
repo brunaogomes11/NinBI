@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common'
 import { DriverNeo4jGateway } from '../neo4j/driver-neo4j.gateway'
 import { NEO4J_GATEWAY } from '../neo4j/neo4j.gateway'
+import { AddressPolicy } from '../network/address-policy'
 import { MYSQL_DIALECT, POSTGRES_DIALECT, SQLSERVER_DIALECT } from './dialects'
 import { MssqlGateway } from './gateways/mssql.gateway'
 import { MysqlGateway } from './gateways/mysql.gateway'
@@ -27,9 +28,21 @@ import { SqlSource } from './sql.source'
 @Module({
   providers: [
     { provide: NEO4J_GATEWAY, useClass: DriverNeo4jGateway },
-    { provide: POSTGRES_GATEWAY, useFactory: () => new PgGateway() },
-    { provide: MYSQL_GATEWAY, useFactory: () => new MysqlGateway() },
-    { provide: SQLSERVER_GATEWAY, useFactory: () => new MssqlGateway() },
+    {
+      provide: POSTGRES_GATEWAY,
+      useFactory: (policy: AddressPolicy) => new PgGateway(policy),
+      inject: [AddressPolicy],
+    },
+    {
+      provide: MYSQL_GATEWAY,
+      useFactory: (policy: AddressPolicy) => new MysqlGateway(policy),
+      inject: [AddressPolicy],
+    },
+    {
+      provide: SQLSERVER_GATEWAY,
+      useFactory: (policy: AddressPolicy) => new MssqlGateway(policy),
+      inject: [AddressPolicy],
+    },
     Neo4jSource,
     {
       provide: SOURCES,

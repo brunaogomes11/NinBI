@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { DriverNeo4jGateway } from '../src/neo4j/driver-neo4j.gateway'
 import { SchemaReader } from '../src/schema/schema-reader'
 import type { StoredSchema } from '../src/schema/types'
+import { LOOPBACK_ALLOWED } from '../test/support/address-policy'
 
 // Neo4j do docker-compose.dev.yml com o dataset "Varejo".
 const cfg = {
@@ -10,7 +11,7 @@ const cfg = {
   username: 'neo4j',
   password: 'ninbi-dev-password',
 }
-const gateway = new DriverNeo4jGateway()
+const gateway = new DriverNeo4jGateway(LOOPBACK_ALLOWED)
 let schema: StoredSchema
 
 beforeAll(async () => {

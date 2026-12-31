@@ -34,6 +34,7 @@ export const MESSAGES = {
   connectionPortInvalid: 'Porta inválida',
   connectionDatabaseRequired: 'Informe o banco',
   connectionUsernameRequired: 'Informe o usuário',
+  addressNotAllowed: 'Este endereço não é permitido',
   connectionNotFound: 'Conexão não encontrada',
   connectionVerifyTimeout: 'Não foi possível conectar em 10 s',
   // SPEC_DEVIATION: texto da T24 (SRC-16) sem task de contrato; entra com a T24.

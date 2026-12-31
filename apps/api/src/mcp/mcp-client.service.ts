@@ -6,13 +6,22 @@ import {
 } from '@modelcontextprotocol/client'
 import { Inject, Injectable } from '@nestjs/common'
 import { AppError } from '../common/app-error'
+import { AddressPolicy, refusalOf } from '../network/address-policy'
+import { createGuardedFetch } from '../network/guarded-fetch'
 
 export const MCP_TIMEOUT = Symbol('MCP_TIMEOUT')
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 
 @Injectable()
 export class McpClientService {
-  constructor(@Inject(MCP_TIMEOUT) private readonly timeoutMs: number) {}
+  private readonly guardedFetch: typeof fetch
+
+  constructor(
+    @Inject(MCP_TIMEOUT) private readonly timeoutMs: number,
+    @Inject(AddressPolicy) policy: AddressPolicy,
+  ) {
+    this.guardedFetch = createGuardedFetch(policy)
+  }
 
   async listTools(endpoint: string) {
     return this.run(
@@ -30,7 +39,7 @@ export class McpClientService {
     const transport = new StreamableHTTPClientTransport(new URL(endpoint), {
       requestInit: { redirect: 'error' },
       fetch: async (input, init) => {
-        const response = await fetch(input, {
+        const response = await this.guardedFetch(input, {
           ...init,
           signal: init?.signal
             ? AbortSignal.any([signal, init.signal])
@@ -73,6 +82,9 @@ export class McpClientService {
           'A chamada MCP excedeu o tempo limite.',
         )
       if (error instanceof AppError) throw error
+      const refusal = refusalOf(error)
+      if (refusal)
+        throw new AppError(422, 'SOURCE_UNAVAILABLE', refusal.message)
       if (
         error instanceof UnauthorizedError ||
         (error instanceof SdkHttpError && [401, 403].includes(error.status))

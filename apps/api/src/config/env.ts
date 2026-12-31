@@ -78,6 +78,38 @@ const trustProxySchema = z.object({
     }),
 })
 
+const HOST_NAME = /^[a-z0-9_]([a-z0-9_.-]*[a-z0-9_])?$/i
+
+function isNetworkEntry(entry: string): boolean {
+  return !NAMED_PROXIES.has(entry) && isProxyEntry(entry)
+}
+
+/**
+ * Destinos internos que as conexões podem usar (SEG-01): nomes, endereços ou
+ * redes (CIDR), separados por vírgula. Vazio: nenhum.
+ */
+const allowedPrivateHostsSchema = z.object({
+  NINBI_ALLOWED_PRIVATE_HOSTS: z
+    .string()
+    .default('')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((entry) => entry.trim())
+        .filter(Boolean),
+    )
+    .refine(
+      (entries) =>
+        entries.every(
+          (entry) =>
+            isNetworkEntry(entry) ||
+            // Só dígitos e pontos é um IP mal escrito, não um nome.
+            (HOST_NAME.test(entry) && !/^[\d.]+$/.test(entry)),
+        ),
+      'NINBI_ALLOWED_PRIVATE_HOSTS deve ser uma lista de nomes, endereços ou redes, sem porta (ex.: meu-banco, 10.0.0.0/8)',
+    ),
+})
+
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(8080),
   DATABASE_URL: z.string().min(1),
@@ -91,6 +123,7 @@ const envSchema = z.object({
   ...mapConfigSchema.shape,
   ...publicUrlSchema.shape,
   ...trustProxySchema.shape,
+  ...allowedPrivateHostsSchema.shape,
 })
 
 export type Env = z.infer<typeof envSchema>
@@ -153,4 +186,11 @@ export function loadTrustProxy(
   source: NodeJS.ProcessEnv = process.env,
 ): number | string[] | false {
   return trustProxySchema.parse(source).NINBI_TRUST_PROXY
+}
+
+/** Nomes, endereços e redes internas que o operador liberou para as conexões. */
+export function loadAllowedPrivateHosts(
+  source: NodeJS.ProcessEnv = process.env,
+): string[] {
+  return allowedPrivateHostsSchema.parse(source).NINBI_ALLOWED_PRIVATE_HOSTS
 }

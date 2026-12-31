@@ -5,8 +5,9 @@ import {
   Neo4jGatewayError,
   Neo4jTimeoutError,
 } from '../../src/neo4j/neo4j.gateway'
+import { LOOPBACK_ALLOWED } from '../support/address-policy'
 
-const gateway = new DriverNeo4jGateway()
+const gateway = new DriverNeo4jGateway(LOOPBACK_ALLOWED)
 const servers: Server[] = []
 const sockets: Socket[] = []
 

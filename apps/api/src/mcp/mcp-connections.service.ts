@@ -9,6 +9,8 @@ import { asc, eq } from 'drizzle-orm'
 import { AppError } from '../common/app-error'
 import { type AppDatabase, DB } from '../database/database.module'
 import { mcpConnections } from '../database/schema'
+import { AddressPolicy } from '../network/address-policy'
+import { assertAllowedUrl } from '../network/assert-allowed-url'
 
 const UUID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 
@@ -25,7 +27,10 @@ function toDto({ id, name, endpoint, enabledTools }: McpConnectionRow) {
 
 @Injectable()
 export class McpConnectionsService {
-  constructor(@Inject(DB) private readonly db: AppDatabase) {}
+  constructor(
+    @Inject(DB) private readonly db: AppDatabase,
+    @Inject(AddressPolicy) private readonly policy: AddressPolicy,
+  ) {}
 
   async list(manage: boolean): Promise<McpConnectionDto[]> {
     if (manage) {
@@ -52,6 +57,7 @@ export class McpConnectionsService {
   }
 
   async create(input: McpConnectionCreate) {
+    await assertAllowedUrl(this.policy, input.endpoint, 'endpoint')
     const [connection] = await this.db
       .insert(mcpConnections)
       .values(input)
@@ -73,6 +79,8 @@ export class McpConnectionsService {
     }
     if (Object.values(updates).every((value) => value === undefined))
       return this.get(id)
+    if (endpoint !== undefined)
+      await assertAllowedUrl(this.policy, endpoint, 'endpoint')
     const [connection] = await this.db
       .update(mcpConnections)
       .set(updates)

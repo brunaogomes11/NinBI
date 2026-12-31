@@ -1,8 +1,10 @@
 import pg from 'pg'
 import Cursor from 'pg-cursor'
+import type { AddressPolicy } from '../../network/address-policy'
+import { Outbound } from '../../network/outbound'
 import { toSqlResultValue } from '../../queries/sql-result-value'
 import type { SourceReadOptions, SourceResult } from '../source'
-import { runWithDeadline } from './run-with-deadline'
+import { runWithDeadline, toSourceGatewayError } from './run-with-deadline'
 import {
   plainSqlValue,
   type SqlConnectionConfig,
@@ -149,6 +151,7 @@ function isStatementTimeout(error: unknown): boolean {
  */
 export class PgGateway implements SqlGateway {
   constructor(
+    private readonly policy: AddressPolicy,
     private readonly createClient: PgClientFactory = createPgClient,
   ) {}
 
@@ -156,9 +159,16 @@ export class PgGateway implements SqlGateway {
     cfg: SqlConnectionConfig,
     opts: { timeoutMs: number },
   ): Promise<void> {
-    const client = this.createClient(pgClientConfig(cfg, opts.timeoutMs))
+    const outbound = new Outbound(this.policy)
+    const client = this.createClient({
+      ...pgClientConfig(cfg, opts.timeoutMs),
+      stream: () => outbound.socket(),
+    })
     await runWithDeadline(
-      { timeoutMs: opts.timeoutMs },
+      {
+        timeoutMs: opts.timeoutMs,
+        toError: (error) => outbound.toError(error, toSourceGatewayError),
+      },
       async () => {
         await client.connect()
         await client.query('SELECT 1')
@@ -173,13 +183,18 @@ export class PgGateway implements SqlGateway {
     values: unknown[],
     opts: SourceReadOptions,
   ): Promise<SourceResult> {
-    const client = this.createClient(pgClientConfig(cfg, opts.timeoutMs))
+    const outbound = new Outbound(this.policy)
+    const client = this.createClient({
+      ...pgClientConfig(cfg, opts.timeoutMs),
+      stream: () => outbound.socket(),
+    })
     let connected = false
     return runWithDeadline(
       {
         timeoutMs: opts.timeoutMs,
         signal: opts.signal,
         isTimeout: isStatementTimeout,
+        toError: (error) => outbound.toError(error, toSourceGatewayError),
       },
       async () => {
         await client.connect()

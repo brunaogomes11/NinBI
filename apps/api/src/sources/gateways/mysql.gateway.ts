@@ -5,6 +5,8 @@ import {
   type FieldPacket,
   type TypeCast,
 } from 'mysql2'
+import type { AddressPolicy } from '../../network/address-policy'
+import { Outbound } from '../../network/outbound'
 import { toSqlResultValue } from '../../queries/sql-result-value'
 import {
   SourceGatewayError,
@@ -175,6 +177,7 @@ function errorCode(error: unknown): string | undefined {
  */
 export class MysqlGateway implements SqlGateway {
   constructor(
+    private readonly policy: AddressPolicy,
     private readonly createConnection: MysqlConnectionFactory = createMysqlConnection,
   ) {}
 
@@ -182,17 +185,25 @@ export class MysqlGateway implements SqlGateway {
     cfg: SqlConnectionConfig,
     opts: { timeoutMs: number },
   ): Promise<void> {
-    const connection = this.createConnection(
-      mysqlConnectionOptions(cfg, opts.timeoutMs),
-    )
+    const outbound = new Outbound(this.policy)
+    const connection = this.createConnection({
+      ...mysqlConnectionOptions(cfg, opts.timeoutMs),
+      stream: () => outbound.socket().connect(cfg.port, cfg.host),
+    })
+    let connected = false
     await runWithDeadline(
-      { timeoutMs: opts.timeoutMs, toError: (error) => this.toError(error) },
+      {
+        timeoutMs: opts.timeoutMs,
+        toError: (error) => outbound.toError(error, (e) => this.toError(e)),
+      },
       async () => {
         await connection.connect()
+        connected = true
         await connection.query('SELECT 1')
       },
       async (timedOut) => {
-        if (timedOut) connection.destroy()
+        // Recusada a senha, o `end()` do driver nunca responde.
+        if (timedOut || !connected) connection.destroy()
         else await connection.end()
       },
     )
@@ -204,9 +215,11 @@ export class MysqlGateway implements SqlGateway {
     values: unknown[],
     opts: SourceReadOptions,
   ): Promise<SourceResult> {
-    const connection = this.createConnection(
-      mysqlConnectionOptions(cfg, opts.timeoutMs),
-    )
+    const outbound = new Outbound(this.policy)
+    const connection = this.createConnection({
+      ...mysqlConnectionOptions(cfg, opts.timeoutMs),
+      stream: () => outbound.socket().connect(cfg.port, cfg.host),
+    })
     let connected = false
     // Parar no meio do resultado deixa a conexão ocupada com o resto das linhas.
     let interrupted = false
@@ -215,7 +228,7 @@ export class MysqlGateway implements SqlGateway {
         timeoutMs: opts.timeoutMs,
         signal: opts.signal,
         isTimeout: isQueryTimeout,
-        toError: (error) => this.toError(error),
+        toError: (error) => outbound.toError(error, (e) => this.toError(e)),
       },
       async () => {
         await connection.connect()
@@ -264,13 +277,12 @@ export class MysqlGateway implements SqlGateway {
         // resultado; quando a leitura para em `maxRows` (ou o prazo estoura) a
         // conexão é destruída e o servidor desfaz a transação ao perdê-la, no
         // lugar do `ROLLBACK` explícito, que só vale quando o resultado acabou.
-        if (timedOut || interrupted) {
+        // Recusada a senha (`!connected`), o `end()` do driver nunca responde.
+        if (timedOut || interrupted || !connected) {
           connection.destroy()
           return
         }
-        if (connected) {
-          await connection.query('ROLLBACK').catch(() => undefined)
-        }
+        await connection.query('ROLLBACK').catch(() => undefined)
         await connection.end()
       },
     )

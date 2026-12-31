@@ -2,6 +2,7 @@ import neo4j from 'neo4j-driver'
 import { afterAll, describe, expect, it } from 'vitest'
 import { DriverNeo4jGateway } from '../src/neo4j/driver-neo4j.gateway'
 import { Neo4jGatewayError } from '../src/neo4j/neo4j.gateway'
+import { LOOPBACK_ALLOWED } from '../test/support/address-policy'
 
 // Neo4j do docker-compose.dev.yml.
 const cfg = {
@@ -10,7 +11,7 @@ const cfg = {
   username: 'neo4j',
   password: 'ninbi-dev-password',
 }
-const gateway = new DriverNeo4jGateway()
+const gateway = new DriverNeo4jGateway(LOOPBACK_ALLOWED)
 const probe = neo4j.driver(
   cfg.uri,
   neo4j.auth.basic(cfg.username, cfg.password),

@@ -1,4 +1,5 @@
 import { type AiProviderErrorCode, MESSAGES } from '@ninbi/contracts'
+import { refusalOf } from '../network/address-policy'
 
 /** O provedor não respondeu dentro do prazo da chamada (AIQ-23). */
 export class LlmTimeoutError extends Error {
@@ -55,6 +56,8 @@ function httpStatus(err: unknown): number | undefined {
 }
 
 function messageOf(err: unknown): string {
+  const refusal = refusalOf(err)
+  if (refusal) return refusal.message
   if (err instanceof Error) return err.message
   return typeof err === 'string' ? err : 'erro desconhecido'
 }

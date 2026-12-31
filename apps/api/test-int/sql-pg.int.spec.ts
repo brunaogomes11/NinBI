@@ -8,6 +8,7 @@ import {
   SourceTimeoutError,
 } from '../src/sources/source'
 import { SqlSource } from '../src/sources/sql.source'
+import { LOOPBACK_ALLOWED } from '../test/support/address-policy'
 
 /** O PostgreSQL do compose de dev (`pnpm infra:up`), o mesmo do `harness.ts`. */
 const ADMIN_URL = 'postgres://ninbi:ninbi@localhost:55432/postgres'
@@ -72,7 +73,7 @@ INSERT INTO vendas.metas VALUES (1, 2024, 1000);
 `
 
 let admin: Pool
-const gateway = new PgGateway()
+const gateway = new PgGateway(LOOPBACK_ALLOWED)
 const source = new SqlSource('POSTGRES', gateway, POSTGRES_DIALECT)
 const opts = { timeoutMs: 30_000, maxRows: 5_001 }
 

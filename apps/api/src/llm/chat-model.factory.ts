@@ -3,8 +3,10 @@ import type { BaseChatModel } from '@langchain/core/language_models/chat_models'
 import { ChatGoogleGenerativeAI } from '@langchain/google-genai'
 import { ChatOllama } from '@langchain/ollama'
 import { ChatOpenAI } from '@langchain/openai'
-import { Injectable } from '@nestjs/common'
+import { Inject, Injectable } from '@nestjs/common'
 import type { LlmProvider } from '@ninbi/contracts'
+import { AddressPolicy } from '../network/address-policy'
+import { createGuardedFetch } from '../network/guarded-fetch'
 
 /** Configuração do provedor lida uma vez; quem gera guarda esta cópia até o fim (LLM-15). */
 export interface LlmSnapshot {
@@ -25,6 +27,12 @@ const NO_KEY_PLACEHOLDER = 'sem-chave'
 /** `maxRetries: 0`: o provedor que falha para a geração, sem nova tentativa automática. */
 @Injectable()
 export class LangChainChatModelFactory implements ChatModelFactory {
+  private readonly guardedFetch: typeof fetch
+
+  constructor(@Inject(AddressPolicy) policy: AddressPolicy) {
+    this.guardedFetch = createGuardedFetch(policy)
+  }
+
   create(s: LlmSnapshot): BaseChatModel {
     const common = { model: s.model, temperature: 0, maxRetries: 0 }
     switch (s.provider) {
@@ -38,12 +46,19 @@ export class LangChainChatModelFactory implements ChatModelFactory {
           apiKey: s.apiKey ?? undefined,
         })
       case 'OLLAMA':
-        return new ChatOllama({ ...common, baseUrl: s.baseUrl ?? undefined })
+        return new ChatOllama({
+          ...common,
+          baseUrl: s.baseUrl ?? undefined,
+          fetch: this.guardedFetch,
+        })
       case 'OPENAI_COMPATIBLE':
         return new ChatOpenAI({
           ...common,
           apiKey: s.apiKey ?? NO_KEY_PLACEHOLDER,
-          configuration: { baseURL: s.baseUrl ?? undefined },
+          configuration: {
+            baseURL: s.baseUrl ?? undefined,
+            fetch: this.guardedFetch,
+          },
         })
     }
   }

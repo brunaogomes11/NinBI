@@ -12,6 +12,7 @@ import {
   SourceGatewayError,
   SourceTimeoutError,
 } from '../../../src/sources/source'
+import { LOOPBACK_ALLOWED } from '../../support/address-policy'
 
 const cfg = {
   host: 'db.exemplo.com',
@@ -92,7 +93,7 @@ class FakeMysqlConnection implements MysqlConnection {
 
 function gatewayWith(script: Script) {
   const connections: FakeMysqlConnection[] = []
-  const gateway = new MysqlGateway((options) => {
+  const gateway = new MysqlGateway(LOOPBACK_ALLOWED, (options) => {
     const connection = new FakeMysqlConnection(options, script)
     connections.push(connection)
     return connection

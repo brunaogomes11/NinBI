@@ -13,6 +13,7 @@ import {
   SourceGatewayError,
   SourceTimeoutError,
 } from '../../../src/sources/source'
+import { LOOPBACK_ALLOWED } from '../../support/address-policy'
 
 const cfg = {
   host: 'db.exemplo.com',
@@ -89,7 +90,7 @@ class FakePgClient implements PgClient {
 
 function gatewayWith(script: Script) {
   const clients: FakePgClient[] = []
-  const gateway = new PgGateway((config) => {
+  const gateway = new PgGateway(LOOPBACK_ALLOWED, (config) => {
     const client = new FakePgClient(config, script)
     clients.push(client)
     return client

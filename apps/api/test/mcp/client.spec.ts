@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { McpClientService } from '../../src/mcp/mcp-client.service'
+import { LOOPBACK_ALLOWED } from '../support/address-policy'
 import { startMcpFixture } from './server-fixture'
 
 const tool = (name: string) => ({ name, inputSchema: { type: 'object' } })
@@ -8,7 +9,7 @@ it('transporte devolve o catálogo do endpoint solicitado', async () => {
   const first = await startMcpFixture(() => ({ tools: [tool('tickets')] }))
   const second = await startMcpFixture(() => ({ tools: [tool('projects')] }))
   try {
-    const client = new McpClientService(3000)
+    const client = new McpClientService(3000, LOOPBACK_ALLOWED)
     expect(
       (await client.listTools(first.endpoint)).map((item) => item.name),
     ).toEqual(['tickets'])
@@ -25,7 +26,7 @@ it('MCP-03 queda do endpoint é indicada na descoberta', async () => {
   const server = await startMcpFixture(() => ({}))
   await server.close()
   await expect(
-    new McpClientService(3000).listTools(server.endpoint),
+    new McpClientService(3000, LOOPBACK_ALLOWED).listTools(server.endpoint),
   ).rejects.toMatchObject({ code: 'SOURCE_UNAVAILABLE' })
 })
 
@@ -37,8 +38,9 @@ it('MCP-10 chamada acima do prazo retorna erro de tempo limite', async () => {
   )
   try {
     await expect(
-      new McpClientService(600).run(server.endpoint, (session) =>
-        session.callTool({ name: 'tickets' }),
+      new McpClientService(600, LOOPBACK_ALLOWED).run(
+        server.endpoint,
+        (session) => session.callTool({ name: 'tickets' }),
       ),
     ).rejects.toMatchObject({ status: 504, code: 'QUERY_TIMEOUT' })
   } finally {
@@ -54,7 +56,7 @@ it('MCP-18 endpoint protegido retorna erro de autorização', async () => {
     403,
   )
   try {
-    const client = new McpClientService(3000)
+    const client = new McpClientService(3000, LOOPBACK_ALLOWED)
     await expect(client.listTools(server.endpoint)).rejects.toMatchObject({
       status: 422,
       code: 'MCP_AUTH_REQUIRED',
