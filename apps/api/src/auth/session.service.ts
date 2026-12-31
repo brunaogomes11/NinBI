@@ -4,19 +4,22 @@ import type { Role } from '@ninbi/contracts'
 import { and, eq, ne } from 'drizzle-orm'
 import { Clock } from '../common/clock'
 import { type AppDatabase, SYSTEM_DB } from '../database/database.module'
-import { memberships, sessions, users } from '../database/schema'
-import { activeMembershipOf, oldestMembership } from './active-membership'
+import { sessions, users } from '../database/schema'
 
 export const SESSION_IDLE_LIMIT_MS = 7 * 24 * 60 * 60 * 1000
 
-export interface SessionUser {
+/** A pessoa da sessão, antes de a requisição escolher a organização. */
+export interface Account {
   id: string
   name: string
   email: string
+  mustChangePassword: boolean
+}
+
+export interface SessionUser extends Account {
   /** Organização em que a requisição age; `role` é o papel nela. */
   organizationId: string
   role: Role
-  mustChangePassword: boolean
 }
 
 function hashToken(token: string): string {
@@ -30,10 +33,13 @@ export class SessionService {
     @Inject(Clock) private readonly clock: Clock,
   ) {}
 
-  async create(userId: string): Promise<{ token: string }> {
+  async create(
+    userId: string,
+    db: Pick<AppDatabase, 'insert'> = this.db,
+  ): Promise<{ token: string }> {
     const token = randomBytes(32).toString('base64url')
     const now = this.clock.now()
-    await this.db.insert(sessions).values({
+    await db.insert(sessions).values({
       tokenHash: hashToken(token),
       userId,
       createdAt: now,
@@ -42,8 +48,28 @@ export class SessionService {
     return { token }
   }
 
+  /**
+   * Abre a sessão de um login só se a senha conferida ainda for a da conta; nulo quando ela mudou.
+   * A trava faz a troca de senha esperar: a sessão nasce antes dela, e é encerrada, ou não nasce.
+   */
+  async createForLogin(
+    userId: string,
+    verifiedHash: string,
+  ): Promise<{ token: string } | null> {
+    return this.db.transaction(async (tx) => {
+      const [user] = await tx
+        .select({ passwordHash: users.passwordHash })
+        .from(users)
+        .where(eq(users.id, userId))
+        .for('share')
+      return user?.passwordHash === verifiedHash
+        ? this.create(userId, tx)
+        : null
+    })
+  }
+
   /** Devolve o usuário da sessão e renova o prazo; nulo quando a sessão não vale. */
-  async resolve(token: string): Promise<SessionUser | null> {
+  async resolve(token: string): Promise<Account | null> {
     const tokenHash = hashToken(token)
     const [row] = await this.db
       .select({
@@ -51,16 +77,11 @@ export class SessionService {
         id: users.id,
         name: users.name,
         email: users.email,
-        organizationId: memberships.organizationId,
-        role: memberships.role,
         mustChangePassword: users.mustChangePassword,
       })
       .from(sessions)
       .innerJoin(users, eq(users.id, sessions.userId))
-      .innerJoin(memberships, activeMembershipOf(users.id))
       .where(eq(sessions.tokenHash, tokenHash))
-      .orderBy(...oldestMembership)
-      .limit(1)
     if (!row) return null
 
     const now = this.clock.now()
@@ -75,8 +96,6 @@ export class SessionService {
       id: row.id,
       name: row.name,
       email: row.email,
-      organizationId: row.organizationId,
-      role: row.role,
       mustChangePassword: row.mustChangePassword,
     }
   }

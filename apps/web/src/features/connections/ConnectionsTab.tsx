@@ -13,7 +13,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { useSession } from '@/features/auth/useSession'
+import {
+  useMember,
+  useOrganizationPath,
+} from '@/features/organizations/organization-context'
 import { TopBarAction } from '@/features/shell/TopBar'
 import { formatDateTime } from '@/lib/format'
 import { connectionTypeLabel, useConnections } from './api'
@@ -39,11 +42,12 @@ function address(connection: ConnectionDto): string {
 }
 
 export function ConnectionsTab() {
-  const { user } = useSession()
+  const { user } = useMember()
   const canManage = !!user && can(user.role, 'connections.manage')
   const connections = useConnections()
   const mcpConnections = useMcpConnections()
   const navigate = useNavigate()
+  const pathTo = useOrganizationPath()
   const [newOpen, setNewOpen] = useState(false)
   const [expandedMcp, setExpandedMcp] = useState<string | null>(null)
   const columns = canManage ? 6 : 5
@@ -69,7 +73,7 @@ export function ConnectionsTab() {
           open={newOpen}
           onOpenChange={setNewOpen}
           onMcpCreated={setExpandedMcp}
-          onCreated={(id) => navigate(`/configuracoes/conexoes/${id}`)}
+          onCreated={(id) => navigate(pathTo(`/configuracoes/conexoes/${id}`))}
         />
       )}
       {connections.isError && (
@@ -149,7 +153,7 @@ export function ConnectionsTab() {
                 <TableRow key={connection.id}>
                   <TableCell className="font-medium">
                     <Link
-                      to={`/configuracoes/conexoes/${connection.id}`}
+                      to={pathTo(`/configuracoes/conexoes/${connection.id}`)}
                       className="text-accent-text hover:underline"
                     >
                       {connection.name}

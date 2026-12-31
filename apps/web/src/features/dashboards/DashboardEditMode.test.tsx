@@ -10,6 +10,7 @@ import {
   sidebarHandler,
 } from '@/test/fixtures/dashboards'
 import {
+  HOME,
   makeUser,
   renderApp,
   sessionHandler,
@@ -325,7 +326,7 @@ describe('DashboardPage em edição', () => {
     await waitFor(() =>
       expect(screen.queryByText(MESSAGES.leaveWithoutSaving)).toBeNull(),
     )
-    expect(router.state.location.pathname).toBe('/dashboards/d-1')
+    expect(router.state.location.pathname).toBe(`${HOME}/dashboards/d-1`)
     expect(screen.getByLabelText('Nome')).toHaveValue('Mudou')
 
     await user.click(screen.getByRole('link', { name: 'Outro' }))
@@ -333,7 +334,7 @@ describe('DashboardPage em edição', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Sair' }))
 
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe('/dashboards/d-2'),
+      expect(router.state.location.pathname).toBe(`${HOME}/dashboards/d-2`),
     )
   })
 

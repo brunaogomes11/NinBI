@@ -9,6 +9,7 @@ import {
   makeQueryResult,
   sidebarHandler,
 } from '@/test/fixtures/dashboards'
+import { trackQueryClients } from '@/test/query-clients'
 import {
   makeUser,
   renderApp,
@@ -56,7 +57,8 @@ const done = {
 }
 
 function open(configured: boolean, ...handlers: RequestHandler[]) {
-  return renderApp('/dashboards/d-1?editar=1', {
+  const caches = trackQueryClients()
+  const view = renderApp('/dashboards/d-1?editar=1', {
     handlers: [
       ...handlers,
       http.get('/api/ai/status', () => HttpResponse.json({ configured })),
@@ -81,12 +83,16 @@ function open(configured: boolean, ...handlers: RequestHandler[]) {
       ),
     ],
   })
+  return { ...view, caches }
 }
 
 async function statusLoaded(view: ReturnType<typeof open>) {
   await screen.findByRole('heading', { name: 'Vendas por loja' })
   await waitFor(() =>
-    expect(view.queryClient.getQueryData(['ai-status'])).toBeDefined(),
+    expect(
+      view.caches.queries().find((query) => query.queryKey[0] === 'ai-status')
+        ?.state.data,
+    ).toBeDefined(),
   )
 }
 

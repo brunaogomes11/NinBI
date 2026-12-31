@@ -110,6 +110,11 @@ const allowedPrivateHostsSchema = z.object({
     ),
 })
 
+/** Quantas organizações cada pessoa pode criar; ser membro não tem limite (TROCA-05). */
+const maxOrganizationsSchema = z.object({
+  NINBI_USER_MAX_ORGS: z.coerce.number().int().positive().default(3),
+})
+
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(8080),
   DATABASE_URL: z.string().min(1),
@@ -124,6 +129,7 @@ const envSchema = z.object({
   ...publicUrlSchema.shape,
   ...trustProxySchema.shape,
   ...allowedPrivateHostsSchema.shape,
+  ...maxOrganizationsSchema.shape,
 })
 
 export type Env = z.infer<typeof envSchema>
@@ -193,4 +199,10 @@ export function loadAllowedPrivateHosts(
   source: NodeJS.ProcessEnv = process.env,
 ): string[] {
   return allowedPrivateHostsSchema.parse(source).NINBI_ALLOWED_PRIVATE_HOSTS
+}
+
+export function loadMaxOrganizationsPerUser(
+  source: NodeJS.ProcessEnv = process.env,
+): number {
+  return maxOrganizationsSchema.parse(source).NINBI_USER_MAX_ORGS
 }

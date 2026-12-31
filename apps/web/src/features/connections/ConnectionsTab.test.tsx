@@ -4,6 +4,7 @@ import { delay, HttpResponse, http } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { makeConnection } from '@/test/fixtures/connections'
 import {
+  HOME,
   makeUser,
   renderApp,
   sessionHandler,
@@ -89,7 +90,7 @@ describe('ConnectionsTab', () => {
       ).toEqual(['Nome', 'URI', 'Banco', 'Última leitura do schema'])
       expect(screen.getByRole('link', { name: 'Vendas' })).toHaveAttribute(
         'href',
-        '/configuracoes/conexoes/c-1',
+        `${HOME}/configuracoes/conexoes/c-1`,
       )
       unmount()
     }

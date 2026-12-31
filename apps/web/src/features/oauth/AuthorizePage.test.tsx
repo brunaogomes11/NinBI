@@ -3,6 +3,7 @@ import { screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  makeOrganization,
   makeUser,
   renderApp,
   sessionHandler,
@@ -22,7 +23,6 @@ const info: OAuthAuthorizeInfoDto = {
   clientName: 'Claude Code',
   redirectOrigin: 'http://127.0.0.1:3000',
   userName: 'Ana Souza',
-  role: 'EDITOR',
 }
 
 function infoHandler(seen: URLSearchParams[] = []) {
@@ -119,7 +119,57 @@ describe('AuthorizePage', () => {
       client_id: 'c-1',
       state: 'xyz',
       decision: 'allow',
+      organizationId: 'org-aurora',
     })
+  })
+
+  it('TROCA-07 com várias organizações, só autoriza depois de escolher uma', async () => {
+    const bodies: Record<string, string>[] = []
+    const { user } = renderApp(PATH, {
+      handlers: [
+        setupStatusHandler(false),
+        sessionHandler(
+          makeUser({
+            organizations: [
+              makeOrganization(),
+              makeOrganization({
+                id: 'org-boreal',
+                name: 'Boreal',
+                slug: 'boreal',
+                role: 'VIEWER',
+              }),
+            ],
+          }),
+        ),
+        infoHandler(),
+        http.post('/api/oauth/authorize', async ({ request }) => {
+          bodies.push((await request.json()) as Record<string, string>)
+          return HttpResponse.json({ redirectUrl: 'http://127.0.0.1:3000/cb' })
+        }),
+      ],
+    })
+    const allow = await screen.findByRole('button', { name: 'Autorizar' })
+    expect(allow).toBeDisabled()
+    await user.click(screen.getByRole('combobox', { name: 'Organização' }))
+    await user.click(await screen.findByRole('option', { name: 'Boreal' }))
+    expect(screen.getByText(/\(Visualizador\)/)).toBeInTheDocument()
+    await user.click(allow)
+    await waitFor(() => expect(leaveApp).toHaveBeenCalled())
+    expect(bodies[0]?.organizationId).toBe('org-boreal')
+  })
+
+  it('TROCA-07 sem organização nenhuma não dá para autorizar', async () => {
+    renderApp(PATH, {
+      handlers: [
+        setupStatusHandler(false),
+        sessionHandler(makeUser({ organizations: [] })),
+        infoHandler(),
+      ],
+    })
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Você não está em nenhuma organização',
+    )
+    expect(screen.getByRole('button', { name: 'Autorizar' })).toBeDisabled()
   })
 
   it('MCPS-05 Recusar manda a decisão deny e segue a URL de erro', async () => {

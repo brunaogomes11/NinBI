@@ -12,8 +12,10 @@ import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useSidebar } from '@/features/dashboards/api'
+import { useOrganizationPath } from '@/features/organizations/organization-context'
 
 export function HomePage() {
+  const pathTo = useOrganizationPath()
   const sidebar = useSidebar()
   const [query, setQuery] = useState('')
   const data = sidebar.data
@@ -104,7 +106,7 @@ export function HomePage() {
             {matches.map((item) => (
               <li key={item.id}>
                 <Link
-                  to={`/dashboards/${item.id}`}
+                  to={pathTo(`/dashboards/${item.id}`)}
                   aria-label={`Abrir dashboard ${item.name}`}
                   className="flex items-center gap-3 rounded-control border px-4 py-3 hover:bg-accent focus-visible:ring-2"
                 >

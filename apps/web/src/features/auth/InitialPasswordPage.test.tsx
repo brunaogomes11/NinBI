@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { describe, expect, it } from 'vitest'
 import {
+  HOME,
   makeUser,
   noSessionHandler,
   renderApp,
@@ -47,7 +48,7 @@ describe('InitialPasswordPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'Nenhum dashboard ainda' }),
     ).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/')
+    expect(router.state.location.pathname).toBe(HOME)
     expect(bodies).toEqual([
       { newPassword: 'senha-nova-123', confirmPassword: 'senha-nova-123' },
     ])

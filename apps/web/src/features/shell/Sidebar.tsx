@@ -10,7 +10,11 @@ import {
 import { useState } from 'react'
 import { NavLink, useLocation, useMatch } from 'react-router'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { useSession } from '@/features/auth/useSession'
+import { OrganizationSwitcher } from '@/features/organizations/OrganizationSwitcher'
+import {
+  useMember,
+  useOrganizationPath,
+} from '@/features/organizations/organization-context'
 import { visibleSettingsTabs } from '@/features/settings/settingsTabs'
 import { SidebarDashboards } from '@/features/sidebar/SidebarDashboards'
 import {
@@ -79,7 +83,8 @@ export function Sidebar() {
   const { key } = useLocation()
   const [expandedOn, setExpandedOn] = useState<string | null>(null)
   const expanded = expandedOn === key
-  const { user } = useSession()
+  const { user } = useMember()
+  const pathTo = useOrganizationPath()
   const showSettings = !!user && visibleSettingsTabs(user.role).length > 0
   const { rail, canToggle, toggle } = useSidebarRail()
 
@@ -112,7 +117,14 @@ export function Sidebar() {
             <Menu aria-hidden="true" />
           </button>
         </div>
-        <PageLink to="/" end icon={House} name="Visão geral" rail={rail} />
+        <OrganizationSwitcher rail={rail} />
+        <PageLink
+          to={pathTo('/')}
+          end
+          icon={House}
+          name="Visão geral"
+          rail={rail}
+        />
         <ThemeToggle rail={rail} />
         <div
           className={cn(
@@ -124,7 +136,7 @@ export function Sidebar() {
         </div>
         {showSettings && (
           <PageLink
-            to="/configuracoes"
+            to={pathTo('/configuracoes')}
             icon={Settings}
             name="Configurações"
             rail={rail}

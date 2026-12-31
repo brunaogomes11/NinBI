@@ -60,7 +60,9 @@ Rodam sem organização, por um acesso separado e com lista fechada: login, sess
 - Web: `/o/:slug/...`. O `apiFetch` envia `X-NinBI-Organization: <id>`.
 - API: rotas da organização exigem o cabeçalho; ausente ou inválido responde 404 `ORGANIZATION_NOT_FOUND`. Nada é guardado na sessão, por isso duas abas não interferem (TROCA-03).
 - MCP: a organização vem do grant, nunca do cliente.
-- As chaves do TanStack Query incluem a organização, e trocar limpa o cache (TROCA-02).
+- Cada organização aberta tem um `QueryClient` próprio, criado e descartado pelo `OrganizationScope`, que também remonta a tela inteira (TROCA-02). Incluir a organização nas chaves dependeria de lembrar disso em cada consulta.
+- Rotas da pessoa, e não de uma organização, levam `@AccountRoute()`: sessão, senha, criar organização e autorizar aplicativo. Sem o decorator, a rota exige o cabeçalho.
+- Um Admin não redefine a senha de quem também participa de outra organização: com ela, entraria lá. Até o "Esqueci minha senha" da fase 3, essa pessoa não tem como recuperar uma senha esquecida.
 - O `voltar` do login (AD-036) continua valendo com o caminho novo.
 
 ## Migração
@@ -88,9 +90,10 @@ Exceção: `NINBI_ALLOWED_PRIVATE_HOSTS` (nomes e redes CIDR, definida pelo oper
 
 ## Riscos e o que verificar antes de codar
 
+- **Conta criada com e-mail alheio (até a fase 3).** Um Admin pode criar conta com o e-mail de quem ainda não tem uma e definir ele mesmo a senha definitiva: a conta fica dele. Só o convite por e-mail resolve; por isso a instalação não deve ser aberta ao público antes da fase 3.
 - **Liberados valem para todos.** `NINBI_ALLOWED_PRIVATE_HOSTS` é da instalação: qualquer organização pode tentar conectar nos hosts liberados (ainda precisa da senha do banco). Antes de abrir o cadastro ao público, tirar da lista o que não deve ser tentado por estranhos ou expor esses bancos por endereço público com TLS.
 - **Segunda barreira na hospedagem.** Além do código, bloquear no servidor (Coolify) a saída do container da API para a rede interna, exceto o PostgreSQL dela. Fica a cargo do operador.
-- **Desativar um membro (fase 3).** `UsersService.deactivate` já revoga os aplicativos só na organização, mas ainda encerra as sessões da pessoa em todas. Com uma organização só não há diferença; MEMB-04 exige que o efeito fique na organização.
+- **Desativar um membro.** Desde a fase 2, vale só na organização: a sessão da pessoa continua, e ela perde o acesso e os aplicativos dali (MEMB-04).
 - **Excluir a organização (fase 5).** `dashboards → connections` e `widgets → mcp_connections` são `restrict`; apagar a organização em cascata pode esbarrar neles. Apagar os dashboards antes.
 - **Chave única de cifra.** `NINBI_ENCRYPTION_KEY` protege os segredos de todas as organizações. Chave por organização fica para depois.
 - **Um processo só.** O limite de consultas simultâneas fica em memória e vale para uma instância. Com mais de uma, vai para o banco.

@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import type { Role } from './roles'
 
 /** Escopo único do MCP do NinBI: o poder vem do papel do usuário (AD-141). */
 export const OAUTH_SCOPE = 'ninbi'
@@ -19,6 +18,8 @@ export type OAuthAuthorizeParams = z.infer<typeof oauthAuthorizeParamsSchema>
 
 export const oauthAuthorizeDecisionSchema = oauthAuthorizeParamsSchema.extend({
   decision: z.enum(['allow', 'deny']),
+  /** Organização que o aplicativo vai alcançar; obrigatória para autorizar (TROCA-07). */
+  organizationId: z.uuid().optional(),
 })
 export type OAuthAuthorizeDecision = z.infer<
   typeof oauthAuthorizeDecisionSchema
@@ -30,7 +31,6 @@ export interface OAuthAuthorizeInfoDto {
   /** Origem do endereço de retorno, para o usuário conferir para onde volta. */
   redirectOrigin: string
   userName: string
-  role: Role
 }
 
 export interface OAuthAuthorizeResultDto {

@@ -11,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useOrganizationPath } from '@/features/organizations/organization-context'
 import { formatDateTime } from '@/lib/format'
 import { useAllDashboards } from './api'
 
@@ -18,6 +19,7 @@ const SKELETON_ROWS = 5
 
 /** Aba "Dashboards" das Configurações: todos os dashboards, na ordem da API (DASH-20, DASH-21). */
 export function DashboardsTab() {
+  const pathTo = useOrganizationPath()
   const dashboards = useAllDashboards()
 
   if (dashboards.isError) {
@@ -64,7 +66,7 @@ export function DashboardsTab() {
                 <TableRow key={dashboard.id}>
                   <TableCell className="font-medium">
                     <Link
-                      to={`/dashboards/${dashboard.id}`}
+                      to={pathTo(`/dashboards/${dashboard.id}`)}
                       className="text-accent-text underline-offset-4 hover:underline"
                     >
                       {dashboard.name}

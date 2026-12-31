@@ -99,6 +99,13 @@
       "when": 1798661059912,
       "tag": "0013_organizacoes",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798684531010,
+      "tag": "0014_organizacao_criador",
+      "breakpoints": true
     }
   ]
 }

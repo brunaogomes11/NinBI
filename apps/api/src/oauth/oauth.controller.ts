@@ -23,8 +23,8 @@ import {
   oauthAuthorizeParamsSchema,
 } from '@ninbi/contracts'
 import type { Request, Response } from 'express'
-import { CurrentUser, Public } from '../auth/decorators'
-import type { SessionUser } from '../auth/session.service'
+import { AccountRoute, CurrentUser, Public } from '../auth/decorators'
+import type { Account, SessionUser } from '../auth/session.service'
 import { Clock } from '../common/clock'
 import { ZodValidationPipe } from '../common/zod.pipe'
 import { OAuthAuthorizeService } from './oauth-authorize.service'
@@ -108,19 +108,21 @@ export class OAuthController {
     }
   }
 
+  @AccountRoute()
   @Get('authorize/info')
   info(
-    @CurrentUser() user: SessionUser,
+    @CurrentUser() user: Account,
     @Query(new ZodValidationPipe(oauthAuthorizeParamsSchema))
     query: OAuthAuthorizeParams,
   ): Promise<OAuthAuthorizeInfoDto> {
     return this.authorizer.info(user, query)
   }
 
+  @AccountRoute()
   @Post('authorize')
   @HttpCode(200)
   decide(
-    @CurrentUser() user: SessionUser,
+    @CurrentUser() user: Account,
     @Body(new ZodValidationPipe(oauthAuthorizeDecisionSchema))
     body: OAuthAuthorizeDecision,
   ): Promise<OAuthAuthorizeResultDto> {

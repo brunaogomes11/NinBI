@@ -1,5 +1,6 @@
 import { can, type Permission } from '@ninbi/contracts'
 import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router'
+import { useMember } from '@/features/organizations/organization-context'
 import { ForbiddenPage } from './ForbiddenPage'
 import { loginPathFor, safeRedirectTarget } from './redirect'
 import { useSession } from './useSession'
@@ -67,7 +68,7 @@ export function RequirePasswordChanged() {
 }
 
 export function RequirePermission({ permission }: { permission: Permission }) {
-  const { user } = useSession()
+  const { user } = useMember()
   if (!user || !can(user.role, permission)) return <ForbiddenPage />
   return <Outlet />
 }

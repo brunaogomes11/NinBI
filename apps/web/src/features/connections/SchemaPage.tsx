@@ -8,6 +8,7 @@ import { Link, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useOrganizationPath } from '@/features/organizations/organization-context'
 import { formatDateTime } from '@/lib/format'
 import { useConnectionSchema, useRefreshSchema } from './api'
 import { ExampleToggle } from './ExampleToggle'
@@ -86,6 +87,7 @@ function SchemaDetail({
 
 /** `/configuracoes/conexoes/:connectionId`: o schema guardado da conexão e o botão para relê-lo. */
 export function SchemaPage() {
+  const pathTo = useOrganizationPath()
   const { connectionId = '' } = useParams()
   const schema = useConnectionSchema(connectionId)
   const refresh = useRefreshSchema(connectionId)
@@ -101,7 +103,7 @@ export function SchemaPage() {
   return (
     <div className="flex min-h-0 flex-col gap-4">
       <Link
-        to="/configuracoes/conexoes"
+        to={pathTo('/configuracoes/conexoes')}
         className="text-accent-text text-sm hover:underline"
       >
         Voltar para as conexões

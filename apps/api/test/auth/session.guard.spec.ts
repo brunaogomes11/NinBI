@@ -78,7 +78,7 @@ describe('SessionGuard', () => {
     expect((await test.http.get('/api/probe')).status).toBe(200)
   })
 
-  it('USR-15 usuário desativado com sessão aberta recebe 401', async () => {
+  it('MEMB-04 usuário desativado com sessão aberta perde a organização na próxima requisição', async () => {
     const test = await setup()
     await login(test)
     expect((await test.http.get('/api/probe')).status).toBe(200)
@@ -87,21 +87,23 @@ describe('SessionGuard', () => {
       .set({ status: 'DISABLED' })
       .where(eq(memberships.userId, test.user.id))
     const response = await test.http.get('/api/probe')
-    expect(response.status).toBe(401)
-    expect(response.body.code).toBe('UNAUTHENTICATED')
+    expect(response.status).toBe(404)
+    expect(response.body.code).toBe('ORGANIZATION_NOT_FOUND')
   })
 
   it('ROLE-05 novo papel vale na próxima requisição', async () => {
     const test = await setup({ role: 'EDITOR' })
     await login(test)
-    expect((await test.http.get('/api/auth/me')).body.role).toBe('EDITOR')
+    expect(
+      (await test.http.get('/api/auth/me')).body.organizations[0].role,
+    ).toBe('EDITOR')
     await test.db
       .update(memberships)
       .set({ role: 'VIEWER' })
       .where(eq(memberships.userId, test.user.id))
     const me = await test.http.get('/api/auth/me')
     expect(me.status).toBe(200)
-    expect(me.body.role).toBe('VIEWER')
+    expect(me.body.organizations[0].role).toBe('VIEWER')
   })
 
   it('USR-06 senha provisória bloqueia outras rotas e libera me', async () => {

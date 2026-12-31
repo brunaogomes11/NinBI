@@ -1,15 +1,16 @@
+import { randomBytes } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
 import {
   MESSAGES,
   type RegisterInput,
   type SessionUserDto,
 } from '@ninbi/contracts'
-import { and, eq, getTableColumns, sql } from 'drizzle-orm'
+import { and, asc, eq, sql } from 'drizzle-orm'
 import { AppError } from '../common/app-error'
 import { type AppDatabase, SYSTEM_DB } from '../database/database.module'
-import { memberships, users } from '../database/schema'
+import { memberships, organizations, users } from '../database/schema'
 import { OAuthGrantsService } from '../oauth/oauth-grants.service'
-import { activeMembershipOf, oldestMembership } from './active-membership'
+import { OrganizationsService } from '../organizations/organizations.service'
 import { LoginThrottleService } from './login-throttle.service'
 import { PasswordHasher } from './password-hasher'
 import { SessionService } from './session.service'
@@ -25,18 +26,26 @@ export class AuthService {
     @Inject(OAuthGrantsService) private readonly grants: OAuthGrantsService,
     @Inject(LoginThrottleService)
     private readonly throttle: LoginThrottleService,
+    @Inject(OrganizationsService)
+    private readonly organizations: OrganizationsService,
   ) {}
 
   async register(input: RegisterInput): Promise<void> {
-    const [admin] = await this.db
-      .select({ organizationId: memberships.organizationId })
-      .from(memberships)
-      .where(
-        and(eq(memberships.role, 'ADMIN'), eq(memberships.status, 'ACTIVE')),
+    // A organização da instalação, a primeira criada: as outras são de quem as criou.
+    const [first] = await this.db
+      .select({ id: organizations.id, adminId: memberships.userId })
+      .from(organizations)
+      .leftJoin(
+        memberships,
+        and(
+          eq(memberships.organizationId, organizations.id),
+          eq(memberships.role, 'ADMIN'),
+          eq(memberships.status, 'ACTIVE'),
+        ),
       )
-      .orderBy(...oldestMembership)
+      .orderBy(asc(organizations.createdAt), asc(organizations.id))
       .limit(1)
-    if (!admin) {
+    if (!first?.adminId) {
       throw new AppError(
         409,
         'SETUP_REQUIRED',
@@ -52,7 +61,7 @@ export class AuthService {
         .returning()
       if (!created) return
       await tx.insert(memberships).values({
-        organizationId: admin.organizationId,
+        organizationId: first.id,
         userId: created.id,
         role: 'VIEWER',
         status: 'PENDING',
@@ -68,19 +77,21 @@ export class AuthService {
       throw new AppError(429, 'TOO_MANY_ATTEMPTS', MESSAGES.tooManyAttempts)
     }
     const [user] = await this.db
-      .select({ ...getTableColumns(users), role: memberships.role })
+      .select()
       .from(users)
-      .leftJoin(memberships, activeMembershipOf(users.id))
       .where(sql`lower(${users.email}) = ${email.toLowerCase()}`)
-      .orderBy(...oldestMembership)
-      .limit(1)
 
     // Sem credencial, verifica contra um hash fictício para o tempo não revelar o e-mail.
     const passwordOk = await this.hasher.verify(
       password,
       user?.passwordHash || (await this.getDummyHash()),
     )
-    if (!user?.role || !passwordOk) {
+    // O cadastro pendente não tem senha: nenhuma serve, nem a do hash fictício.
+    const session =
+      user?.passwordHash && passwordOk
+        ? await this.sessions.createForLogin(user.id, user.passwordHash)
+        : null
+    if (!user || !session) {
       await this.throttle.registerFailure(email)
       throw new AppError(
         401,
@@ -90,16 +101,9 @@ export class AuthService {
     }
 
     await this.throttle.reset(email)
-    const { token } = await this.sessions.create(user.id)
     return {
-      token,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        mustChangePassword: user.mustChangePassword,
-      },
+      token: session.token,
+      user: await this.organizations.sessionOf(user),
     }
   }
 
@@ -119,51 +123,61 @@ export class AuthService {
       .select()
       .from(users)
       .where(eq(users.id, userId))
+    const incorrect = new AppError(
+      400,
+      'CURRENT_PASSWORD_INCORRECT',
+      MESSAGES.currentPasswordIncorrect,
+    )
     if (
       !user ||
       !(await this.hasher.verify(currentPassword, user.passwordHash))
     ) {
-      throw new AppError(
-        400,
-        'CURRENT_PASSWORD_INCORRECT',
-        MESSAGES.currentPasswordIncorrect,
-      )
+      throw incorrect
     }
-    await this.db
+    const passwordHash = await this.hasher.hash(newPassword)
+    // Só grava sobre a senha conferida: outra troca pode ter terminado enquanto esta conferia.
+    const [updated] = await this.db
       .update(users)
-      .set({
-        passwordHash: await this.hasher.hash(newPassword),
-        updatedAt: new Date(),
-      })
-      .where(eq(users.id, userId))
+      .set({ passwordHash, updatedAt: new Date() })
+      .where(
+        and(eq(users.id, userId), eq(users.passwordHash, user.passwordHash)),
+      )
+      .returning()
+    if (!updated) throw incorrect
     await this.sessions.revokeOthersForUser(userId, input.sessionToken)
     await this.grants.revokeAllForUser(userId)
   }
 
-  async setInitialPassword(userId: string, newPassword: string): Promise<void> {
-    const [user] = await this.db
-      .select()
-      .from(users)
-      .where(eq(users.id, userId))
-    if (!user?.mustChangePassword) {
+  /**
+   * Troca a senha provisória pela da pessoa e encerra as outras sessões: o Admin que escolheu a
+   * provisória pode ter entrado com ela.
+   */
+  async setInitialPassword(input: {
+    userId: string
+    sessionToken: string
+    newPassword: string
+  }): Promise<void> {
+    const passwordHash = await this.hasher.hash(input.newPassword)
+    // Conferir e gravar juntos: de dois envios simultâneos, só um define a senha.
+    const [updated] = await this.db
+      .update(users)
+      .set({ passwordHash, mustChangePassword: false, updatedAt: new Date() })
+      .where(
+        and(eq(users.id, input.userId), eq(users.mustChangePassword, true)),
+      )
+      .returning()
+    if (!updated) {
       throw new AppError(
         409,
         'PASSWORD_NOT_TEMPORARY',
         MESSAGES.passwordNotTemporary,
       )
     }
-    await this.db
-      .update(users)
-      .set({
-        passwordHash: await this.hasher.hash(newPassword),
-        mustChangePassword: false,
-        updatedAt: new Date(),
-      })
-      .where(eq(users.id, userId))
+    await this.sessions.revokeOthersForUser(input.userId, input.sessionToken)
   }
 
   private getDummyHash(): Promise<string> {
-    this.dummyHash ??= this.hasher.hash('senha-ficticia-sem-usuario')
+    this.dummyHash ??= this.hasher.hash(randomBytes(32).toString('hex'))
     return this.dummyHash
   }
 }

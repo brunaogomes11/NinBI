@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll } from 'vitest'
+import { requestsDelivered, trackRequests } from './pending-requests'
 import { server } from './server'
 
 configure({ asyncUtilTimeout: 5000 })
@@ -29,10 +30,13 @@ beforeAll(() => {
       defaults.error()
     },
   })
+  trackRequests()
 })
 
-afterEach(() => {
+afterEach(async () => {
   cleanup()
+  // Um pedido que o teste não esperou seria atendido pelos handlers do teste seguinte.
+  await requestsDelivered()
   server.resetHandlers()
   localStorage.clear()
   if (unhandled.length > 0) {

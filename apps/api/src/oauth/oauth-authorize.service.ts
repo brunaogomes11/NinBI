@@ -6,11 +6,13 @@ import {
   type OAuthAuthorizeParams,
 } from '@ninbi/contracts'
 import { and, eq, isNull } from 'drizzle-orm'
-import type { SessionUser } from '../auth/session.service'
+import type { Account } from '../auth/session.service'
 import { AppError } from '../common/app-error'
 import { Clock } from '../common/clock'
 import { type AppDatabase, DB, SYSTEM_DB } from '../database/database.module'
 import { oauthCodes, oauthGrants } from '../database/schema'
+import { enterOrganization } from '../database/tenant-context'
+import { OrganizationsService } from '../organizations/organizations.service'
 import { type OAuthClient, OAuthClientsService } from './oauth-clients.service'
 import {
   OAUTH_CONFIG,
@@ -39,10 +41,12 @@ export class OAuthAuthorizeService {
     @Inject(Clock) private readonly clock: Clock,
     @Inject(OAUTH_CONFIG) private readonly config: OAuthConfig,
     @Inject(OAuthClientsService) private readonly clients: OAuthClientsService,
+    @Inject(OrganizationsService)
+    private readonly organizations: OrganizationsService,
   ) {}
 
   async info(
-    user: SessionUser,
+    user: Account,
     params: OAuthAuthorizeParams,
   ): Promise<OAuthAuthorizeInfoDto> {
     const { client } = await this.validate(params)
@@ -51,12 +55,11 @@ export class OAuthAuthorizeService {
       clientName: client.name,
       redirectOrigin: redirectOrigin(params.redirect_uri),
       userName: user.name,
-      role: user.role,
     }
   }
 
   async decide(
-    user: SessionUser,
+    user: Account,
     input: OAuthAuthorizeDecision,
   ): Promise<{ redirectUrl: string }> {
     const { client, resource, issuer } = await this.validate(input)
@@ -70,6 +73,12 @@ export class OAuthAuthorizeService {
       return { redirectUrl: target.toString() }
     }
 
+    // O aplicativo alcança só a organização escolhida aqui (TROCA-07).
+    const { organizationId } = await this.organizations.memberIn(
+      user,
+      input.organizationId,
+    )
+    enterOrganization(organizationId)
     const now = this.clock.now()
     const grantId = await this.db.transaction(async (tx) => {
       const [existing] = await tx

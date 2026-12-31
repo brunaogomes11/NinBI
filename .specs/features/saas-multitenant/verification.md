@@ -36,3 +36,27 @@
 - **Achados da revisão do PR #6, corrigidos com teste**: a resolução do nome de uma instância nomeada do SQL Server ficava fora do prazo e do cancelamento; faltavam faixas de IPv6 que carregam um IPv4 (`::ffff:0:0:0/96`, Teredo).
 - **Defeito anterior, corrigido junto**: com a senha do MySQL recusada, testar a conexão ou abrir um widget esperava para sempre. `test/sources/gateways/mysql-auth.spec.ts` usa o driver real contra um servidor do protocolo.
 - **Não verificado**: redirecionamento de um SQL Server real (Azure) e a atualização no Coolify.
+
+## Fase 2: organização na URL e seletor (TROCA-01 a TROCA-07, MIG-03)
+
+**Data**: 2026-12-31
+
+| Critério | Prova |
+| -------- | ----- |
+| TROCA-01, 02 | `apps/web/.../organizations.test.tsx`: inclui o carregamento da nova organização e a resposta atrasada da anterior |
+| TROCA-03 | `test/organizations/organizations.spec.ts`: a mesma sessão em duas organizações ao mesmo tempo, com papéis diferentes. No navegador: duas abas |
+| TROCA-04 | API: sem cabeçalho, id inválido, inexistente, alheio, desativado e pendente respondem igual. Web: página e perda da organização com ela aberta |
+| TROCA-05 | API: nome, endereço repetido, limite de 3 com 5 pedidos simultâneos, limite configurável. Web: diálogo |
+| TROCA-06 | API e web |
+| TROCA-07 | API: o mesmo aplicativo em duas organizações vê só a de cada autorização. Web: `AuthorizePage.test.tsx` |
+| MIG-03 | Web: `/`, dashboard com parâmetros e configurações; última usada; última de que a pessoa saiu |
+
+- **Risco que a fase abriria, fechado**: um Admin redefiniria a senha de quem também está em outra organização e entraria nela. Agora é recusado (`users-manage.spec.ts`).
+- **Achados da revisão do PR #7, corrigidos com teste** (`auth.spec.ts`, `users-manage.spec.ts`; todos falhavam antes):
+  - um cadastro pendente entrava com a senha fixa que servia só para igualar o tempo de resposta do login. Agora conta sem senha nunca entra, a senha fictícia é sorteada, e aprovar encerra sessões anteriores;
+  - aprovar um cadastro também trocava a senha de quem participa de outra organização. Aprovar e redefinir passam pela mesma conferência, e pendente só recebe senha pela aprovação;
+  - um cadastro novo podia cair na organização de outra pessoa. Agora vai sempre para a da instalação;
+  - quem entrou com a senha provisória, como o Admin que a escolheu, seguia dentro da conta depois que a pessoa definia a própria. Definir a senha agora encerra as outras sessões;
+  - um login em andamento abria sessão depois da troca de senha. A sessão só é gravada se a senha conferida ainda é a da conta, e uma troca de senha não sobrescreve outra que terminou antes.
+- **No navegador**, com a API compilada e PostgreSQL 16: endereço antigo, criação, duas abas em organizações diferentes, menu recolhido, autorização de aplicativo e 390 px. Nenhum erro no console.
+- **Testes instáveis do web, causa achada**: um pedido que um teste não esperava era atendido pelos handlers do seguinte (`USR-03`, `CONN-04`, `USR-06`). Com 40 ms de atraso nos pedidos, `USR-03` falhava sempre; agora cada teste espera os próprios pedidos chegarem (`src/test/pending-requests.ts`) e passa com o mesmo atraso.

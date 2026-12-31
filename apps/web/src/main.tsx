@@ -2,8 +2,9 @@ import '@fontsource-variable/plus-jakarta-sans'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router'
-import { AppProviders, createQueryClient } from './app/providers'
+import { AppProviders } from './app/providers'
 import { createAppRouter } from './app/router'
+import { createQueryClient } from './lib/query-client'
 import './styles/index.css'
 
 const client = createQueryClient()

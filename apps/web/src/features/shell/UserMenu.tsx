@@ -1,9 +1,6 @@
 import { ROLE_LABELS } from '@ninbi/contracts'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, KeyRound, LogOut } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
-import { toast } from 'sonner'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
   DropdownMenu,
@@ -12,28 +9,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ChangePasswordDialog } from '@/features/auth/ChangePasswordDialog'
-import { SESSION_QUERY_KEY, useSession } from '@/features/auth/useSession'
-import { apiFetch } from '@/lib/api'
+import { useLogout } from '@/features/auth/useLogout'
+import { useMember } from '@/features/organizations/organization-context'
 import { initialsOf } from '@/lib/initials'
 
 export function UserMenu() {
-  const { user } = useSession()
-  const queryClient = useQueryClient()
-  const navigate = useNavigate()
+  const { user } = useMember()
   const [passwordOpen, setPasswordOpen] = useState(false)
-
-  const logout = useMutation({
-    mutationFn: () =>
-      apiFetch('/api/auth/logout', {
-        method: 'POST',
-        notifyUnauthorized: false,
-      }),
-    onSuccess: () => {
-      queryClient.setQueryData(SESSION_QUERY_KEY, null)
-      navigate('/entrar', { replace: true })
-    },
-    onError: (error) => toast.error(error.message),
-  })
+  const logout = useLogout()
 
   if (!user) return null
 

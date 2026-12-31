@@ -36,9 +36,12 @@ import {
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { useAiStatus } from '@/features/ai/api'
-import { useSession } from '@/features/auth/useSession'
 import { useConnections } from '@/features/connections/api'
 import { useMcpConnections } from '@/features/connections/mcp-api'
+import {
+  useMember,
+  useOrganizationPath,
+} from '@/features/organizations/organization-context'
 import { ApiError } from '@/lib/api'
 import { useCreateDashboard } from './api'
 
@@ -54,10 +57,11 @@ export function NewDashboardDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const navigate = useNavigate()
+  const pathTo = useOrganizationPath()
   const connections = useConnections()
   const mcp = useMcpConnections(open)
   const create = useCreateDashboard()
-  const { user } = useSession()
+  const { user } = useMember()
   const canUseAi = user ? can(user.role, 'ai.use') : false
   const aiStatus = useAiStatus(canUseAi)
   const aiAvailable = aiStatus.data?.configured === true
@@ -120,7 +124,7 @@ export function NewDashboardDialog({
           setMode('blank')
           onOpenChange(false)
           navigate(
-            `/dashboards/${dashboard.id}?editar=1`,
+            pathTo(`/dashboards/${dashboard.id}?editar=1`),
             assistantPrompt ? { state: { assistantPrompt } } : undefined,
           )
         },

@@ -10,6 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { useOrganizationPath } from '@/features/organizations/organization-context'
 import { ApiError } from '@/lib/api'
 import { useDeleteDashboard } from './api'
 
@@ -26,6 +27,7 @@ export function DeleteDashboardDialog({
   onNotFound: () => void
 }) {
   const navigate = useNavigate()
+  const pathTo = useOrganizationPath()
   const remove = useDeleteDashboard(dashboard.id)
 
   return (
@@ -54,7 +56,7 @@ export function DeleteDashboardDialog({
               remove.mutate(undefined, {
                 onSuccess: () => {
                   onOpenChange(false)
-                  navigate('/')
+                  navigate(pathTo('/'))
                 },
                 onError: (error) => {
                   if (

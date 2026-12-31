@@ -55,7 +55,7 @@ const nav = () => screen.getByRole('navigation', { name: 'Barra lateral' })
 function order(): string[] {
   return Array.from(
     nav().querySelectorAll(
-      'a[href^="/dashboards/"], button[draggable][aria-expanded]',
+      'a[href*="/dashboards/"], button[draggable][aria-expanded]',
     ),
   ).map((element) => element.textContent ?? '')
 }

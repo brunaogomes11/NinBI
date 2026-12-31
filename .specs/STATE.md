@@ -288,7 +288,7 @@
 - **Trade-off**: Nenhum relevante.
 - **Scope**: Todas as features com tela.
 - **Date**: 2026-11-16
-- **Status**: active
+- **Status**: active, com as páginas de uma organização em `/o/<organização>/...` desde a AD-160
 
 ### AD-037 (active)
 - **Decision**: Cada task da Execute leva `**Model**: sonnet` ou `**Model**: haiku`. Toda task com testes é `sonnet`; `haiku` só para tasks sem testes e mecânicas (config, scaffolding, assets, wiring trivial). As fases são montadas para que cada lote de execução de cerca de 7 tasks tenha um só modelo, e o Execution Plan lista os lotes com o modelo de cada um.
@@ -901,6 +901,14 @@
 - **Reason**: Fase 1b de `saas-multitenant` (SEG-01, SEG-02). Em um servidor compartilhado, um Admin alcançaria a rede interna.
 - **Trade-off**: O Neo4j é conferido por um ponto interno do driver, sem opção pública para isso. A lista de liberados vale para todas as organizações.
 - **Scope**: API e instalação.
+- **Date**: 2026-12-31
+- **Status**: active
+
+### AD-160 (active)
+- **Decision**: As páginas de uma organização ficam em `/o/<slug>/...`, e cada requisição diz a organização no cabeçalho `X-NinBI-Organization`; nada fica na sessão. No web, caminho interno passa por `useOrganizationPath()` e o papel vem de `useMember()`. Na API, rota sem `@AccountRoute()` exige o cabeçalho. Quem não é membro ativo de nenhuma organização tem sessão, mas só cria uma ou sai: muda AUTH-12, USR-09 e USR-15.
+- **Reason**: Fase 2 de `saas-multitenant` (TROCA-01 a TROCA-07, MIG-03).
+- **Trade-off**: Telas abertas durante a atualização precisam ser recarregadas. Os endereços antigos abrem na última organização usada, que pode não ser a do link.
+- **Scope**: API e web.
 - **Date**: 2026-12-31
 - **Status**: active
 

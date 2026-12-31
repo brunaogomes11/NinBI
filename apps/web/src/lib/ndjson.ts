@@ -1,22 +1,12 @@
-import { type ApiErrorBody, MESSAGES } from '@ninbi/contracts'
-import { ApiError, notifyUnauthorizedHandler } from '@/lib/api'
+import { MESSAGES } from '@ninbi/contracts'
+import {
+  ApiError,
+  apiErrorOf,
+  notifyUnauthorizedHandler,
+  organizationHeaders,
+} from '@/lib/api'
 
 const LINE_BREAK = String.fromCharCode(10)
-
-async function failureOf(response: Response): Promise<ApiError> {
-  let error: Partial<ApiErrorBody> = {}
-  try {
-    error = await response.json()
-  } catch {
-    // corpo ausente ou que não é JSON: vale a mensagem genérica
-  }
-  return new ApiError(
-    response.status,
-    error.code ?? 'INTERNAL_ERROR',
-    error.message ?? MESSAGES.internalError,
-    error.fieldErrors,
-  )
-}
 
 /**
  * Envia o corpo por POST e lê a resposta NDJSON: `onEvent` recebe cada linha ao chegar e o
@@ -33,7 +23,10 @@ export async function postNdjson<E>(
     response = await fetch(new URL(path, window.location.origin), {
       method: 'POST',
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        ...organizationHeaders(),
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify(body),
       signal,
     })
@@ -44,7 +37,7 @@ export async function postNdjson<E>(
 
   if (!response.ok) {
     if (response.status === 401) notifyUnauthorizedHandler()
-    throw await failureOf(response)
+    throw await apiErrorOf(response)
   }
 
   const reader = response.body?.getReader()

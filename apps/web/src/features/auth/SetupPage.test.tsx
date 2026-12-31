@@ -3,6 +3,7 @@ import { screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { describe, expect, it } from 'vitest'
 import {
+  HOME,
   makeUser,
   noSessionHandler,
   renderApp,
@@ -73,7 +74,7 @@ describe('SetupPage', () => {
       screen.getByRole('button', { name: 'Criar administrador' }),
     )
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    await waitFor(() => expect(router.state.location.pathname).toBe(HOME))
     expect(screen.queryByLabelText('Nome')).not.toBeInTheDocument()
     expect(bodies).toEqual([
       {

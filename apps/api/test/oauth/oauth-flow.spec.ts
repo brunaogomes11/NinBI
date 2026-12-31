@@ -143,7 +143,6 @@ describe('autorização e tokens', () => {
       clientName: 'Cursor',
       redirectOrigin: 'http://127.0.0.1:33418',
       userName: 'info@x.com',
-      role: 'EDITOR',
     })
   })
 

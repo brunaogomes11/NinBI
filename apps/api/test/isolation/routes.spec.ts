@@ -442,6 +442,7 @@ const ROUTES: Record<string, Coverage> = {
   },
   'ALL /mcp': { none: 'coberta ferramenta a ferramenta, abaixo' },
   'GET /api/setup/status': { none: 'só diz se há primeiro acesso' },
+  'POST /api/organizations': { none: 'só cria uma organização nova' },
   'POST /api/setup/admin': { none: 'recusada depois do primeiro acesso' },
   'GET /api/sidebar': { list: true },
   'PUT /api/sidebar': { none: 'coberta à parte: ignora ids que não alcança' },

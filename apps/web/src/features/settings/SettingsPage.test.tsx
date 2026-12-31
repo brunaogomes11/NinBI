@@ -3,6 +3,7 @@ import { screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { connectionsHandler } from '@/test/fixtures/connections'
 import {
+  HOME,
   makeUser,
   renderApp,
   sessionHandler,
@@ -55,7 +56,9 @@ describe('SettingsPage', () => {
       'aria-selected',
       'false',
     )
-    expect(router.state.location.pathname).toBe('/configuracoes/conexoes')
+    expect(router.state.location.pathname).toBe(
+      `${HOME}/configuracoes/conexoes`,
+    )
   })
 
   it('CFG-02 abas na ordem Conexões, Usuários, Dashboards, LLM, Aplicativos', async () => {
@@ -105,7 +108,9 @@ describe('SettingsPage', () => {
     await first.user.click(await screen.findByRole('tab', { name: 'LLM' }))
 
     await waitFor(() =>
-      expect(first.router.state.location.pathname).toBe('/configuracoes/llm'),
+      expect(first.router.state.location.pathname).toBe(
+        `${HOME}/configuracoes/llm`,
+      ),
     )
     expect(screen.getByRole('tab', { name: 'LLM' })).toHaveAttribute(
       'aria-selected',
@@ -127,7 +132,9 @@ describe('SettingsPage', () => {
     const { router } = openSettings('/configuracoes')
 
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe('/configuracoes/conexoes'),
+      expect(router.state.location.pathname).toBe(
+        `${HOME}/configuracoes/conexoes`,
+      ),
     )
   })
 })

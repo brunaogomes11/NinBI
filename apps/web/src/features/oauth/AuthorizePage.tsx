@@ -1,7 +1,17 @@
-import { MESSAGES, type Role } from '@ninbi/contracts'
+import { MESSAGES, ROLE_LABELS, type Role } from '@ninbi/contracts'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { useSession } from '@/features/auth/useSession'
 import { BrandMark } from '@/features/shell/BrandMark'
 import {
   authorizeParamsFrom,
@@ -24,12 +34,6 @@ export const ROLE_CAPABILITIES: Record<Role, string[]> = {
   VIEWER: ['Ver os dashboards a que você tem acesso'],
 }
 
-const ROLE_LABEL: Record<Role, string> = {
-  ADMIN: 'Administrador',
-  EDITOR: 'Editor',
-  VIEWER: 'Visualizador',
-}
-
 /** `/oauth/autorizar`: o usuário logado confirma o acesso de um cliente MCP (MCPS-03, MCPS-05). */
 export function AuthorizePage() {
   const [search] = useSearchParams()
@@ -37,9 +41,21 @@ export function AuthorizePage() {
   const info = useAuthorizeInfo(params)
   const decision = useAuthorizeDecision()
 
+  const { user } = useSession()
+  const organizations = user?.organizations ?? []
+  // Com uma só, ela já vem escolhida; com várias, a pessoa precisa dizer qual (TROCA-07).
+  const [chosenId, setChosenId] = useState(
+    organizations.length === 1 ? organizations[0].id : '',
+  )
+  const chosen = organizations.find((item) => item.id === chosenId)
+
   const decide = (choice: 'allow' | 'deny') =>
     decision.mutate(
-      { ...params, decision: choice },
+      {
+        ...params,
+        decision: choice,
+        ...(choice === 'allow' && chosen ? { organizationId: chosen.id } : {}),
+      },
       { onSuccess: (result) => leaveApp(result.redirectUrl) },
     )
 
@@ -65,20 +81,46 @@ export function AuthorizePage() {
             <>
               <p>
                 <strong>{info.data.clientName}</strong> quer acessar o NinBI
-                como <strong>{info.data.userName}</strong> (
-                {ROLE_LABEL[info.data.role]}).
+                como <strong>{info.data.userName}</strong>.
               </p>
-              <div className="grid gap-1">
-                <p className="text-sm">Com sua permissão, ele poderá:</p>
-                <ul className="list-disc pl-5 text-sm">
-                  {ROLE_CAPABILITIES[info.data.role].map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </div>
+              {organizations.length === 0 ? (
+                <p role="alert">{MESSAGES.noOrganizationTitle}</p>
+              ) : (
+                <div className="grid gap-2">
+                  <Label htmlFor="organizacao">Organização</Label>
+                  <Select value={chosenId} onValueChange={setChosenId}>
+                    <SelectTrigger id="organizacao" className="w-full">
+                      <SelectValue placeholder="Escolha a organização" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {organizations.map((item) => (
+                        <SelectItem key={item.id} value={item.id}>
+                          {item.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-muted-foreground text-sm">
+                    O aplicativo só acessa a organização escolhida.
+                  </p>
+                </div>
+              )}
+              {chosen && (
+                <div className="grid gap-1">
+                  <p className="text-sm">
+                    Com seu papel nela ({ROLE_LABELS[chosen.role]}), ele poderá:
+                  </p>
+                  <ul className="list-disc pl-5 text-sm">
+                    {ROLE_CAPABILITIES[chosen.role].map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <p className="text-muted-foreground text-sm">
                 Depois de autorizar, você volta para {info.data.redirectOrigin}.
-                Você pode revogar o acesso em Configurações, aba Aplicativos.
+                Você pode revogar o acesso nas Configurações da organização, aba
+                Aplicativos.
               </p>
               {decision.error && (
                 <p role="alert" className="text-destructive text-sm">
@@ -96,7 +138,7 @@ export function AuthorizePage() {
                 </Button>
                 <Button
                   type="button"
-                  disabled={decision.isPending}
+                  disabled={decision.isPending || !chosen}
                   onClick={() => decide('allow')}
                   className="bg-[image:var(--gradient-brand)] text-primary-foreground"
                 >

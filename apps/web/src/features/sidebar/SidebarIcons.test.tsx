@@ -17,6 +17,7 @@ import {
   sidebarSaveHandler,
 } from '@/test/fixtures/dashboards'
 import {
+  HOME,
   makeUser,
   renderApp,
   sessionHandler,
@@ -291,7 +292,7 @@ describe('menu recolhido', () => {
     await user.click(nav().getByRole('button', { name: 'Comercial' }))
     expect(
       await screen.findByRole('menuitem', { name: 'Metas' }),
-    ).toHaveAttribute('href', '/dashboards/d-3')
+    ).toHaveAttribute('href', `${HOME}/dashboards/d-3`)
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
     expect(nav().getByRole('button', { name: 'Comercial' })).toHaveFocus()
@@ -302,7 +303,7 @@ describe('menu recolhido', () => {
 
   it('MENU-19 o grupo do dashboard aberto aparece ativo', async () => {
     localStorage.setItem(RAIL_STORAGE_KEY, '1')
-    open([], { path: '/dashboards/d-3' })
+    open([], { path: `${HOME}/dashboards/d-3` })
 
     expect(
       await nav().findByRole('button', { name: 'Comercial' }),

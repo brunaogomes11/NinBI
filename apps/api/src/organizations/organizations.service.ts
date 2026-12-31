@@ -1,0 +1,136 @@
+import { randomInt } from 'node:crypto'
+import { Inject, Injectable } from '@nestjs/common'
+import {
+  MESSAGES,
+  type OrganizationDto,
+  type SessionUserDto,
+} from '@ninbi/contracts'
+import { and, count, eq } from 'drizzle-orm'
+import { oldestMembership } from '../auth/membership-order'
+import type { Account, SessionUser } from '../auth/session.service'
+import { AppError } from '../common/app-error'
+import { type AppDatabase, SYSTEM_DB } from '../database/database.module'
+import { memberships, organizations, users } from '../database/schema'
+import { slugOf } from './slug'
+
+export const MAX_ORGANIZATIONS_PER_USER = Symbol('MAX_ORGANIZATIONS_PER_USER')
+
+const UUID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+const SLUG_ATTEMPTS = 5
+
+/** As organizações vistas pela pessoa: de quais ela é membro e a criação de uma nova. */
+@Injectable()
+export class OrganizationsService {
+  constructor(
+    @Inject(SYSTEM_DB) private readonly db: AppDatabase,
+    @Inject(MAX_ORGANIZATIONS_PER_USER) private readonly maxPerUser: number,
+  ) {}
+
+  /** O que a tela sabe da sessão: a pessoa e as organizações em que ela está ativa. */
+  async sessionOf(account: Account): Promise<SessionUserDto> {
+    const rows = await this.db
+      .select({
+        id: organizations.id,
+        name: organizations.name,
+        slug: organizations.slug,
+        role: memberships.role,
+      })
+      .from(memberships)
+      .innerJoin(
+        organizations,
+        eq(organizations.id, memberships.organizationId),
+      )
+      .where(
+        and(
+          eq(memberships.userId, account.id),
+          eq(memberships.status, 'ACTIVE'),
+        ),
+      )
+      .orderBy(...oldestMembership)
+    const { id, name, email, mustChangePassword } = account
+    return { id, name, email, mustChangePassword, organizations: rows }
+  }
+
+  /**
+   * A pessoa dentro da organização. A inexistente e a de que ela não é membro ativo respondem
+   * igual, para não revelar quais existem (TROCA-04).
+   */
+  async memberIn(
+    account: Account,
+    organizationId: string | undefined,
+  ): Promise<SessionUser> {
+    const [member] =
+      organizationId && UUID_PATTERN.test(organizationId)
+        ? await this.db
+            .select({ role: memberships.role })
+            .from(memberships)
+            .where(
+              and(
+                eq(memberships.organizationId, organizationId),
+                eq(memberships.userId, account.id),
+                eq(memberships.status, 'ACTIVE'),
+              ),
+            )
+        : []
+    if (!organizationId || !member) {
+      throw new AppError(
+        404,
+        'ORGANIZATION_NOT_FOUND',
+        MESSAGES.organizationNotFound,
+      )
+    }
+    return { ...account, organizationId, role: member.role }
+  }
+
+  /** Cria a organização com a pessoa como Admin (TROCA-05). */
+  async create(userId: string, name: string): Promise<OrganizationDto> {
+    return this.db.transaction(async (tx) => {
+      // Segura a conta: dois pedidos simultâneos não passam juntos pelo limite.
+      await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, userId))
+        .for('update')
+      const [created] = await tx
+        .select({ total: count() })
+        .from(organizations)
+        .where(eq(organizations.createdBy, userId))
+      if ((created?.total ?? 0) >= this.maxPerUser) {
+        throw new AppError(
+          409,
+          'ORGANIZATION_LIMIT_REACHED',
+          MESSAGES.organizationLimitReached(this.maxPerUser),
+        )
+      }
+      const organization = await insertWithFreeSlug(tx, name, userId)
+      await tx.insert(memberships).values({
+        organizationId: organization.id,
+        userId,
+        role: 'ADMIN',
+      })
+      return { ...organization, role: 'ADMIN' }
+    })
+  }
+}
+
+/**
+ * O slug repetido ganha um número ao acaso, e não o próximo da fila: contar diria quantas
+ * organizações têm aquele nome.
+ */
+async function insertWithFreeSlug(
+  tx: Pick<AppDatabase, 'insert'>,
+  name: string,
+  createdBy: string,
+): Promise<Omit<OrganizationDto, 'role'>> {
+  const base = slugOf(name)
+  for (let attempt = 0; attempt < SLUG_ATTEMPTS; attempt++) {
+    const slug = attempt === 0 ? base : `${base}-${randomInt(1_000, 1_000_000)}`
+    const [row] = await tx
+      .insert(organizations)
+      .values({ name, slug, createdBy })
+      .onConflictDoNothing()
+      .returning()
+    if (row) return { id: row.id, name: row.name, slug: row.slug }
+  }
+  throw new Error('nenhum slug livre para a organização')
+}

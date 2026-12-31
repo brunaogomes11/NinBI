@@ -1,4 +1,9 @@
-import { type ApiErrorBody, type ErrorCode, MESSAGES } from '@ninbi/contracts'
+import {
+  type ApiErrorBody,
+  type ErrorCode,
+  MESSAGES,
+  ORGANIZATION_HEADER,
+} from '@ninbi/contracts'
 
 export class ApiError extends Error {
   readonly status: number
@@ -19,12 +24,35 @@ export class ApiError extends Error {
   }
 }
 
-type UnauthorizedHandler = () => void
+type FailureHandler = () => void
 
-let unauthorizedHandler: UnauthorizedHandler | null = null
+let unauthorizedHandler: FailureHandler | null = null
+let organizationNotFoundHandler: FailureHandler | null = null
+let requestOrganization: string | null = null
+
+/** A organização da URL aberta nesta aba do navegador; toda requisição daqui em diante age nela. */
+export function setRequestOrganization(id: string | null): void {
+  requestOrganization = id
+}
+
+/** O cabeçalho da organização, para chamadas que não passam por `apiFetch` (leitura em stream). */
+export function organizationHeaders(): Record<string, string> {
+  return requestOrganization
+    ? { [ORGANIZATION_HEADER]: requestOrganization }
+    : {}
+}
+
+/** Registra quem reage à perda da organização aberta; devolve a função que remove o registro. */
+export function onOrganizationNotFound(handler: FailureHandler): () => void {
+  organizationNotFoundHandler = handler
+  return () => {
+    if (organizationNotFoundHandler === handler)
+      organizationNotFoundHandler = null
+  }
+}
 
 /** Registra quem reage a um 401; devolve a função que remove o registro. */
-export function onUnauthorized(handler: UnauthorizedHandler): () => void {
+export function onUnauthorized(handler: FailureHandler): () => void {
   unauthorizedHandler = handler
   return () => {
     if (unauthorizedHandler === handler) unauthorizedHandler = null
@@ -54,6 +82,7 @@ export async function apiFetch<T = void>(
       ...rest,
       credentials: 'include',
       headers: {
+        ...organizationHeaders(),
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
         ...headers,
       },
@@ -70,13 +99,19 @@ export async function apiFetch<T = void>(
 
   if (response.status === 401 && notifyUnauthorized) unauthorizedHandler?.()
 
+  throw await apiErrorOf(response)
+}
+
+/** O erro da API como `ApiError`; avisa quando a organização aberta deixou de existir para a pessoa. */
+export async function apiErrorOf(response: Response): Promise<ApiError> {
   let error: Partial<ApiErrorBody> = {}
   try {
     error = await response.json()
   } catch {
     // corpo ausente ou que não é JSON: vale a mensagem genérica
   }
-  throw new ApiError(
+  if (error.code === 'ORGANIZATION_NOT_FOUND') organizationNotFoundHandler?.()
+  return new ApiError(
     response.status,
     error.code ?? 'INTERNAL_ERROR',
     error.message ?? MESSAGES.internalError,

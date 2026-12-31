@@ -45,7 +45,7 @@ function loginAs(app: { getHttpServer(): unknown }, email: string) {
 }
 
 describe('desativar e reativar usuários', () => {
-  it('USR-09 desativar marca Desativado e encerra as sessões', async () => {
+  it('USR-09 MEMB-04 desativar marca Desativado e tira só esta organização da pessoa', async () => {
     const test = await setup()
     const response = await test.http.post(
       `/api/users/${test.editor.id}/deactivate`,
@@ -56,8 +56,13 @@ describe('desativar e reativar usuários', () => {
       status: 'DISABLED',
     })
 
-    expect((await test.evaAgent.get('/api/auth/me')).status).toBe(401)
-    expect((await loginAs(test.app, 'eva@x.com')).status).toBe(401)
+    const me = await test.evaAgent.get('/api/auth/me')
+    expect(me.status).toBe(200)
+    expect(me.body.organizations).toEqual([])
+    // A conta continua dela, só que fora da organização (TROCA-06).
+    const login = await loginAs(test.app, 'eva@x.com')
+    expect(login.status).toBe(200)
+    expect(login.body.organizations).toEqual([])
     const list = await test.http.get('/api/users')
     const eva = (list.body as Array<Record<string, unknown>>).find(
       (row) => row.id === test.editor.id,
@@ -65,13 +70,13 @@ describe('desativar e reativar usuários', () => {
     expect(eva?.status).toBe('DISABLED')
   })
 
-  it('USR-15 usuário desativado com sessão aberta recebe 401', async () => {
+  it('MEMB-04 usuário desativado com sessão aberta não abre mais a organização', async () => {
     const test = await setup()
     expect((await test.evaAgent.get('/api/auth/me')).status).toBe(200)
     await test.http.post(`/api/users/${test.editor.id}/deactivate`)
-    const next = await test.evaAgent.get('/api/auth/me')
-    expect(next.status).toBe(401)
-    expect(next.body.code).toBe('UNAUTHENTICATED')
+    const next = await test.evaAgent.get('/api/dashboards')
+    expect(next.status).toBe(404)
+    expect(next.body.code).toBe('ORGANIZATION_NOT_FOUND')
   })
 
   it('USR-10 reativar marca Ativo', async () => {
@@ -105,7 +110,7 @@ describe('desativar e reativar usuários', () => {
 
     const me = await test.http.get('/api/auth/me')
     expect(me.status).toBe(200)
-    expect(me.body.role).toBe('ADMIN')
+    expect(me.body.organizations[0].role).toBe('ADMIN')
 
     // Um Admin desativado não conta como ativo: com o outro desativado, o último continua protegido.
     const second = await createUser(test.db, {

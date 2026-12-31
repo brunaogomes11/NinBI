@@ -1,15 +1,10 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { type QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { type ReactNode, useLayoutEffect } from 'react'
 import { Toaster } from '@/components/ui/sonner'
 import { SESSION_QUERY_KEY } from '@/features/auth/useSession'
-import { onUnauthorized } from '@/lib/api'
+import { onOrganizationNotFound, onUnauthorized } from '@/lib/api'
+import { AppQueryClientContext } from '@/lib/query-client'
 import { ThemeProvider } from '@/theme/ThemeProvider'
-
-export function createQueryClient(): QueryClient {
-  return new QueryClient({
-    defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
-  })
-}
 
 export function AppProviders({
   client,
@@ -24,13 +19,23 @@ export function AppProviders({
     () => onUnauthorized(() => client.setQueryData(SESSION_QUERY_KEY, null)),
     [client],
   )
+  // Quem perdeu a organização aberta descobre ao reler a sessão (TROCA-04).
+  useLayoutEffect(
+    () =>
+      onOrganizationNotFound(() => {
+        void client.invalidateQueries({ queryKey: SESSION_QUERY_KEY })
+      }),
+    [client],
+  )
 
   return (
-    <QueryClientProvider client={client}>
-      <ThemeProvider>
-        {children}
-        <Toaster />
-      </ThemeProvider>
-    </QueryClientProvider>
+    <AppQueryClientContext value={client}>
+      <QueryClientProvider client={client}>
+        <ThemeProvider>
+          {children}
+          <Toaster />
+        </ThemeProvider>
+      </QueryClientProvider>
+    </AppQueryClientContext>
   )
 }

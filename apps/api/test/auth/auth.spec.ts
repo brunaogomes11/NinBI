@@ -1,6 +1,11 @@
+import { eq } from 'drizzle-orm'
 import request, { type Response } from 'supertest'
-import { afterEach, describe, expect, it } from 'vitest'
-import { memberships, users } from '../../src/database/schema'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { AuthService } from '../../src/auth/auth.service'
+import { PasswordHasher } from '../../src/auth/password-hasher'
+import { SessionService } from '../../src/auth/session.service'
+import { memberships, sessions, users } from '../../src/database/schema'
+import { TEST_ORGANIZATION } from '../db'
 import { createUser } from '../factories'
 import { createTestApp } from '../harness'
 
@@ -87,9 +92,70 @@ describe('cadastro público', () => {
       .expect(200)
     expect(login.body).toMatchObject({
       id: pending.id,
-      role: 'VIEWER',
+      organizations: [{ ...TEST_ORGANIZATION, role: 'VIEWER' }],
       mustChangePassword: true,
     })
+  })
+
+  it('CONTA cadastro pendente não entra com senha nenhuma, nem a usada para igualar o tempo de resposta', async () => {
+    const test = await setup()
+    await createUser(test.db, { role: 'ADMIN' })
+    await test.http.post('/api/auth/register').send(account).expect(204)
+    for (const password of ['senha-ficticia-sem-usuario', PASSWORD]) {
+      const login = await test.http
+        .post('/api/auth/login')
+        .send({ email: account.email, password })
+      expect(login.status, password).toBe(401)
+    }
+  })
+
+  it('CONTA aprovar encerra as sessões abertas antes da aprovação', async () => {
+    const test = await setup()
+    const admin = await createUser(test.db, { role: 'ADMIN' })
+    await test.http.post('/api/auth/register').send(account).expect(204)
+    const [pending] = await test.db
+      .select()
+      .from(users)
+      .where(eq(users.email, account.email))
+    const { token } = await test.app
+      .get(SessionService)
+      .create(pending?.id as string)
+    await test.http
+      .post('/api/auth/login')
+      .send({ email: admin.email, password: PASSWORD })
+      .expect(200)
+    await test.http
+      .post(`/api/users/${pending?.id}/approve-registration`)
+      .send({ temporaryPassword: 'provisoria-123' })
+      .expect(200)
+    expect(await test.app.get(SessionService).resolve(token)).toBeNull()
+  })
+
+  it('ORG-02 cadastro novo cai na organização da instalação, mesmo que outra tenha um Admin mais antigo', async () => {
+    const test = await setup()
+    const first = await createUser(test.db, { role: 'ADMIN' })
+    const carla = await createUser(test.db, { email: 'carla@x.com' })
+    const agent = request.agent(test.app.getHttpServer())
+    await agent
+      .post('/api/auth/login')
+      .send({ email: carla.email, password: PASSWORD })
+      .expect(200)
+    await agent
+      .post('/api/organizations')
+      .send({ name: 'Da Carla' })
+      .expect(201)
+    await createUser(test.db, { email: 'bob@x.com', role: 'ADMIN' })
+    await test.db
+      .update(memberships)
+      .set({ status: 'DISABLED' })
+      .where(eq(memberships.userId, first.id))
+
+    await test.http.post('/api/auth/register').send(account).expect(204)
+    const rows = await test.db
+      .select({ organizationId: memberships.organizationId })
+      .from(memberships)
+      .where(eq(memberships.status, 'PENDING'))
+    expect(rows).toEqual([{ organizationId: TEST_ORGANIZATION.id }])
   })
 
   it('mantém a conta existente quando o e-mail coincide sem distinção de maiúsculas', async () => {
@@ -115,6 +181,78 @@ describe('cadastro público', () => {
 })
 
 describe('login, logout e sessão atual', () => {
+  it('ORG-02 login em andamento não abre sessão quando a senha muda antes de ele terminar', async () => {
+    const test = await setup()
+    const user = await createUser(test.db, { mustChangePassword: true })
+    const { token } = await test.app.get(SessionService).create(user.id)
+    const hasher = test.app.get(PasswordHasher)
+    const verify = hasher.verify.bind(hasher)
+    vi.spyOn(hasher, 'verify').mockImplementationOnce(async (...args) => {
+      const matches = await verify(...args)
+      // A dona define a senha enquanto o login com a provisória ainda não gravou a sessão.
+      await test.app.get(AuthService).setInitialPassword({
+        userId: user.id,
+        sessionToken: token,
+        newPassword: 'senha-so-minha-456',
+      })
+      return matches
+    })
+
+    const login = await test.http
+      .post('/api/auth/login')
+      .send({ email: 'ana@x.com', password: PASSWORD })
+    expect(login.status).toBe(401)
+    expect(login.body.code).toBe('INVALID_CREDENTIALS')
+    expect(await test.db.select().from(sessions)).toHaveLength(1)
+  })
+
+  it('troca de senha em andamento não desfaz outra que terminou antes', async () => {
+    const test = await setup()
+    const user = await createUser(test.db)
+    const { token } = await test.app.get(SessionService).create(user.id)
+    const auth = test.app.get(AuthService)
+    const hasher = test.app.get(PasswordHasher)
+    const change = (newPassword: string) =>
+      auth.changePassword({
+        userId: user.id,
+        sessionToken: token,
+        currentPassword: PASSWORD,
+        newPassword,
+      })
+    const verify = hasher.verify.bind(hasher)
+    vi.spyOn(hasher, 'verify').mockImplementationOnce(async (...args) => {
+      const matches = await verify(...args)
+      await change('senha-da-dona-456')
+      return matches
+    })
+
+    await expect(change('senha-do-intruso-789')).rejects.toMatchObject({
+      code: 'CURRENT_PASSWORD_INCORRECT',
+    })
+    await test.http
+      .post('/api/auth/login')
+      .send({ email: 'ana@x.com', password: 'senha-da-dona-456' })
+      .expect(200)
+  })
+
+  it('ORG-02 definir a própria senha encerra a sessão de quem entrou com a provisória', async () => {
+    const test = await setup()
+    await createUser(test.db, { mustChangePassword: true })
+    const credentials = { email: 'ana@x.com', password: PASSWORD }
+    const intruder = request.agent(test.app.getHttpServer())
+    await intruder.post('/api/auth/login').send(credentials).expect(200)
+    await test.http.post('/api/auth/login').send(credentials).expect(200)
+
+    const newPassword = 'senha-so-minha-456'
+    await test.http
+      .post('/api/auth/initial-password')
+      .send({ newPassword, confirmPassword: newPassword })
+      .expect(204)
+
+    await test.http.get('/api/auth/me').expect(200)
+    await intruder.get('/api/auth/me').expect(401)
+  })
+
   it('AUTH-01 login correto cria a sessão', async () => {
     const test = await setup()
     const user = await createUser(test.db)
@@ -126,8 +264,8 @@ describe('login, logout e sessão atual', () => {
       id: user.id,
       name: 'Ana',
       email: 'ana@x.com',
-      role: 'EDITOR',
       mustChangePassword: false,
+      organizations: [{ ...TEST_ORGANIZATION, role: 'EDITOR' }],
     })
     const me = await test.http.get('/api/auth/me')
     expect(me.status).toBe(200)
@@ -219,14 +357,17 @@ describe('login, logout e sessão atual', () => {
     expect(cookie).toContain('Path=/')
   })
 
-  it('AUTH-12 usuário desativado recebe E-mail ou senha incorretos', async () => {
+  it('TROCA-06 quem foi desativado entra, mas sem organização nenhuma', async () => {
     const test = await setup()
     await createUser(test.db, { status: 'DISABLED' })
     const login = await test.http
       .post('/api/auth/login')
       .send({ email: 'ana@x.com', password: PASSWORD })
-    expect(login.status).toBe(401)
-    expect(login.body.message).toBe('E-mail ou senha incorretos')
+    expect(login.status).toBe(200)
+    expect(login.body.organizations).toEqual([])
+    const inside = await test.http.get('/api/dashboards')
+    expect(inside.status).toBe(404)
+    expect(inside.body.code).toBe('ORGANIZATION_NOT_FOUND')
   })
 
   it('AUTH-03 corpo inválido responde 400 com a mensagem no campo', async () => {

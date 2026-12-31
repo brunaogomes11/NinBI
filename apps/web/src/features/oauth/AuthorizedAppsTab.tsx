@@ -25,7 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { useSession } from '@/features/auth/useSession'
+import { useMember } from '@/features/organizations/organization-context'
 import { formatDateTime } from '@/lib/format'
 import { useAuthorizedApps, useMcpInfo, useRevokeApp } from './api'
 
@@ -128,7 +128,7 @@ function RevokeDialog({
 
 /** Aba "Aplicativos" de Configurações: endereço do MCP e os clientes autorizados (MCPS-08). */
 export function AuthorizedAppsTab() {
-  const { user } = useSession()
+  const { user } = useMember()
   const canSeeAll = !!user && can(user.role, 'users.manage')
   const [all, setAll] = useState(false)
   const apps = useAuthorizedApps(canSeeAll && all)

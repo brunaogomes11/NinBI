@@ -3,6 +3,7 @@ import { HttpResponse, http } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { makeDashboard, makeQueryResult } from '@/test/fixtures/dashboards'
 import {
+  HOME,
   makeUser,
   renderApp,
   sessionHandler,
@@ -79,7 +80,7 @@ describe('DeleteDashboardDialog', () => {
 
     await user.click(within(dialog).getByRole('button', { name: 'Excluir' }))
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    await waitFor(() => expect(router.state.location.pathname).toBe(HOME))
     expect(calls.deletes).toBe(1)
     await waitFor(() =>
       expect(screen.queryByRole('link', { name: 'Vendas' })).toBeNull(),

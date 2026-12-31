@@ -8,7 +8,6 @@ import { Reflector } from '@nestjs/core'
 import { MESSAGES } from '@ninbi/contracts'
 import type { Response } from 'express'
 import { AppError } from '../common/app-error'
-import { enterOrganization } from '../database/tenant-context'
 import { type AuthenticatedRequest, IS_PUBLIC_KEY } from './decorators'
 import { SessionService } from './session.service'
 import { readSessionToken, setSessionCookie } from './session-cookie'
@@ -43,7 +42,6 @@ export class SessionGuard implements CanActivate {
     }
 
     request.user = user
-    enterOrganization(user.organizationId)
     setSessionCookie(http.getResponse<Response>(), token)
 
     if (user.mustChangePassword) {
