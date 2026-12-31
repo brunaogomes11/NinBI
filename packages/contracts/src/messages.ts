@@ -47,6 +47,7 @@ export const MESSAGES = {
     `A organização chegou ao limite de ${max} ${max === 1 ? 'conexão' : 'conexões'}`,
   dashboardLimitReached: (max: number) =>
     `A organização chegou ao limite de ${max} ${max === 1 ? 'dashboard' : 'dashboards'}`,
+  queryCanceled: 'Consulta cancelada',
   tooManyQueries: 'Muitas consultas ao mesmo tempo. Tente novamente.',
   tooManyLinks: 'Muitos pedidos. Tente novamente em uma hora.',
   tooManyInvitations: 'Muitos convites. Tente novamente em uma hora.',

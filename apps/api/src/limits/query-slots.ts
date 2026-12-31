@@ -35,7 +35,7 @@ export class QuerySlots {
   }
 
   private async enter(key: string, signal?: AbortSignal): Promise<void> {
-    signal?.throwIfAborted()
+    if (signal?.aborted) throw canceled()
     const queue = this.queues.get(key) ?? { running: 0, waiting: [] }
     this.queues.set(key, queue)
     if (queue.running < this.maxPerOrganization) {
@@ -52,7 +52,7 @@ export class QuerySlots {
         queue.waiting.splice(queue.waiting.indexOf(start), 1)
         reject(error)
       }
-      const onAbort = () => giveUp(signal?.reason)
+      const onAbort = () => giveUp(canceled())
       // A vaga passa direto de quem sai: `running` não muda.
       const start = () => {
         stopWaiting()
@@ -71,6 +71,11 @@ export class QuerySlots {
     if (next) next()
     else if (--queue.running === 0) this.queues.delete(key)
   }
+}
+
+/** Ninguém mais espera a resposta: o código é o mesmo da consulta cancelada já em andamento. */
+function canceled(): AppError {
+  return new AppError(422, 'QUERY_TIMEOUT', MESSAGES.queryCanceled)
 }
 
 function tooManyQueries(): AppError {

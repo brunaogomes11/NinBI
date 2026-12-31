@@ -16,6 +16,7 @@ import { and, eq } from 'drizzle-orm'
 import { CurrentUser, RequirePermission } from '../auth/decorators'
 import type { SessionUser } from '../auth/session.service'
 import { AppError } from '../common/app-error'
+import { ClientSignal } from '../common/client-signal'
 import { ZodValidationPipe } from '../common/zod.pipe'
 import { DashboardAccessService } from '../dashboard-access/dashboard-access.service'
 import { type AppDatabase, DB } from '../database/database.module'
@@ -63,12 +64,14 @@ export class QueriesController {
     @CurrentUser() user: SessionUser,
     @Param('id') id: string,
     @Body(new ZodValidationPipe(queryRunSchema)) body: QueryRunInput,
+    @ClientSignal() signal: AbortSignal,
   ): Promise<QueryResultDto> {
     const access = await this.access.assert(user, id, 'edit')
     const connectionId = body.connectionId ?? access.connectionId
     if (!connectionId)
       throw new AppError(400, 'VALIDATION_ERROR', MESSAGES.connectionRequired)
     return this.queries.run({
+      signal,
       userId: user.id,
       connectionId,
       cypher: body.cypher,
@@ -83,11 +86,13 @@ export class QueriesController {
     @CurrentUser() user: SessionUser,
     @Param('id') id: string,
     @Body(new ZodValidationPipe(mcpPreviewSchema)) body: McpPreviewInput,
+    @ClientSignal() signal: AbortSignal,
   ): Promise<QueryResultDto> {
     await this.access.assert(user, id, 'edit')
     return this.mcp.execute(
       body.call,
       mcpArguments(body.call, body.params ?? {}),
+      signal,
     )
   }
 
@@ -99,6 +104,7 @@ export class QueriesController {
     @Param('id') id: string,
     @Param('widgetId') widgetId: string,
     @Body(new ZodValidationPipe(widgetRunSchema)) body: WidgetRunInput,
+    @ClientSignal() signal: AbortSignal,
   ): Promise<QueryResultDto> {
     const access = await this.access.assert(user, id, 'view')
     if (!UUID_PATTERN.test(widgetId)) throw widgetNotFound()
@@ -126,7 +132,7 @@ export class QueriesController {
     )
     if (widget.mcpConnectionId && widget.mcpCall) {
       const call = { connectionId: widget.mcpConnectionId, ...widget.mcpCall }
-      return this.mcp.execute(call, mcpArguments(call, params))
+      return this.mcp.execute(call, mcpArguments(call, params), signal)
     }
     if (
       widget.cypher === null ||
@@ -136,6 +142,7 @@ export class QueriesController {
       throw new AppError(400, 'VALIDATION_ERROR', MESSAGES.widgetNoQuery)
     }
     return this.queries.run({
+      signal,
       userId: user.id,
       connectionId: access.connectionId,
       cypher: widget.cypher,

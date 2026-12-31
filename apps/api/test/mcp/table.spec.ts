@@ -156,3 +156,36 @@ it('SEG-03 a chamada MCP ocupa uma vaga de consulta', async () => {
   occupied.resolve()
   await running
 })
+
+it('SEG-03 cancelar interrompe a chamada MCP em andamento e devolve a vaga', async () => {
+  const called = deferred()
+  const answer = deferred()
+  const slow = await startMcpFixture(async () => {
+    called.resolve()
+    await answer.promise
+    return { tools: [] }
+  })
+  const slots = new QuerySlots(1, 20)
+  const abort = new AbortController()
+  const table = new McpTableService(
+    new McpClientService(5000, LOOPBACK_ALLOWED),
+    {
+      get: async (id) => ({
+        id,
+        name: 'Lento',
+        endpoint: slow.endpoint,
+        enabledTools: ['tickets'],
+      }),
+    },
+    slots,
+  )
+  const pending = table
+    .execute(call, call.arguments, abort.signal)
+    .catch((error: unknown) => error)
+  await called.promise
+  abort.abort()
+  expect(await pending).toMatchObject({ code: 'QUERY_TIMEOUT' })
+  await expect(slots.run(undefined, async () => 'livre')).resolves.toBe('livre')
+  answer.resolve()
+  await slow.close()
+})

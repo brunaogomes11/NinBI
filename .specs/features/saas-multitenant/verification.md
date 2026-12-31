@@ -100,3 +100,7 @@
 - **A trava é necessária**: sem ela, o teste no PostgreSQL real deixa passar um convite além do limite.
 - **No navegador**, com a API compilada e limites baixos: recusa de convite e de dashboard com o motivo na janela, contagem na aba Membros e 390 px sem rolagem lateral.
 - **Não verificado**: carga real com muitas organizações e a atualização no Coolify.
+- **Achados da revisão do PR #9, corrigidos**:
+  - sair da página ou trocar o filtro deixava a consulta na fila e ocupando vaga (`organization-limits.spec.ts`, por HTTP; `test/mcp/table.spec.ts`);
+  - reativar a mesma pessoa duas vezes ao mesmo tempo, na última vaga, recusava a segunda (`accounts.int.spec.ts`);
+  - reenviar um convite decidia se ele venceu antes de travar a contagem. Agora trava primeiro; a corrida é rara e não tem teste próprio.

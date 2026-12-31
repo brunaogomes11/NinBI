@@ -52,6 +52,7 @@ type LogResult =
   | 'unavailable'
   | 'failed'
   | 'busy'
+  | 'canceled'
 
 type QueryErrorCode =
   | 'QUERY_TIMEOUT'
@@ -141,11 +142,6 @@ export class QueryService {
           input.signal,
         )
       } catch (error) {
-        // Sem vaga não é erro da consulta: quem só vê também lê o motivo (SEG-03).
-        if (error instanceof AppError && error.code === 'TOO_MANY_QUERIES') {
-          result = 'busy'
-          throw error
-        }
         const translated = this.translate(error, connection, input)
         result = translated.result
         throw translated.error
@@ -185,6 +181,14 @@ export class QueryService {
     input: RunQueryInput,
   ): { error: AppError; result: LogResult } {
     const mask = input.maskErrors
+    if (input.signal?.aborted) {
+      return {
+        result: 'canceled',
+        error: this.fail('QUERY_TIMEOUT', MESSAGES.queryCanceled, mask),
+      }
+    }
+    // Sem vaga não é erro da consulta: quem só vê também lê o motivo (SEG-03).
+    if (error instanceof AppError) return { result: 'busy', error }
     if (error instanceof SourceTimeoutError) {
       return {
         result: 'timeout',

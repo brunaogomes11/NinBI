@@ -186,11 +186,14 @@ export class McpTableService {
   async execute(
     call: McpCall,
     args: Record<string, unknown>,
+    signal?: AbortSignal,
   ): Promise<QueryResultDto> {
     const connection = await this.connections.get(call.connectionId)
     if (!connection.enabledTools.includes(call.tool)) throw forbidden()
-    return this.slots.run(currentOrganizationId(), () =>
-      this.read(connection.endpoint, call, args),
+    return this.slots.run(
+      currentOrganizationId(),
+      () => this.read(connection.endpoint, call, args, signal),
+      signal,
     )
   }
 
@@ -198,45 +201,50 @@ export class McpTableService {
     endpoint: string,
     call: McpCall,
     args: Record<string, unknown>,
+    signal: AbortSignal | undefined,
   ): Promise<QueryResultDto> {
-    return this.client.run(endpoint, async (client) => {
-      const { tools } = await client.listTools()
-      const tool = tools.find((item) => item.name === call.tool)
-      if (!tool || tool.annotations?.readOnlyHint === false) throw forbidden()
-      if (!validates(tool.inputSchema, args)) {
-        throw new AppError(
-          400,
-          'VALIDATION_ERROR',
-          'Os argumentos não correspondem ao esquema da ferramenta MCP.',
-        )
-      }
-      const list = tabularLists(tool.outputSchema).find(
-        ({ path }) => JSON.stringify(path) === JSON.stringify(call.listPath),
-      )
-      if (!tool.outputSchema || !list) throw invalidResult()
-      const result = await client
-        .callTool({ name: tool.name, arguments: args })
-        .catch((error: unknown) => {
-          if (
-            error instanceof Error &&
-            /schema|structured content|structuredContent/i.test(error.message)
+    return this.client.run(
+      endpoint,
+      async (client) => {
+        const { tools } = await client.listTools()
+        const tool = tools.find((item) => item.name === call.tool)
+        if (!tool || tool.annotations?.readOnlyHint === false) throw forbidden()
+        if (!validates(tool.inputSchema, args)) {
+          throw new AppError(
+            400,
+            'VALIDATION_ERROR',
+            'Os argumentos não correspondem ao esquema da ferramenta MCP.',
           )
-            throw invalidResult()
-          throw error
-        })
-      if (!('content' in result) || result.isError)
-        throw new AppError(
-          422,
-          'QUERY_FAILED',
-          'A ferramenta MCP devolveu um erro.',
+        }
+        const list = tabularLists(tool.outputSchema).find(
+          ({ path }) => JSON.stringify(path) === JSON.stringify(call.listPath),
         )
-      if (!validates(tool.outputSchema, result.structuredContent))
-        throw invalidResult()
-      return toMcpTable(
-        result.structuredContent,
-        list,
-        loadQueryLimits().maxRows,
-      )
-    })
+        if (!tool.outputSchema || !list) throw invalidResult()
+        const result = await client
+          .callTool({ name: tool.name, arguments: args })
+          .catch((error: unknown) => {
+            if (
+              error instanceof Error &&
+              /schema|structured content|structuredContent/i.test(error.message)
+            )
+              throw invalidResult()
+            throw error
+          })
+        if (!('content' in result) || result.isError)
+          throw new AppError(
+            422,
+            'QUERY_FAILED',
+            'A ferramenta MCP devolveu um erro.',
+          )
+        if (!validates(tool.outputSchema, result.structuredContent))
+          throw invalidResult()
+        return toMcpTable(
+          result.structuredContent,
+          list,
+          loadQueryLimits().maxRows,
+        )
+      },
+      signal,
+    )
   }
 }

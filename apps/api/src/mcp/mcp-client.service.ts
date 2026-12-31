@@ -33,8 +33,10 @@ export class McpClientService {
   async run<T>(
     endpoint: string,
     operation: (client: Client) => Promise<T>,
+    canceled?: AbortSignal,
   ): Promise<T> {
-    const signal = AbortSignal.timeout(this.timeoutMs)
+    const timeout = AbortSignal.timeout(this.timeoutMs)
+    const signal = canceled ? AbortSignal.any([timeout, canceled]) : timeout
     const client = new Client({ name: 'NinBI', version: '1.0.0' })
     const transport = new StreamableHTTPClientTransport(new URL(endpoint), {
       requestInit: { redirect: 'error' },

@@ -82,6 +82,7 @@ export class InvitationsService {
     this.limits.assertOrganization(admin.organizationId)
     const token = randomToken()
     const [updated] = await this.db.transaction(async (tx) => {
+      await this.room.lockMembers(tx, admin.organizationId)
       const [current] = await tx
         .select({ expiresAt: invitations.expiresAt })
         .from(invitations)

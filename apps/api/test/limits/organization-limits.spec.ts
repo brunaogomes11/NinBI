@@ -1,8 +1,9 @@
+import { randomUUID } from 'node:crypto'
 import { Logger } from '@nestjs/common'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { loadOrganizationLimits } from '../../src/config/env'
 import { CryptoService } from '../../src/crypto/crypto.service'
-import { memberships } from '../../src/database/schema'
+import { dashboardTabs, memberships, widgets } from '../../src/database/schema'
 import { QuerySlots } from '../../src/limits/query-slots'
 import { createAccountsApp, DAY, PASSWORD } from '../accounts/support'
 import { TEST_ORGANIZATION_ID } from '../db'
@@ -171,6 +172,62 @@ describe('limites por organização', () => {
     const editor = await t.signIn('eva@x.com')
     await editor.get('/api/users/usage').expect(403)
     expect(await t.db.select().from(memberships)).not.toHaveLength(2)
+  })
+
+  it('SEG-03 sair da página devolve a vaga da consulta em andamento e da que espera', async () => {
+    const slots = new QuerySlots(1, 5_000)
+    const entered = vi.spyOn(slots, 'run')
+    const t = await setup({}, slots)
+    const connection = await createConnection(t.db, t.crypto, {
+      type: 'POSTGRES',
+    })
+    const { id } = await createDashboard(t.db, {
+      ownerId: t.owner.id,
+      connectionId: connection.id,
+    })
+    const [tab] = await t.db
+      .insert(dashboardTabs)
+      .values({ id: randomUUID(), dashboardId: id, name: 'Aba', position: 0 })
+      .returning()
+    const widgetId = randomUUID()
+    await t.db.insert(widgets).values({
+      id: widgetId,
+      dashboardId: id,
+      tabId: tab?.id as string,
+      title: 'Lento',
+      cypher: "SELECT 'lenta' AS a",
+      x: 0,
+      y: 0,
+      w: 6,
+      h: 3,
+    })
+    const lines: string[] = []
+    vi.spyOn(Logger.prototype, 'log').mockImplementation((line: unknown) => {
+      lines.push(String(line))
+    })
+    t.sql.POSTGRES.whenRead('lenta', 'hang')
+    t.sql.POSTGRES.whenRead('rapida', [{ a: 1 }])
+    const path = `/api/dashboards/${id}`
+    const slow = { cypher: "SELECT 'lenta' AS a" }
+    const abandoned = [
+      t.admin.post(`${path}/query`).send(slow),
+      t.admin.post(`${path}/filter-options`).send(slow),
+      t.admin.post(`${path}/widgets/${widgetId}/run`).send({}),
+    ]
+    for (const request of abandoned) request.end(() => {})
+    await vi.waitFor(() => expect(entered).toHaveBeenCalledTimes(3))
+    for (const request of abandoned) request.abort()
+    await t.admin
+      .post(`${path}/query`)
+      .send({ cypher: "SELECT 'rapida' AS a" })
+      .expect(200)
+    // Só uma das três chegou ao banco; as que esperavam saíram da fila.
+    expect(
+      t.sql.POSTGRES.reads.filter((sql) => sql.includes('lenta')),
+    ).toHaveLength(1)
+    expect(
+      lines.filter((line) => line.endsWith('result=canceled')),
+    ).toHaveLength(3)
   })
 
   it('SEG-03 SEG-05 sem vaga, quem só vê lê o motivo e o log traz a organização', async () => {

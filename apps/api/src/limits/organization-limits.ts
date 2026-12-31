@@ -45,6 +45,14 @@ export class OrganizationLimits {
     private readonly clock: Clock,
   ) {}
 
+  /**
+   * Trava a contagem de membros até o fim da transação. Quem decide pela situação de um convite
+   * ou membro trava antes de lê-la: ela pode mudar enquanto espera.
+   */
+  lockMembers(tx: LimitTransaction, organizationId: string): Promise<void> {
+    return this.lock(tx, organizationId, 'members')
+  }
+
   /** Lugar para mais um convite ou membro reativado; o convite válido já ocupa o dele. */
   async assertRoomToInvite(
     tx: LimitTransaction,

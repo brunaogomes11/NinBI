@@ -77,16 +77,20 @@ export class UsersService {
 
   async reactivate(organizationId: string, id: string): Promise<UserDto> {
     if (!UUID_PATTERN.test(id)) throw notFound()
-    const { status } = await this.member(id)
-    if (status !== 'ACTIVE') {
-      await this.db.transaction(async (tx) => {
-        await this.limits.assertRoomToInvite(tx, organizationId)
-        await tx
-          .update(memberships)
-          .set({ status: 'ACTIVE', updatedAt: sql`now()` })
-          .where(eq(memberships.userId, id))
-      })
-    }
+    await this.db.transaction(async (tx) => {
+      await this.limits.lockMembers(tx, organizationId)
+      const [target] = await tx
+        .select({ status: memberships.status })
+        .from(memberships)
+        .where(eq(memberships.userId, id))
+      if (!target) throw notFound()
+      if (target.status === 'ACTIVE') return
+      await this.limits.assertRoomToInvite(tx, organizationId)
+      await tx
+        .update(memberships)
+        .set({ status: 'ACTIVE', updatedAt: sql`now()` })
+        .where(eq(memberships.userId, id))
+    })
     return this.member(id)
   }
 

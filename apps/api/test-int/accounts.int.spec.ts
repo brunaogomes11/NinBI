@@ -210,4 +210,20 @@ describe('contas e convites no PostgreSQL real', () => {
     )
     expect(statuses(created)).toEqual([201, 201, 409, 409, 409, 409])
   })
+
+  it('SEG-04 reativar a mesma pessoa duas vezes ao mesmo tempo usa um lugar só', async () => {
+    vi.stubEnv('NINBI_ORG_MAX_MEMBERS', '2')
+    const test = await setup()
+    const { agent } = await signInAs(test.app, test.db, 'ADMIN')
+    const eva = await createUser(test.db, {
+      email: 'eva@x.com',
+      status: 'DISABLED',
+    })
+    const results = await Promise.all(
+      Array.from({ length: 4 }, () =>
+        agent.post(`/api/users/${eva.id}/reactivate`),
+      ),
+    )
+    expect(statuses(results)).toEqual([200, 200, 200, 200])
+  })
 })
