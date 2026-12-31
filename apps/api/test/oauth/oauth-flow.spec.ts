@@ -5,11 +5,11 @@ import { eq } from 'drizzle-orm'
 import request from 'supertest'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import {
+  memberships,
   oauthClients,
   oauthCodes,
   oauthGrants,
   oauthTokens,
-  users,
 } from '../../src/database/schema'
 import { createUser } from '../factories'
 import { signInAs } from '../support/sign-in'
@@ -360,7 +360,10 @@ describe('autorização e tokens', () => {
     )
     const res = await admin.post(`/api/users/${user.id}/deactivate`)
     expect([200, 201]).toContain(res.status)
-    const [row] = await ctx.db.select().from(users).where(eq(users.id, user.id))
+    const [row] = await ctx.db
+      .select()
+      .from(memberships)
+      .where(eq(memberships.userId, user.id))
     expect(row?.status).toBe('DISABLED')
     const [grant] = await ctx.db
       .select()

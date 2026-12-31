@@ -17,6 +17,7 @@ import type {
 } from 'express'
 import { Public } from '../auth/decorators'
 import { Clock } from '../common/clock'
+import { enterOrganization } from '../database/tenant-context'
 import {
   OAUTH_CONFIG,
   type OAuthConfig,
@@ -78,7 +79,8 @@ export class McpHttpController implements OnModuleDestroy {
       await sendWebResponse(auth, res)
       return
     }
-    const grantId = (auth.extra as McpAuthExtra).grantId
+    const { grantId, user } = auth.extra as McpAuthExtra
+    enterOrganization(user.organizationId)
     if (!this.limiter.take(grantId, this.clock.now().getTime())) {
       res
         .status(429)

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { PasswordHasher } from '../src/auth/password-hasher'
 import { users } from '../src/database/schema'
+import { createUser } from '../test/factories'
 import { createIntApp } from './harness'
 
 let close: (() => Promise<void>) | undefined
@@ -14,10 +14,9 @@ describe('usuários no PostgreSQL real', () => {
   it('USR-13 criação simultânea com o mesmo e-mail cria um só', async () => {
     const test = await createIntApp()
     close = test.close
-    await test.db.insert(users).values({
+    await createUser(test.db, {
       name: 'Admin',
       email: 'admin@x.com',
-      passwordHash: await new PasswordHasher().hash('senha-correta-123'),
       role: 'ADMIN',
     })
     const login = await test.http

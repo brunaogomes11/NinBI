@@ -4,11 +4,12 @@ import {
   type RegisterInput,
   type SessionUserDto,
 } from '@ninbi/contracts'
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq, getTableColumns, sql } from 'drizzle-orm'
 import { AppError } from '../common/app-error'
-import { type AppDatabase, DB } from '../database/database.module'
-import { users } from '../database/schema'
+import { type AppDatabase, SYSTEM_DB } from '../database/database.module'
+import { memberships, users } from '../database/schema'
 import { OAuthGrantsService } from '../oauth/oauth-grants.service'
+import { activeMembershipOf, oldestMembership } from './active-membership'
 import { LoginThrottleService } from './login-throttle.service'
 import { PasswordHasher } from './password-hasher'
 import { SessionService } from './session.service'
@@ -18,7 +19,7 @@ export class AuthService {
   private dummyHash?: Promise<string>
 
   constructor(
-    @Inject(DB) private readonly db: AppDatabase,
+    @Inject(SYSTEM_DB) private readonly db: AppDatabase,
     @Inject(PasswordHasher) private readonly hasher: PasswordHasher,
     @Inject(SessionService) private readonly sessions: SessionService,
     @Inject(OAuthGrantsService) private readonly grants: OAuthGrantsService,
@@ -28,9 +29,12 @@ export class AuthService {
 
   async register(input: RegisterInput): Promise<void> {
     const [admin] = await this.db
-      .select({ id: users.id })
-      .from(users)
-      .where(and(eq(users.role, 'ADMIN'), eq(users.status, 'ACTIVE')))
+      .select({ organizationId: memberships.organizationId })
+      .from(memberships)
+      .where(
+        and(eq(memberships.role, 'ADMIN'), eq(memberships.status, 'ACTIVE')),
+      )
+      .orderBy(...oldestMembership)
       .limit(1)
     if (!admin) {
       throw new AppError(
@@ -40,16 +44,20 @@ export class AuthService {
       )
     }
 
-    await this.db
-      .insert(users)
-      .values({
-        name: input.name,
-        email: input.email,
-        passwordHash: '',
+    await this.db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(users)
+        .values({ name: input.name, email: input.email, passwordHash: '' })
+        .onConflictDoNothing()
+        .returning()
+      if (!created) return
+      await tx.insert(memberships).values({
+        organizationId: admin.organizationId,
+        userId: created.id,
         role: 'VIEWER',
         status: 'PENDING',
       })
-      .onConflictDoNothing()
+    })
   }
 
   async login(
@@ -60,16 +68,19 @@ export class AuthService {
       throw new AppError(429, 'TOO_MANY_ATTEMPTS', MESSAGES.tooManyAttempts)
     }
     const [user] = await this.db
-      .select()
+      .select({ ...getTableColumns(users), role: memberships.role })
       .from(users)
+      .leftJoin(memberships, activeMembershipOf(users.id))
       .where(sql`lower(${users.email}) = ${email.toLowerCase()}`)
+      .orderBy(...oldestMembership)
+      .limit(1)
 
     // Sem credencial, verifica contra um hash fictício para o tempo não revelar o e-mail.
     const passwordOk = await this.hasher.verify(
       password,
       user?.passwordHash || (await this.getDummyHash()),
     )
-    if (!user || !passwordOk || user.status !== 'ACTIVE') {
+    if (!user?.role || !passwordOk) {
       await this.throttle.registerFailure(email)
       throw new AppError(
         401,

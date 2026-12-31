@@ -2,8 +2,9 @@ import { createHash } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { SessionService } from '../../src/auth/session.service'
-import { sessions, users } from '../../src/database/schema'
-import { createTestDb } from '../db'
+import { memberships, sessions } from '../../src/database/schema'
+import { createTestDb, TEST_ORGANIZATION_ID } from '../db'
+import { createUser } from '../factories'
 import { FakeClock } from '../harness'
 
 const MINUTE = 60 * 1000
@@ -17,11 +18,7 @@ let userId: string
 let otherUserId: string
 
 async function insertUser(email: string): Promise<string> {
-  const [row] = await ctx.db
-    .insert(users)
-    .values({ name: 'Ana', email, passwordHash: 'hash', role: 'EDITOR' })
-    .returning({ id: users.id })
-  return row?.id as string
+  return (await createUser(ctx.db, { email })).id
 }
 
 beforeEach(async () => {
@@ -45,6 +42,7 @@ describe('SessionService', () => {
       id: userId,
       name: 'Ana',
       email: 'ana@x.com',
+      organizationId: TEST_ORGANIZATION_ID,
       role: 'EDITOR',
       mustChangePassword: false,
     })
@@ -84,9 +82,9 @@ describe('SessionService', () => {
   it('AUTH-12 usuário desativado não resolve', async () => {
     const { token } = await service.create(userId)
     await ctx.db
-      .update(users)
+      .update(memberships)
       .set({ status: 'DISABLED' })
-      .where(eq(users.id, userId))
+      .where(eq(memberships.userId, userId))
     expect(await service.resolve(token)).toBeNull()
   })
 

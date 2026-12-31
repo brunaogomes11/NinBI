@@ -5,8 +5,9 @@ import { and, eq, isNull, lte, notExists } from 'drizzle-orm'
 import { z } from 'zod'
 import type { SessionUser } from '../auth/session.service'
 import { Clock } from '../common/clock'
-import { type AppDatabase, DB } from '../database/database.module'
+import { type AppDatabase, SYSTEM_DB } from '../database/database.module'
 import {
+  memberships,
   oauthClients,
   oauthCodes,
   oauthGrants,
@@ -56,6 +57,12 @@ export interface VerifiedAccess {
   expiresAt: Date
 }
 
+/** A participação de quem autorizou, na organização do aplicativo: é ela que vale, não outra. */
+const grantMembership = and(
+  eq(memberships.organizationId, oauthGrants.organizationId),
+  eq(memberships.userId, oauthGrants.userId),
+)
+
 const invalidGrant = (description: string) =>
   new OAuthEndpointError(400, 'invalid_grant', description)
 
@@ -76,7 +83,7 @@ export class OAuthTokensService {
   private readonly logger = new Logger('OAuth')
 
   constructor(
-    @Inject(DB) private readonly db: AppDatabase,
+    @Inject(SYSTEM_DB) private readonly db: AppDatabase,
     @Inject(Clock) private readonly clock: Clock,
     @Inject(OAuthGrantsService) private readonly grants: OAuthGrantsService,
   ) {}
@@ -109,11 +116,11 @@ export class OAuthTokensService {
         code: oauthCodes,
         clientId: oauthGrants.clientId,
         revokedAt: oauthGrants.revokedAt,
-        userStatus: users.status,
+        memberStatus: memberships.status,
       })
       .from(oauthCodes)
       .innerJoin(oauthGrants, eq(oauthGrants.id, oauthCodes.grantId))
-      .innerJoin(users, eq(users.id, oauthGrants.userId))
+      .innerJoin(memberships, grantMembership)
       .where(eq(oauthCodes.codeHash, hashToken(input.code)))
     if (!row) throw invalidGrant('Código inválido')
     const { code } = row
@@ -140,7 +147,7 @@ export class OAuthTokensService {
     ) {
       throw new OAuthEndpointError(400, 'invalid_target', 'resource divergente')
     }
-    if (row.revokedAt || row.userStatus !== 'ACTIVE') {
+    if (row.revokedAt || row.memberStatus !== 'ACTIVE') {
       throw invalidGrant('Acesso revogado')
     }
     const [claimed] = await this.db
@@ -167,11 +174,11 @@ export class OAuthTokensService {
         token: oauthTokens,
         clientId: oauthGrants.clientId,
         revokedAt: oauthGrants.revokedAt,
-        userStatus: users.status,
+        memberStatus: memberships.status,
       })
       .from(oauthTokens)
       .innerJoin(oauthGrants, eq(oauthGrants.id, oauthTokens.grantId))
-      .innerJoin(users, eq(users.id, oauthGrants.userId))
+      .innerJoin(memberships, grantMembership)
       .where(eq(oauthTokens.tokenHash, hashToken(input.refresh_token)))
     if (row?.token.kind !== 'REFRESH') {
       throw invalidGrant('refresh_token inválido')
@@ -187,7 +194,7 @@ export class OAuthTokensService {
     if (token.expiresAt.getTime() <= now.getTime()) {
       throw invalidGrant('refresh_token vencido')
     }
-    if (row.revokedAt || row.userStatus !== 'ACTIVE') {
+    if (row.revokedAt || row.memberStatus !== 'ACTIVE') {
       throw invalidGrant('Acesso revogado')
     }
     if (
@@ -248,12 +255,14 @@ export class OAuthTokensService {
         id: users.id,
         name: users.name,
         email: users.email,
-        role: users.role,
-        status: users.status,
+        organizationId: memberships.organizationId,
+        role: memberships.role,
+        status: memberships.status,
         mustChangePassword: users.mustChangePassword,
       })
       .from(oauthTokens)
       .innerJoin(oauthGrants, eq(oauthGrants.id, oauthTokens.grantId))
+      .innerJoin(memberships, grantMembership)
       .innerJoin(users, eq(users.id, oauthGrants.userId))
       .where(eq(oauthTokens.tokenHash, hashToken(value)))
     if (
@@ -279,6 +288,7 @@ export class OAuthTokensService {
         id: row.id,
         name: row.name,
         email: row.email,
+        organizationId: row.organizationId,
         role: row.role as Role,
         mustChangePassword: row.mustChangePassword,
       },

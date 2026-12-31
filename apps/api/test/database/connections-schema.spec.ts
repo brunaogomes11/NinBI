@@ -74,6 +74,10 @@ describe('tabelas de conexões e schema', () => {
 
   it('SMG-01 migração marca as conexões existentes como Neo4j', async () => {
     const { db, client, applyFontesSql } = await createDbBeforeFontesSql()
+    // Só há conexão onde alguém fez o primeiro acesso.
+    await db.execute(sql`
+      INSERT INTO users (name, email, password_hash, role)
+      VALUES ('Ana', 'ana@x.com', 'x', 'ADMIN')`)
     await db.execute(sql`
       INSERT INTO connections (name, uri, database, username, password_encrypted)
       VALUES ('Vendas', 'neo4j+s://vendas:7687', 'vendas', 'neo4j', 'v1:a:b:c')`)
@@ -86,15 +90,21 @@ describe('tabelas de conexões e schema', () => {
     await db.execute(sql`
       INSERT INTO schema_example_opt_outs (connection_id, element_kind, element_name, property_name)
       SELECT id, 'LABEL', 'Cliente', 'email' FROM connections`)
-    const schemasBefore = await db.select().from(connectionSchemas)
-    const optOutsBefore = await db.select().from(schemaExampleOptOuts)
+    const { rows: schemasBefore } = await db.execute(
+      sql`SELECT * FROM connection_schemas`,
+    )
+    const { rows: optOutsBefore } = await db.execute(
+      sql`SELECT * FROM schema_example_opt_outs`,
+    )
     expect(schemasBefore).toHaveLength(1)
     expect(optOutsBefore).toHaveLength(1)
 
     await applyFontesSql()
 
-    expect(await db.select().from(connectionSchemas)).toEqual(schemasBefore)
-    expect(await db.select().from(schemaExampleOptOuts)).toEqual(optOutsBefore)
+    const schemas = await db.execute(sql`SELECT * FROM connection_schemas`)
+    expect(schemas.rows).toMatchObject(schemasBefore)
+    const optOuts = await db.execute(sql`SELECT * FROM schema_example_opt_outs`)
+    expect(optOuts.rows).toMatchObject(optOutsBefore)
     const [row] = await db.select().from(connections)
     expect(row).toMatchObject({
       name: 'Vendas',

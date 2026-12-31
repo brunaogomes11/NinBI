@@ -1,7 +1,6 @@
-import { eq } from 'drizzle-orm'
 import request, { type Response } from 'supertest'
 import { afterEach, describe, expect, it } from 'vitest'
-import { users } from '../../src/database/schema'
+import { memberships, users } from '../../src/database/schema'
 import { createUser } from '../factories'
 import { createTestApp } from '../harness'
 
@@ -106,7 +105,12 @@ describe('cadastro público', () => {
         email: account.email.toUpperCase(),
       })
       .expect(204)
-    expect(await test.db.select().from(users)).toEqual([admin])
+    const accounts = await test.db.select().from(users)
+    expect(accounts).toHaveLength(1)
+    expect(admin).toMatchObject(accounts[0] ?? {})
+    const [member, ...others] = await test.db.select().from(memberships)
+    expect(others).toEqual([])
+    expect(member).toMatchObject({ role: 'ADMIN', status: 'ACTIVE' })
   })
 })
 
@@ -217,11 +221,7 @@ describe('login, logout e sessão atual', () => {
 
   it('AUTH-12 usuário desativado recebe E-mail ou senha incorretos', async () => {
     const test = await setup()
-    await createUser(test.db)
-    await test.db
-      .update(users)
-      .set({ status: 'DISABLED' })
-      .where(eq(users.email, 'ana@x.com'))
+    await createUser(test.db, { status: 'DISABLED' })
     const login = await test.http
       .post('/api/auth/login')
       .send({ email: 'ana@x.com', password: PASSWORD })

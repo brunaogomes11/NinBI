@@ -2,18 +2,20 @@ import { randomBytes } from 'node:crypto'
 import type { INestApplication } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import { drizzle } from 'drizzle-orm/node-postgres'
-import { migrate } from 'drizzle-orm/node-postgres/migrator'
 import { Pool } from 'pg'
 import request from 'supertest'
 import { configureApp } from '../src/app.factory'
 import { AppModule } from '../src/app.module'
-import { DB } from '../src/database/database.module'
-import { MIGRATIONS_FOLDER } from '../src/database/migrate'
+import { DB, SYSTEM_DB, tenantDatabase } from '../src/database/database.module'
+import { runMigrations } from '../src/database/migrate'
 import * as schema from '../src/database/schema'
 import { NEO4J_GATEWAY } from '../src/neo4j/neo4j.gateway'
+import { TEST_ORGANIZATION_ID } from '../test/db'
 import { FakeNeo4jGateway } from '../test/fakes/fake-neo4j.gateway'
 
-const ADMIN_URL = 'postgres://ninbi:ninbi@localhost:55432/postgres'
+export const ADMIN_URL =
+  process.env.NINBI_INT_DATABASE_URL ??
+  'postgres://ninbi:ninbi@localhost:55432/postgres'
 
 function ignoreTerminated(error: Error & { code?: string }) {
   if (error.code !== '57P01') throw error
@@ -39,16 +41,25 @@ export async function createIntApp(
   admin.on('error', ignoreTerminated)
   const pool = new Pool({
     connectionString: ADMIN_URL.replace(/\/postgres$/, `/${databaseName}`),
+    // Organização em que os testes gravam direto; o app define a dele a cada operação.
+    options: `-c app.organization_id=${TEST_ORGANIZATION_ID}`,
     min: 4,
     max: 10,
   })
   pool.on('error', ignoreTerminated)
   const db = drizzle(pool, { schema })
-  await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER })
+  await runMigrations(db)
+  await db.insert(schema.organizations).values({
+    id: TEST_ORGANIZATION_ID,
+    name: 'Organização de teste',
+    slug: 'organizacao-de-teste',
+  })
 
   const neo4j = new FakeNeo4jGateway()
   let builder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(DB)
+    .useValue(tenantDatabase(pool))
+    .overrideProvider(SYSTEM_DB)
     .useValue(db)
   if (!options.realNeo4j) {
     builder = builder.overrideProvider(NEO4J_GATEWAY).useValue(neo4j)

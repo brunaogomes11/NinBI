@@ -98,6 +98,7 @@ export class AuthController {
 
   @Get('me')
   me(@CurrentUser() user: SessionUser): SessionUserDto {
-    return user
+    const { id, name, email, role, mustChangePassword } = user
+    return { id, name, email, role, mustChangePassword }
   }
 }

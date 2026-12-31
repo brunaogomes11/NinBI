@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import request from 'supertest'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { users } from '../../src/database/schema'
+import { memberships, users } from '../../src/database/schema'
 import { connectMcp, createOAuthApp, tokensFor } from '../oauth/oauth-support'
 import { signInAs } from '../support/sign-in'
 
@@ -117,9 +117,9 @@ describe('/mcp', () => {
 
     const disabled = await tokensFor(ctx, 'EDITOR', 'desligado@x.com')
     await ctx.db
-      .update(users)
+      .update(memberships)
       .set({ status: 'DISABLED' })
-      .where(eq(users.id, disabled.user.id))
+      .where(eq(memberships.userId, disabled.user.id))
     expect((await rawCall(ctx, disabled.accessToken)).status).toBe(401)
 
     const temporary = await tokensFor(ctx, 'EDITOR', 'temporaria@x.com')
@@ -188,9 +188,9 @@ describe('/mcp', () => {
   it('MCPS-07 rebaixar o papel vale na chamada seguinte', async () => {
     const admin = await tokensFor(ctx, 'ADMIN', 'rebaixa@x.com')
     await ctx.db
-      .update(users)
+      .update(memberships)
       .set({ role: 'VIEWER' })
-      .where(eq(users.id, admin.user.id))
+      .where(eq(memberships.userId, admin.user.id))
     const client = await connectMcp(ctx.resource, admin.accessToken)
     const names = (await client.listTools()).tools.map((t) => t.name)
     expect(names).not.toContain('create_connection')

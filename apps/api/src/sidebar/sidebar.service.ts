@@ -61,7 +61,7 @@ export class SidebarService {
       .insert(sidebarLayouts)
       .values({ userId: user.id, layout, updatedAt })
       .onConflictDoUpdate({
-        target: sidebarLayouts.userId,
+        target: [sidebarLayouts.organizationId, sidebarLayouts.userId],
         set: { layout, updatedAt },
       })
   }

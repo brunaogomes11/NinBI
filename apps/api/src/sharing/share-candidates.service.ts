@@ -4,7 +4,7 @@ import { and, asc, eq, ne, or, sql } from 'drizzle-orm'
 import type { SessionUser } from '../auth/session.service'
 import { DashboardAccessService } from '../dashboard-access/dashboard-access.service'
 import { type AppDatabase, DB } from '../database/database.module'
-import { teams, users } from '../database/schema'
+import { memberships, teams, users } from '../database/schema'
 
 const LIMIT = 20
 
@@ -33,12 +33,13 @@ export class ShareCandidatesService {
         id: users.id,
         name: users.name,
         email: users.email,
-        role: users.role,
+        role: memberships.role,
       })
       .from(users)
+      .innerJoin(memberships, eq(memberships.userId, users.id))
       .where(
         and(
-          eq(users.status, 'ACTIVE'),
+          eq(memberships.status, 'ACTIVE'),
           ne(users.id, access.ownerId),
           or(
             sql`${users.name} ILIKE ${pattern}`,

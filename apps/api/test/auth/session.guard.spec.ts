@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import request from 'supertest'
 import { afterEach, describe, expect, it } from 'vitest'
-import { users } from '../../src/database/schema'
+import { memberships } from '../../src/database/schema'
 import { createUser, type TestUserInput } from '../factories'
 import { createTestApp } from '../harness'
 import { ProbeController } from '../support/probe.controller'
@@ -83,9 +83,9 @@ describe('SessionGuard', () => {
     await login(test)
     expect((await test.http.get('/api/probe')).status).toBe(200)
     await test.db
-      .update(users)
+      .update(memberships)
       .set({ status: 'DISABLED' })
-      .where(eq(users.id, test.user.id))
+      .where(eq(memberships.userId, test.user.id))
     const response = await test.http.get('/api/probe')
     expect(response.status).toBe(401)
     expect(response.body.code).toBe('UNAUTHENTICATED')
@@ -96,9 +96,9 @@ describe('SessionGuard', () => {
     await login(test)
     expect((await test.http.get('/api/auth/me')).body.role).toBe('EDITOR')
     await test.db
-      .update(users)
+      .update(memberships)
       .set({ role: 'VIEWER' })
-      .where(eq(users.id, test.user.id))
+      .where(eq(memberships.userId, test.user.id))
     const me = await test.http.get('/api/auth/me')
     expect(me.status).toBe(200)
     expect(me.body.role).toBe('VIEWER')

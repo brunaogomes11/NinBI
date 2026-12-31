@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { PasswordHasher } from '../src/auth/password-hasher'
 import { CryptoService } from '../src/crypto/crypto.service'
-import { connections, users } from '../src/database/schema'
+import { connections } from '../src/database/schema'
 import { SchemaRefreshService } from '../src/schema/schema-refresh.service'
+import { createUser } from '../test/factories'
 import { createIntApp } from './harness'
 
 let current: Awaited<ReturnType<typeof createIntApp>> | undefined
@@ -17,10 +17,9 @@ describe('leitura do schema no PostgreSQL real', () => {
   it('SCH-11 pedidos simultâneos iniciam uma leitura só', async () => {
     const test = await createIntApp()
     current = test
-    await test.db.insert(users).values({
+    await createUser(test.db, {
       name: 'Admin',
       email: 'admin@x.com',
-      passwordHash: await new PasswordHasher().hash('senha-correta-123'),
       role: 'ADMIN',
     })
     const login = await test.http

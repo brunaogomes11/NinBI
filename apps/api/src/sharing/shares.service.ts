@@ -14,7 +14,13 @@ import { Clock } from '../common/clock'
 import { DashboardAccessService } from '../dashboard-access/dashboard-access.service'
 import { type AppDatabase, DB } from '../database/database.module'
 import type * as schema from '../database/schema'
-import { dashboardShares, teams, users } from '../database/schema'
+import {
+  dashboardShares,
+  type Membership,
+  memberships,
+  teams,
+  users,
+} from '../database/schema'
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -164,9 +170,9 @@ export class SharesService {
       throw badRecipient(MESSAGES.shareOwnerAlreadyHasAccess)
     }
     const [target] = await this.db
-      .select({ role: users.role, status: users.status })
-      .from(users)
-      .where(eq(users.id, userId))
+      .select({ role: memberships.role, status: memberships.status })
+      .from(memberships)
+      .where(eq(memberships.userId, userId))
     if (target?.status !== 'ACTIVE') {
       throw badRecipient(MESSAGES.userNotFound)
     }
@@ -218,13 +224,14 @@ export class SharesService {
         userId: dashboardShares.userId,
         userName: users.name,
         userEmail: users.email,
-        userRole: users.role,
-        userStatus: users.status,
+        userRole: memberships.role,
+        userStatus: memberships.status,
         teamId: dashboardShares.teamId,
         teamName: teams.name,
       })
       .from(dashboardShares)
       .leftJoin(users, eq(users.id, dashboardShares.userId))
+      .leftJoin(memberships, eq(memberships.userId, dashboardShares.userId))
       .leftJoin(teams, eq(teams.id, dashboardShares.teamId))
       .where(eq(dashboardShares.dashboardId, dashboardId))
 
@@ -257,7 +264,7 @@ interface ShareRow {
   userName: string | null
   userEmail: string | null
   userRole: 'ADMIN' | 'EDITOR' | 'VIEWER' | null
-  userStatus: (typeof users.$inferSelect)['status'] | null
+  userStatus: Membership['status'] | null
   teamId: string | null
   teamName: string | null
 }

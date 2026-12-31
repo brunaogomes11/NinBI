@@ -9,13 +9,24 @@ import { PasswordHasher } from '../auth/password-hasher'
 import { SessionService } from '../auth/session.service'
 import { AppError } from '../common/app-error'
 import { Clock } from '../common/clock'
-import { type AppDatabase, DB } from '../database/database.module'
-import { installation, users } from '../database/schema'
+import { type AppDatabase, SYSTEM_DB } from '../database/database.module'
+import {
+  installation,
+  memberships,
+  organizations,
+  users,
+} from '../database/schema'
+
+/** A mesma que a migração cria para quem já tinha usuários (MIG-01). */
+export const FIRST_ORGANIZATION = {
+  name: 'Minha organização',
+  slug: 'minha-organizacao',
+}
 
 @Injectable()
 export class SetupService {
   constructor(
-    @Inject(DB) private readonly db: AppDatabase,
+    @Inject(SYSTEM_DB) private readonly db: AppDatabase,
     @Inject(Clock) private readonly clock: Clock,
     @Inject(PasswordHasher) private readonly hasher: PasswordHasher,
     @Inject(SessionService) private readonly sessions: SessionService,
@@ -54,10 +65,19 @@ export class SetupService {
           name: input.name,
           email: input.email,
           passwordHash,
-          role: 'ADMIN',
         })
         .returning()
       if (!created) throw alreadyDone
+      const [organization] = await tx
+        .insert(organizations)
+        .values(FIRST_ORGANIZATION)
+        .returning()
+      if (!organization) throw new Error('organização não inserida')
+      await tx.insert(memberships).values({
+        organizationId: organization.id,
+        userId: created.id,
+        role: 'ADMIN',
+      })
       return created
     })
 
@@ -68,7 +88,7 @@ export class SetupService {
         id: user.id,
         name: user.name,
         email: user.email,
-        role: user.role,
+        role: 'ADMIN',
         mustChangePassword: user.mustChangePassword,
       },
     }

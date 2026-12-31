@@ -888,6 +888,14 @@
 - **Date**: 2026-12-30
 - **Status**: active
 
+### AD-158 (active)
+- **Decision**: O `DB` injetado nos serviços já vem preso à organização em curso (`TenantPool`: papel `ninbi_app`, `app.organization_id` e RLS em cada consulta). O acesso sem filtro é o `SYSTEM_DB`, com lista fechada conferida por teste. Papel e situação de uma pessoa ficam em `memberships`, não em `users`. Toda tabela nova é da organização ou entra, com o motivo, na lista de exceções de `tenant-isolation.spec.ts`; toda rota e ferramenta MCP nova entra em `routes.spec.ts`.
+- **Reason**: Fase 1 de `saas-multitenant` (ORG-01 a ORG-10). Um serviço que não informa a organização também não pode esquecê-la.
+- **Trade-off**: Cada consulta avulsa ao PostgreSQL do NinBI faz três idas em vez de uma. O usuário do banco precisa poder criar ou assumir o papel `ninbi_app`. O banco migrado não funciona com a imagem anterior.
+- **Scope**: API e banco.
+- **Date**: 2026-12-30
+- **Status**: active
+
 ## Handoff
 
 - **Feature**: MVP do NinBI, oito features em `.specs/features/`, nesta ordem de dependência:
