@@ -8,13 +8,7 @@ import {
   makeQueryResult,
   sidebarHandler,
 } from '@/test/fixtures/dashboards'
-import {
-  HOME,
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { HOME, makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 const summaries = [
   {
@@ -41,7 +35,6 @@ function open(
   return renderApp(path, {
     handlers: [
       ...handlers,
-      setupStatusHandler(false),
       sessionHandler(makeUser({ role })),
       sidebarHandler(),
       connectionsHandler(),

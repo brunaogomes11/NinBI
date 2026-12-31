@@ -9,12 +9,7 @@ import {
   sidebarHandler,
 } from '@/test/fixtures/dashboards'
 import { sharesHandler, teamShare } from '@/test/fixtures/sharing'
-import {
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 function open(
   path: string,
@@ -25,7 +20,6 @@ function open(
   return renderApp(path, {
     handlers: [
       ...handlers,
-      setupStatusHandler(false),
       sessionHandler(options.user ?? makeUser()),
       sidebarHandler([
         {

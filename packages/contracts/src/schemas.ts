@@ -25,11 +25,47 @@ export interface UserDto {
   name: string
   email: string
   role: Role
-  status: 'ACTIVE' | 'DISABLED' | 'PENDING'
+  status: 'ACTIVE' | 'DISABLED'
   mustChangePassword: boolean
 }
 
+/** O que a página "Defina sua senha" mostra do cadastro. */
+export interface SignupLinkDto {
+  email: string
+  organizationName: string
+}
+
+export interface PasswordResetLinkDto {
+  email: string
+}
+
+export interface InvitationDto {
+  id: string
+  email: string
+  role: Role
+  /** ISO 8601; no passado, o convite venceu e só volta a valer com "Reenviar". */
+  expiresAt: string
+}
+
+/** Resposta de convidar e reenviar: o convite vale mesmo se o e-mail não saiu. */
+export interface SentInvitationDto extends InvitationDto {
+  emailSent: boolean
+}
+
+/** O que a página do convite mostra a quem abriu o link. */
+export interface InvitationLinkDto {
+  email: string
+  role: Role
+  organizationName: string
+  /** Nulo quando quem convidou não tem mais conta. */
+  invitedBy: string | null
+  /** Com conta, a pessoa entra para aceitar; sem conta, define nome e senha. */
+  hasAccount: boolean
+}
+
 const MAX_TEXT = 120
+
+export const ORGANIZATION_NAME_MAX = 80
 
 const name = z
   .string()
@@ -53,26 +89,47 @@ export const loginSchema = z.object({
   password: z.string().min(1, MESSAGES.passwordRequired),
 })
 
-export const setupAdminSchema = z
-  .object({
-    name,
-    email,
-    password: newPassword,
-    confirmPassword: z.string(),
-  })
-  .refine((value) => value.password === value.confirmPassword, {
+const organizationName = z
+  .string()
+  .trim()
+  .min(1, MESSAGES.organizationNameInvalid)
+  .max(ORGANIZATION_NAME_MAX, MESSAGES.organizationNameInvalid)
+
+/** Senha digitada duas vezes. */
+const passwordTwice = { password: newPassword, confirmPassword: z.string() }
+
+function samePassword<
+  T extends z.ZodType<{ password: string; confirmPassword: string }>,
+>(schema: T) {
+  return schema.refine((value) => value.password === value.confirmPassword, {
     message: MESSAGES.passwordsMismatch,
     path: ['confirmPassword'],
   })
+}
 
-export const registerSchema = z.object({ name, email })
+/** Token de um link enviado por e-mail. */
+const linkToken = z.string().min(1).max(200)
 
-export const newUserSchema = z.object({
-  name,
-  email,
-  role,
-  temporaryPassword: newPassword,
-})
+export const linkSchema = z.object({ token: linkToken })
+
+/** "Criar conta": a senha só é pedida depois do link (CONTA-01). */
+export const signupSchema = z.object({ name, email, organizationName })
+
+export const signupCompleteSchema = samePassword(
+  z.object({ token: linkToken, ...passwordTwice }),
+)
+
+export const passwordResetRequestSchema = z.object({ email })
+
+export const passwordResetCompleteSchema = samePassword(
+  z.object({ token: linkToken, ...passwordTwice }),
+)
+
+export const newInvitationSchema = z.object({ email, role })
+
+export const invitationSignupSchema = samePassword(
+  z.object({ token: linkToken, name, ...passwordTwice }),
+)
 
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, MESSAGES.currentPasswordRequired),
@@ -89,28 +146,23 @@ export const initialPasswordSchema = z
     path: ['confirmPassword'],
   })
 
-export const resetPasswordSchema = z.object({
-  temporaryPassword: newPassword,
-})
-
 export const changeRoleSchema = z.object({ role })
 
-export const ORGANIZATION_NAME_MAX = 80
-
-export const newOrganizationSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, MESSAGES.organizationNameInvalid)
-    .max(ORGANIZATION_NAME_MAX, MESSAGES.organizationNameInvalid),
-})
+export const newOrganizationSchema = z.object({ name: organizationName })
 
 export type NewOrganizationInput = z.infer<typeof newOrganizationSchema>
 export type LoginInput = z.infer<typeof loginSchema>
-export type SetupAdminInput = z.infer<typeof setupAdminSchema>
-export type RegisterInput = z.infer<typeof registerSchema>
-export type NewUserInput = z.infer<typeof newUserSchema>
+export type LinkInput = z.infer<typeof linkSchema>
+export type SignupInput = z.infer<typeof signupSchema>
+export type SignupCompleteInput = z.infer<typeof signupCompleteSchema>
+export type PasswordResetRequestInput = z.infer<
+  typeof passwordResetRequestSchema
+>
+export type PasswordResetCompleteInput = z.infer<
+  typeof passwordResetCompleteSchema
+>
+export type NewInvitationInput = z.infer<typeof newInvitationSchema>
+export type InvitationSignupInput = z.infer<typeof invitationSignupSchema>
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>
 export type InitialPasswordInput = z.infer<typeof initialPasswordSchema>
-export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>
 export type ChangeRoleInput = z.infer<typeof changeRoleSchema>

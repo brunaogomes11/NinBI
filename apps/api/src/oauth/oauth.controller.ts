@@ -25,7 +25,9 @@ import {
 import type { Request, Response } from 'express'
 import { AccountRoute, CurrentUser, Public } from '../auth/decorators'
 import type { Account, SessionUser } from '../auth/session.service'
+import { readSessionToken } from '../auth/session-cookie'
 import { Clock } from '../common/clock'
+import { RateLimiter } from '../common/rate-limiter'
 import { ZodValidationPipe } from '../common/zod.pipe'
 import { OAuthAuthorizeService } from './oauth-authorize.service'
 import { OAuthClientsService } from './oauth-clients.service'
@@ -33,7 +35,6 @@ import { OAUTH_CONFIG, type OAuthConfig, oauthUrls } from './oauth-config'
 import { OAuthEndpointError, sendOAuthError } from './oauth-error'
 import { OAuthGrantsService } from './oauth-grants.service'
 import { OAuthTokensService } from './oauth-tokens.service'
-import { RateLimiter } from './rate-limiter'
 
 /** Registros por IP por hora; o IP vem de `trust proxy` (NINBI_TRUST_PROXY). */
 const REGISTERS_PER_HOUR = 20
@@ -122,11 +123,12 @@ export class OAuthController {
   @Post('authorize')
   @HttpCode(200)
   decide(
+    @Req() req: Request,
     @CurrentUser() user: Account,
     @Body(new ZodValidationPipe(oauthAuthorizeDecisionSchema))
     body: OAuthAuthorizeDecision,
   ): Promise<OAuthAuthorizeResultDto> {
-    return this.authorizer.decide(user, body)
+    return this.authorizer.decide(user, readSessionToken(req) ?? '', body)
   }
 
   @Get('mcp-info')

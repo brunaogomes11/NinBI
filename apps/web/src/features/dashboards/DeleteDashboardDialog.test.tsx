@@ -2,13 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { makeDashboard, makeQueryResult } from '@/test/fixtures/dashboards'
-import {
-  HOME,
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { HOME, makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 interface Calls {
   deletes: number
@@ -18,7 +12,6 @@ function open(calls: Calls) {
   let deleted = false
   return renderApp('/dashboards/d-1', {
     handlers: [
-      setupStatusHandler(false),
       sessionHandler(makeUser()),
       http.get('/api/sidebar', () =>
         HttpResponse.json({

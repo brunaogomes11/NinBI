@@ -7,7 +7,6 @@ import {
   makeUser,
   renderApp,
   sessionHandler,
-  setupStatusHandler,
   usersHandler,
 } from '@/test/renderApp'
 import { SETTINGS_TABS } from './settingsTabs'
@@ -23,7 +22,6 @@ afterEach(() => {
 function openSettings(path: string, role: Role = 'ADMIN') {
   return renderApp(path, {
     handlers: [
-      setupStatusHandler(false),
       sessionHandler(makeUser({ role })),
       connectionsHandler(),
       usersHandler(),
@@ -35,7 +33,6 @@ describe('SettingsPage', () => {
   it('CFG-01 clicar em Configurações mostra a página com a aba Usuários', async () => {
     const { user, router } = renderApp('/', {
       handlers: [
-        setupStatusHandler(false),
         sessionHandler(makeUser()),
         connectionsHandler(),
         usersHandler(),
@@ -52,7 +49,7 @@ describe('SettingsPage', () => {
       'aria-selected',
       'true',
     )
-    expect(screen.getByRole('tab', { name: 'Usuários' })).toHaveAttribute(
+    expect(screen.getByRole('tab', { name: 'Membros' })).toHaveAttribute(
       'aria-selected',
       'false',
     )
@@ -64,7 +61,7 @@ describe('SettingsPage', () => {
   it('CFG-02 abas na ordem Conexões, Usuários, Dashboards, LLM, Aplicativos', async () => {
     expect(SETTINGS_TABS.map((tab) => tab.label)).toEqual([
       'Conexões',
-      'Usuários',
+      'Membros',
       'Dashboards',
       'LLM',
       'Aplicativos',
@@ -74,7 +71,7 @@ describe('SettingsPage', () => {
     const admin = openSettings('/configuracoes/conexoes')
     expect(
       (await screen.findAllByRole('tab')).map((tab) => tab.textContent),
-    ).toEqual(['Conexões', 'Usuários', 'Dashboards', 'LLM', 'Aplicativos'])
+    ).toEqual(['Conexões', 'Membros', 'Dashboards', 'LLM', 'Aplicativos'])
     admin.unmount()
 
     const editor = openSettings('/configuracoes/conexoes', 'EDITOR')
@@ -90,11 +87,11 @@ describe('SettingsPage', () => {
     viewer.unmount()
 
     for (const tab of SETTINGS_TABS) tab.available = true
-    openSettings('/configuracoes/usuarios')
+    openSettings('/configuracoes/membros')
     const tabs = await screen.findAllByRole('tab')
     expect(tabs.map((tab) => tab.textContent)).toEqual([
       'Conexões',
-      'Usuários',
+      'Membros',
       'Dashboards',
       'LLM',
       'Aplicativos',
@@ -103,7 +100,7 @@ describe('SettingsPage', () => {
 
   it('CFG-03 aba escolhida fica na URL e continua aberta ao recarregar', async () => {
     for (const tab of SETTINGS_TABS) tab.available = true
-    const first = openSettings('/configuracoes/usuarios')
+    const first = openSettings('/configuracoes/membros')
 
     await first.user.click(await screen.findByRole('tab', { name: 'LLM' }))
 
@@ -122,7 +119,7 @@ describe('SettingsPage', () => {
     expect(
       await screen.findByRole('tab', { name: 'LLM', selected: true }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Usuários' })).toHaveAttribute(
+    expect(screen.getByRole('tab', { name: 'Membros' })).toHaveAttribute(
       'aria-selected',
       'false',
     )

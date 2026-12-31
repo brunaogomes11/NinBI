@@ -6,19 +6,9 @@ import {
 } from '@ninbi/contracts'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
 import {
   Form,
   FormControl,
@@ -30,13 +20,13 @@ import {
 import { Input } from '@/components/ui/input'
 import { ApiError, apiFetch } from '@/lib/api'
 import { BrandMark } from '../shell/BrandMark'
-import { safeRedirectTarget } from './redirect'
+import { useRedirectTarget } from './redirect'
 import { SESSION_QUERY_KEY } from './useSession'
 
 export function LoginPage() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const [params] = useSearchParams()
+  const target = useRedirectTarget()
   const form = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '' },
@@ -51,7 +41,7 @@ export function LoginPage() {
       }),
     onSuccess: (user) => {
       queryClient.setQueryData(SESSION_QUERY_KEY, user)
-      navigate(safeRedirectTarget(params.get('voltar')), { replace: true })
+      navigate(target, { replace: true })
     },
     onError: (error) => {
       if (error instanceof ApiError && error.fieldErrors) {
@@ -126,39 +116,17 @@ export function LoginPage() {
           </Form>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Link
-              to={{ pathname: '/cadastro', search: params.toString() }}
+              to="/cadastro"
               className="text-accent-text text-sm hover:underline"
             >
               Criar conta
             </Link>
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button
-                  type="button"
-                  variant="link"
-                  className="h-auto p-0 text-accent-text"
-                >
-                  Esqueceu a senha?
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Recuperar senha</DialogTitle>
-                  <DialogDescription>
-                    Peça ao administrador da sua instalação uma senha provisória
-                    para o e-mail da sua conta. Ao entrar com ela, você poderá
-                    definir uma nova senha.
-                  </DialogDescription>
-                </DialogHeader>
-                <DialogFooter>
-                  <DialogClose asChild>
-                    <Button type="button" variant="outline">
-                      Voltar ao login
-                    </Button>
-                  </DialogClose>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
+            <Link
+              to="/esqueci-senha"
+              className="text-accent-text text-sm hover:underline"
+            >
+              Esqueceu a senha?
+            </Link>
           </div>
         </CardContent>
       </Card>

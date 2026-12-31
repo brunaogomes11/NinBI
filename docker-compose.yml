@@ -9,7 +9,16 @@ services:
       DATABASE_URL: postgres://ninbi:ninbi@postgres:5432/ninbi
       # Sem valor padrão: a chave protege as senhas das conexões. Veja .env.example.
       NINBI_ENCRYPTION_KEY: ${NINBI_ENCRYPTION_KEY:?Defina NINBI_ENCRYPTION_KEY}
-      NINBI_PUBLIC_URL: ${NINBI_PUBLIC_URL:-}
+      # Endereço dos links nos e-mails; também liga o servidor MCP.
+      NINBI_PUBLIC_URL: ${NINBI_PUBLIC_URL:-http://localhost:${NINBI_PORT:-8080}}
+      # Obrigatório com endereço https.
+      NINBI_COOKIE_SECURE: ${NINBI_COOKIE_SECURE:-false}
+      # O padrão entrega os e-mails na caixa de teste deste arquivo, em http://localhost:8025.
+      NINBI_SMTP_URL: ${NINBI_SMTP_URL:-smtp://mailpit:1025}
+      NINBI_MAIL_FROM: ${NINBI_MAIL_FROM:-ninbi@localhost.localdomain}
+      # Aqui qualquer um cria conta, para experimentar. Fora do seu computador, use false.
+      NINBI_SIGNUP_ENABLED: ${NINBI_SIGNUP_ENABLED:-true}
+      NINBI_PLATFORM_ADMINS: ${NINBI_PLATFORM_ADMINS:-}
       NINBI_TRUST_PROXY: ${NINBI_TRUST_PROXY:-}
       # Destinos internos que as conexões podem usar. O padrão é o Neo4j de exemplo deste arquivo.
       NINBI_ALLOWED_PRIVATE_HOSTS: ${NINBI_ALLOWED_PRIVATE_HOSTS-neo4j}
@@ -36,6 +45,13 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+    restart: unless-stopped
+
+  # Caixa de e-mail de teste: recebe tudo e não entrega a ninguém. Só neste computador.
+  mailpit:
+    image: ghcr.io/axllent/mailpit:v1.28
+    ports:
+      - "127.0.0.1:8025:8025"
     restart: unless-stopped
 
   neo4j:

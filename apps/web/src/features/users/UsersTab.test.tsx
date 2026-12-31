@@ -7,17 +7,16 @@ import {
   makeUserRow,
   renderApp,
   sessionHandler,
-  setupStatusHandler,
 } from '@/test/renderApp'
 
 function openUsers(handler: ReturnType<typeof http.get>) {
-  return renderApp('/configuracoes/usuarios', {
-    handlers: [setupStatusHandler(false), sessionHandler(makeUser()), handler],
+  return renderApp('/configuracoes/membros', {
+    handlers: [sessionHandler(makeUser()), handler],
   })
 }
 
 describe('UsersTab', () => {
-  it('USR-01 aba Usuários mostra nome, e-mail, papel e situação', async () => {
+  it('USR-01 aba Membros mostra nome, e-mail, papel e situação', async () => {
     openUsers(
       http.get('/api/users', () =>
         HttpResponse.json([
@@ -56,9 +55,7 @@ describe('UsersTab', () => {
     expect(
       screen.getAllByRole('columnheader').map((header) => header.textContent),
     ).toEqual(['Nome', 'E-mail', 'Papel', 'Situação', 'Ações'])
-    expect(
-      screen.getByRole('button', { name: 'Novo usuário' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Convidar' })).toBeInTheDocument()
   })
 
   it('USR-02 linhas de esqueleto durante o carregamento', async () => {
@@ -102,14 +99,14 @@ describe('UsersTab', () => {
     )
 
     expect(
-      await screen.findByText('Não foi possível carregar os usuários'),
+      await screen.findByText('Não foi possível carregar os membros'),
     ).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Tentar novamente' }))
 
     expect(await screen.findByText('Diego')).toBeInTheDocument()
     expect(
-      screen.queryByText('Não foi possível carregar os usuários'),
+      screen.queryByText('Não foi possível carregar os membros'),
     ).not.toBeInTheDocument()
   })
 })

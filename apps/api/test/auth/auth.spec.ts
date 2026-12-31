@@ -1,10 +1,9 @@
-import { eq } from 'drizzle-orm'
 import request, { type Response } from 'supertest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AuthService } from '../../src/auth/auth.service'
 import { PasswordHasher } from '../../src/auth/password-hasher'
 import { SessionService } from '../../src/auth/session.service'
-import { memberships, sessions, users } from '../../src/database/schema'
+import { sessions, users } from '../../src/database/schema'
 import { TEST_ORGANIZATION } from '../db'
 import { createUser } from '../factories'
 import { createTestApp } from '../harness'
@@ -31,154 +30,6 @@ function sessionCookie(response: Response): string {
   if (!cookie) throw new Error('sem cookie de sessão')
   return cookie
 }
-
-describe('cadastro público', () => {
-  const account = {
-    name: 'Bia',
-    email: 'bia@x.com',
-  }
-
-  it('preserva o primeiro acesso da instalação', async () => {
-    const test = await setup()
-    const response = await test.http.post('/api/auth/register').send(account)
-    expect(response.status).toBe(409)
-    expect(await test.db.select().from(users)).toEqual([])
-    expect((await test.http.get('/api/setup/status')).body).toEqual({
-      needsSetup: true,
-    })
-  })
-
-  it('cria um Visualizador pendente que só entra após a aprovação do Admin', async () => {
-    const test = await setup()
-    const admin = await createUser(test.db, { role: 'ADMIN' })
-    const guest = request.agent(test.app.getHttpServer())
-    const registered = await guest
-      .post('/api/auth/register')
-      .send({ ...account, role: 'ADMIN', status: 'ACTIVE', password: PASSWORD })
-    expect(registered.status).toBe(204)
-    expect(registered.headers['set-cookie']).toBeUndefined()
-
-    const credentials = { email: account.email, password: PASSWORD }
-    expect((await guest.post('/api/auth/login').send(credentials)).status).toBe(
-      401,
-    )
-    await test.http
-      .post('/api/auth/login')
-      .send({ email: admin.email, password: PASSWORD })
-      .expect(200)
-    const list = await test.http.get('/api/users').expect(200)
-    const pending = list.body.find(
-      (user: { email: string }) => user.email === account.email,
-    )
-    expect(pending).toMatchObject({
-      name: account.name,
-      role: 'VIEWER',
-      status: 'PENDING',
-    })
-    await test.http.post(`/api/users/${pending.id}/deactivate`).expect(409)
-    await test.http.post(`/api/users/${pending.id}/reactivate`).expect(409)
-    const approval = `/api/users/${pending.id}/approve-registration`
-    const temporaryPassword = 'provisoria-123'
-    await guest.post(approval).send({ temporaryPassword }).expect(401)
-    await test.http.post(approval).send({ temporaryPassword }).expect(200)
-    await test.http
-      .post(approval)
-      .send({ temporaryPassword: 'outra-senha-123' })
-      .expect(409)
-    await guest.post('/api/auth/login').send(credentials).expect(401)
-    const login = await guest
-      .post('/api/auth/login')
-      .send({ email: account.email, password: temporaryPassword })
-      .expect(200)
-    expect(login.body).toMatchObject({
-      id: pending.id,
-      organizations: [{ ...TEST_ORGANIZATION, role: 'VIEWER' }],
-      mustChangePassword: true,
-    })
-  })
-
-  it('CONTA cadastro pendente não entra com senha nenhuma, nem a usada para igualar o tempo de resposta', async () => {
-    const test = await setup()
-    await createUser(test.db, { role: 'ADMIN' })
-    await test.http.post('/api/auth/register').send(account).expect(204)
-    for (const password of ['senha-ficticia-sem-usuario', PASSWORD]) {
-      const login = await test.http
-        .post('/api/auth/login')
-        .send({ email: account.email, password })
-      expect(login.status, password).toBe(401)
-    }
-  })
-
-  it('CONTA aprovar encerra as sessões abertas antes da aprovação', async () => {
-    const test = await setup()
-    const admin = await createUser(test.db, { role: 'ADMIN' })
-    await test.http.post('/api/auth/register').send(account).expect(204)
-    const [pending] = await test.db
-      .select()
-      .from(users)
-      .where(eq(users.email, account.email))
-    const { token } = await test.app
-      .get(SessionService)
-      .create(pending?.id as string)
-    await test.http
-      .post('/api/auth/login')
-      .send({ email: admin.email, password: PASSWORD })
-      .expect(200)
-    await test.http
-      .post(`/api/users/${pending?.id}/approve-registration`)
-      .send({ temporaryPassword: 'provisoria-123' })
-      .expect(200)
-    expect(await test.app.get(SessionService).resolve(token)).toBeNull()
-  })
-
-  it('ORG-02 cadastro novo cai na organização da instalação, mesmo que outra tenha um Admin mais antigo', async () => {
-    const test = await setup()
-    const first = await createUser(test.db, { role: 'ADMIN' })
-    const carla = await createUser(test.db, { email: 'carla@x.com' })
-    const agent = request.agent(test.app.getHttpServer())
-    await agent
-      .post('/api/auth/login')
-      .send({ email: carla.email, password: PASSWORD })
-      .expect(200)
-    await agent
-      .post('/api/organizations')
-      .send({ name: 'Da Carla' })
-      .expect(201)
-    await createUser(test.db, { email: 'bob@x.com', role: 'ADMIN' })
-    await test.db
-      .update(memberships)
-      .set({ status: 'DISABLED' })
-      .where(eq(memberships.userId, first.id))
-
-    await test.http.post('/api/auth/register').send(account).expect(204)
-    const rows = await test.db
-      .select({ organizationId: memberships.organizationId })
-      .from(memberships)
-      .where(eq(memberships.status, 'PENDING'))
-    expect(rows).toEqual([{ organizationId: TEST_ORGANIZATION.id }])
-  })
-
-  it('mantém a conta existente quando o e-mail coincide sem distinção de maiúsculas', async () => {
-    const test = await setup()
-    const admin = await createUser(test.db, {
-      email: account.email,
-      role: 'ADMIN',
-    })
-    await test.http
-      .post('/api/auth/register')
-      .send({
-        ...account,
-        email: account.email.toUpperCase(),
-      })
-      .expect(204)
-    const accounts = await test.db.select().from(users)
-    expect(accounts).toHaveLength(1)
-    expect(admin).toMatchObject(accounts[0] ?? {})
-    const [member, ...others] = await test.db.select().from(memberships)
-    expect(others).toEqual([])
-    expect(member).toMatchObject({ role: 'ADMIN', status: 'ACTIVE' })
-  })
-})
 
 describe('login, logout e sessão atual', () => {
   it('ORG-02 login em andamento não abre sessão quando a senha muda antes de ele terminar', async () => {

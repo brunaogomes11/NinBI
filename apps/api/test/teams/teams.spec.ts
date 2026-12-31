@@ -102,7 +102,7 @@ describe('equipes', () => {
       memberIds: ['00000000-0000-4000-8000-000000000999'],
     })
     expect(ghost.status).toBe(400)
-    expect(ghost.body.fieldErrors.memberIds).toBe('Usuário não encontrado')
+    expect(ghost.body.fieldErrors.memberIds).toBe('Membro não encontrado')
 
     const rename = await t.admin.agent
       .post('/api/teams')

@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common'
 import { APP_GUARD } from '@nestjs/core'
 import { OAuthModule } from '../oauth/oauth.module'
 import { OrganizationsModule } from '../organizations/organizations.module'
-import { AccountPasswordService } from './account-password.service'
 import { AuthController } from './auth.controller'
 import { AuthService } from './auth.service'
 import { LoginThrottleService } from './login-throttle.service'
@@ -17,7 +16,6 @@ import { SessionService } from './session.service'
   controllers: [AuthController],
   providers: [
     AuthService,
-    AccountPasswordService,
     PasswordHasher,
     SessionService,
     LoginThrottleService,
@@ -25,12 +23,6 @@ import { SessionService } from './session.service'
     { provide: APP_GUARD, useClass: OrganizationGuard },
     { provide: APP_GUARD, useClass: PermissionGuard },
   ],
-  exports: [
-    AccountPasswordService,
-    AuthService,
-    PasswordHasher,
-    SessionService,
-    LoginThrottleService,
-  ],
+  exports: [AuthService, PasswordHasher, SessionService, LoginThrottleService],
 })
 export class AuthModule {}

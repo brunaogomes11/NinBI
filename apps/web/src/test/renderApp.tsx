@@ -1,4 +1,5 @@
 import type {
+  InvitationDto,
   OrganizationDto,
   Role,
   SessionUserDto,
@@ -51,11 +52,6 @@ export function makeUser({
   }
 }
 
-/** `GET /api/setup/status`. */
-export function setupStatusHandler(needsSetup: boolean): RequestHandler {
-  return http.get('/api/setup/status', () => HttpResponse.json({ needsSetup }))
-}
-
 /** `GET /api/auth/me` com sessão aberta para o usuário dado. */
 export function sessionHandler(user: SessionUserDto): RequestHandler {
   return http.get('/api/auth/me', () => HttpResponse.json(user))
@@ -82,6 +78,13 @@ export function makeUserRow(overrides: Partial<UserDto> = {}): UserDto {
     mustChangePassword: false,
     ...overrides,
   }
+}
+
+/** `GET /api/invitations` com a lista dada. */
+export function invitationsHandler(
+  invitations: InvitationDto[] = [],
+): RequestHandler {
+  return http.get('/api/invitations', () => HttpResponse.json(invitations))
 }
 
 /** `GET /api/users` com a lista dada. */

@@ -9,12 +9,7 @@ import {
   makeQueryResult,
   makeWidget,
 } from '@/test/fixtures/dashboards'
-import {
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 const { toPng } = vi.hoisted(() => ({ toPng: vi.fn() }))
 vi.mock('html-to-image', () => ({ toPng }))
@@ -85,7 +80,6 @@ function open(
   })
   return renderApp('/dashboards/d-1', {
     handlers: [
-      setupStatusHandler(false),
       sessionHandler(makeUser({ role: options.viewer ? 'VIEWER' : 'ADMIN' })),
       connectionsHandler(),
       http.get('/api/dashboards/d-1', () => HttpResponse.json(dashboard)),

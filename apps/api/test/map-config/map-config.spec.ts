@@ -68,6 +68,9 @@ describe('configuração do mapa', () => {
     const base = {
       DATABASE_URL: 'postgres://x',
       NINBI_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
+      NINBI_PUBLIC_URL: 'http://localhost:8080',
+      NINBI_SMTP_URL: 'smtp://localhost:1025',
+      NINBI_MAIL_FROM: 'ninbi@exemplo.com',
     }
     expect(() =>
       loadEnv({

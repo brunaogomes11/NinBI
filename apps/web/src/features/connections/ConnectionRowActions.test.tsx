@@ -7,7 +7,6 @@ import {
   makeUser,
   renderApp,
   sessionHandler,
-  setupStatusHandler,
   usersHandler,
 } from '@/test/renderApp'
 import { server } from '@/test/server'
@@ -20,7 +19,6 @@ function openConnections() {
   const deleted: string[] = []
   const view = renderApp('/configuracoes/conexoes', {
     handlers: [
-      setupStatusHandler(false),
       sessionHandler(makeUser()),
       usersHandler(),
       http.get('/api/connections', () => HttpResponse.json(connections)),

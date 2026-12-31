@@ -7,17 +7,11 @@ import {
   makeQueryResult,
   sidebarHandler,
 } from '@/test/fixtures/dashboards'
-import {
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 function open() {
   return renderApp('/dashboards/d-1', {
     handlers: [
-      setupStatusHandler(false),
       sessionHandler(makeUser()),
       sidebarHandler(),
       connectionsHandler([

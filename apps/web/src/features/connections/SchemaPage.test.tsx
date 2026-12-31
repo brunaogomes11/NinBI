@@ -8,7 +8,6 @@ import {
   makeUser,
   renderApp,
   sessionHandler,
-  setupStatusHandler,
   usersHandler,
 } from '@/test/renderApp'
 
@@ -18,7 +17,6 @@ function openSchemaPage(
 ) {
   return renderApp('/configuracoes/conexoes/c-1', {
     handlers: [
-      setupStatusHandler(false),
       sessionHandler(makeUser()),
       usersHandler(),
       schemaHandler(schema),
@@ -31,7 +29,6 @@ describe('SchemaPage', () => {
   it('SCH-15 schema mostra labels e tipos na ordem e a data da última leitura', async () => {
     const view = renderApp('/configuracoes/conexoes', {
       handlers: [
-        setupStatusHandler(false),
         sessionHandler(makeUser()),
         usersHandler(),
         connectionsHandler([makeConnection()]),

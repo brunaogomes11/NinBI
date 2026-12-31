@@ -60,3 +60,29 @@
   - um login em andamento abria sessão depois da troca de senha. A sessão só é gravada se a senha conferida ainda é a da conta, e uma troca de senha não sobrescreve outra que terminou antes.
 - **No navegador**, com a API compilada e PostgreSQL 16: endereço antigo, criação, duas abas em organizações diferentes, menu recolhido, autorização de aplicativo e 390 px. Nenhum erro no console.
 - **Testes instáveis do web, causa achada**: um pedido que um teste não esperava era atendido pelos handlers do seguinte (`USR-03`, `CONN-04`, `USR-06`). Com 40 ms de atraso nos pedidos, `USR-03` falhava sempre; agora cada teste espera os próprios pedidos chegarem (`src/test/pending-requests.ts`) e passa com o mesmo atraso.
+
+## Fase 3: conta, e-mail e convites (CONTA-01 a CONTA-09, MEMB-01 a MEMB-06, MIG-04, SEG-06)
+
+**Data**: 2026-12-31
+
+| Critério | Prova |
+| -------- | ----- |
+| CONTA-01 a CONTA-06, 09 | API: `test/accounts/signup.spec.ts`. Web: `account-pages.test.tsx` |
+| CONTA-07 | API: `test/accounts/password-reset.spec.ts` e `test/mcp-server/endpoint.spec.ts` (aplicativos). Web: `account-pages.test.tsx` |
+| CONTA-08 | `test/mail/smtp-mailer.spec.ts`: servidor SMTP que recusa o destinatário repetindo o endereço; o log não o mostra inteiro nem o link |
+| MEMB-01 a MEMB-03 | API: `test/accounts/invitations.spec.ts`. Web: `InvitationPage.test.tsx`, `invitations.test.tsx` |
+| MEMB-04, 05 | `test/users/users-status.spec.ts`, `users-manage.spec.ts` |
+| MEMB-06 | As rotas que definiam a senha de outra pessoa respondem 404, e o papel restrito do banco não altera `users` (`tenant-isolation.spec.ts`) |
+| MIG-04 | `test/database/accounts-migration.spec.ts`; e um banco real de antes das organizações, com um cadastro pendente, migrado direto até aqui |
+| SEG-06 | `test/config/env.spec.ts`; na API compilada, sem as variáveis, nada foi migrado |
+
+- **Envios simultâneos no PostgreSQL real** (`test-int/accounts.int.spec.ts`): cinco usos do mesmo link criam uma conta; três convites ao mesmo e-mail viram um.
+- **Autorização de aplicativo durante a troca da senha**, pendência da fase 2: em 5 trocas com 40 autorizações espalhadas em cada uma, nenhuma ficou valendo. Sem a proteção o teste falha.
+- **Defeito achado e corrigido**: quem atualizasse direto de uma versão sem cadastro pendente teria a migração recusada pelo PostgreSQL ("New enum values must be committed").
+- **Achados da revisão do PR #8, corrigidos com teste**:
+  - trocar a senha dentro do app não invalidava os links de redefinição já enviados;
+  - pedidos de conta com o e-mail de alguém consumiam o limite do "Esqueci minha senha" dele. Os contadores agora são separados;
+  - links diferentes da mesma pessoa, usados juntos, davam impasse no PostgreSQL e 500 (`accounts.int.spec.ts`, 10 rodadas com 3 links);
+  - uma consulta que falhava ia ao log com os valores, como o e-mail (`test/common/error-log.spec.ts`). Vale também para IA, assistente e MCP.
+- **No navegador**, com a API compilada, PostgreSQL 16 e um servidor SMTP local: cadastro do operador com o cadastro fechado, link reaberto, convite de conta nova e de conta existente, senha esquecida, convite com a conta errada, estranho sem e-mail, 390 px. Nenhum token apareceu no log da API.
+- **Não verificado**: envio por um provedor real (Gmail), entrega fora do spam e a atualização no Coolify.

@@ -4,10 +4,10 @@ import {
   changePasswordSchema,
   changeRoleSchema,
   initialPasswordSchema,
+  invitationSignupSchema,
   loginSchema,
-  newUserSchema,
-  resetPasswordSchema,
-  setupAdminSchema,
+  newInvitationSchema,
+  signupSchema,
 } from './schemas'
 
 /** Mensagem do primeiro erro de cada campo, ou null quando o valor é válido. */
@@ -25,47 +25,47 @@ function errorsOf(
   return byField
 }
 
-const validSetup = {
+const validSignup = {
+  token: 'token',
   name: 'Ana',
-  email: 'ana@x.com',
   password: 'senha1234',
   confirmPassword: 'senha1234',
 }
 
 const SHORT = 'A senha precisa ter ao menos 8 caracteres'
 
-describe('setupAdminSchema', () => {
-  it('SETUP-04 senha com menos de 8 caracteres', () => {
+describe('invitationSignupSchema', () => {
+  it('MEMB-02 senha com menos de 8 caracteres', () => {
     expect(
-      errorsOf(setupAdminSchema, {
-        ...validSetup,
+      errorsOf(invitationSignupSchema, {
+        ...validSignup,
         password: '1234567',
         confirmPassword: '1234567',
       }),
     ).toEqual({ password: SHORT })
   })
 
-  it('SETUP-04 senha com exatamente 8 caracteres é aceita', () => {
+  it('MEMB-02 senha com exatamente 8 caracteres é aceita', () => {
     expect(
-      errorsOf(setupAdminSchema, {
-        ...validSetup,
+      errorsOf(invitationSignupSchema, {
+        ...validSignup,
         password: '12345678',
         confirmPassword: '12345678',
       }),
     ).toBeNull()
   })
 
-  it('SETUP-05 senhas diferentes', () => {
+  it('MEMB-02 senhas diferentes', () => {
     expect(
-      errorsOf(setupAdminSchema, {
-        ...validSetup,
+      errorsOf(invitationSignupSchema, {
+        ...validSignup,
         confirmPassword: 'outra1234',
       }),
     ).toEqual({ confirmPassword: 'As senhas não conferem' })
   })
 
-  it('SETUP-04 dados válidos passam', () => {
-    expect(errorsOf(setupAdminSchema, validSetup)).toBeNull()
+  it('MEMB-02 dados válidos passam', () => {
+    expect(errorsOf(invitationSignupSchema, validSignup)).toBeNull()
   })
 })
 
@@ -89,51 +89,51 @@ describe('loginSchema', () => {
   })
 })
 
-describe('newUserSchema', () => {
+describe('signupSchema', () => {
   const valid = {
     name: 'Bruno',
     email: 'bruno@x.com',
-    role: 'EDITOR',
-    temporaryPassword: 'provisoria1',
+    organizationName: 'Oficina',
   }
 
-  it('USR-14 nome com 121 caracteres é recusado no campo e 120 passa', () => {
+  it('CONTA-01 nome com 121 caracteres é recusado no campo e 120 passa', () => {
+    expect(errorsOf(signupSchema, { ...valid, name: 'a'.repeat(121) })).toEqual(
+      { name: 'O nome pode ter no máximo 120 caracteres' },
+    )
     expect(
-      errorsOf(newUserSchema, { ...valid, name: 'a'.repeat(121) }),
-    ).toEqual({ name: 'O nome pode ter no máximo 120 caracteres' })
-    expect(
-      errorsOf(newUserSchema, { ...valid, name: 'a'.repeat(120) }),
+      errorsOf(signupSchema, { ...valid, name: 'a'.repeat(120) }),
     ).toBeNull()
   })
 
-  it('USR-14 e-mail com 121 caracteres é recusado no campo e 120 passa', () => {
+  it('CONTA-01 e-mail com 121 caracteres é recusado no campo e 120 passa', () => {
     const email = (size: number) =>
       `${'a'.repeat(size - '@x.com'.length)}@x.com`
-    expect(errorsOf(newUserSchema, { ...valid, email: email(121) })).toEqual({
+    expect(errorsOf(signupSchema, { ...valid, email: email(121) })).toEqual({
       email: 'O e-mail pode ter no máximo 120 caracteres',
     })
-    expect(errorsOf(newUserSchema, { ...valid, email: email(120) })).toBeNull()
+    expect(errorsOf(signupSchema, { ...valid, email: email(120) })).toBeNull()
   })
 
-  it('USR-04 nome vazio, e-mail mal formado, papel inválido e senha curta', () => {
-    expect(errorsOf(newUserSchema, { ...valid, name: '' })).toEqual({
+  it('CONTA-01 nome vazio e e-mail mal formado', () => {
+    expect(errorsOf(signupSchema, { ...valid, name: '' })).toEqual({
       name: 'Informe o nome',
     })
-    expect(errorsOf(newUserSchema, { ...valid, email: 'bruno' })).toEqual({
+    expect(errorsOf(signupSchema, { ...valid, email: 'bruno' })).toEqual({
       email: 'Informe um e-mail válido',
     })
-    expect(errorsOf(newUserSchema, { ...valid, role: 'ROOT' })).toEqual({
-      role: 'Escolha um papel',
-    })
-    expect(
-      errorsOf(newUserSchema, { ...valid, temporaryPassword: '1234567' }),
-    ).toEqual({ temporaryPassword: SHORT })
   })
+})
 
-  it('USR-04 dados válidos passam, com os três papéis', () => {
+describe('newInvitationSchema', () => {
+  it('MEMB-01 aceita os três papéis e recusa outro', () => {
     for (const role of ['ADMIN', 'EDITOR', 'VIEWER']) {
-      expect(errorsOf(newUserSchema, { ...valid, role })).toBeNull()
+      expect(
+        errorsOf(newInvitationSchema, { email: 'bia@x.com', role }),
+      ).toBeNull()
     }
+    expect(
+      errorsOf(newInvitationSchema, { email: 'bia@x.com', role: 'ROOT' }),
+    ).toEqual({ role: 'Escolha um papel' })
   })
 })
 
@@ -186,16 +186,7 @@ describe('initialPasswordSchema', () => {
   })
 })
 
-describe('resetPasswordSchema e changeRoleSchema', () => {
-  it('USR-07 senha provisória curta é recusada e válida passa', () => {
-    expect(
-      errorsOf(resetPasswordSchema, { temporaryPassword: '1234567' }),
-    ).toEqual({ temporaryPassword: SHORT })
-    expect(
-      errorsOf(resetPasswordSchema, { temporaryPassword: 'provisoria1' }),
-    ).toBeNull()
-  })
-
+describe('changeRoleSchema', () => {
   it('ROLE-05 papel inválido é recusado e papel válido passa', () => {
     expect(errorsOf(changeRoleSchema, { role: 'ROOT' })).toEqual({
       role: 'Escolha um papel',

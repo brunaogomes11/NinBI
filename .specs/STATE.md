@@ -288,7 +288,7 @@
 - **Trade-off**: Nenhum relevante.
 - **Scope**: Todas as features com tela.
 - **Date**: 2026-11-16
-- **Status**: active, com as páginas de uma organização em `/o/<organização>/...` desde a AD-160
+- **Status**: active, com as páginas de uma organização em `/o/<organização>/...` desde a AD-160 e sem `/primeiro-acesso` desde a AD-161
 
 ### AD-037 (active)
 - **Decision**: Cada task da Execute leva `**Model**: sonnet` ou `**Model**: haiku`. Toda task com testes é `sonnet`; `haiku` só para tasks sem testes e mecânicas (config, scaffolding, assets, wiring trivial). As fases são montadas para que cada lote de execução de cerca de 7 tasks tenha um só modelo, e o Execution Plan lista os lotes com o modelo de cada um.
@@ -909,6 +909,14 @@
 - **Reason**: Fase 2 de `saas-multitenant` (TROCA-01 a TROCA-07, MIG-03).
 - **Trade-off**: Telas abertas durante a atualização precisam ser recarregadas. Os endereços antigos abrem na última organização usada, que pode não ser a do link.
 - **Scope**: API e web.
+- **Date**: 2026-12-31
+- **Status**: active
+
+### AD-161 (active)
+- **Decision**: Conta só nasce de um link recebido por e-mail: cadastro, com a organização junto, ou convite. Ninguém define a senha de outra pessoa. `NINBI_PUBLIC_URL`, `NINBI_SMTP_URL` e `NINBI_MAIL_FROM` são obrigatórias, conferidas antes de migrar. O cadastro nasce fechado (`NINBI_SIGNUP_ENABLED=false`), salvo para `NINBI_PLATFORM_ADMINS`. Tokens dos links vão no fragmento da URL e no corpo das requisições, nunca no caminho. A senha provisória só resta para as contas que já a tinham.
+- **Reason**: Fase 3 de `saas-multitenant` (CONTA, MEMB, MIG-04, SEG-06).
+- **Trade-off**: Nenhuma instalação funciona sem servidor de e-mail, e o MCP fica ligado em todas. Substitui o primeiro acesso, o cadastro com aprovação e a redefinição de senha pelo Admin; muda AD-036 (sem `/primeiro-acesso`), AD-148 e a parte da AD-142 em que a URL pública é opcional.
+- **Scope**: API, web e implantação.
 - **Date**: 2026-12-31
 - **Status**: active
 

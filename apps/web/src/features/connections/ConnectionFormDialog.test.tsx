@@ -7,7 +7,6 @@ import {
   makeUser,
   renderApp,
   sessionHandler,
-  setupStatusHandler,
   usersHandler,
 } from '@/test/renderApp'
 
@@ -25,7 +24,6 @@ function openConnections(respond?: Respond) {
   const schemaRequests: string[] = []
   const view = renderApp('/configuracoes/conexoes', {
     handlers: [
-      setupStatusHandler(false),
       sessionHandler(makeUser()),
       usersHandler(),
       http.get('/api/connections', () => HttpResponse.json(connections)),

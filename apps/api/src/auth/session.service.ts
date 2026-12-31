@@ -1,8 +1,8 @@
-import { createHash, randomBytes } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
 import type { Role } from '@ninbi/contracts'
 import { and, eq, ne } from 'drizzle-orm'
 import { Clock } from '../common/clock'
+import { hashToken, randomToken } from '../common/tokens'
 import { type AppDatabase, SYSTEM_DB } from '../database/database.module'
 import { sessions, users } from '../database/schema'
 
@@ -22,10 +22,6 @@ export interface SessionUser extends Account {
   role: Role
 }
 
-function hashToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex')
-}
-
 @Injectable()
 export class SessionService {
   constructor(
@@ -37,7 +33,7 @@ export class SessionService {
     userId: string,
     db: Pick<AppDatabase, 'insert'> = this.db,
   ): Promise<{ token: string }> {
-    const token = randomBytes(32).toString('base64url')
+    const token = randomToken()
     const now = this.clock.now()
     await db.insert(sessions).values({
       tokenHash: hashToken(token),
@@ -106,13 +102,20 @@ export class SessionService {
       .where(eq(sessions.tokenHash, hashToken(token)))
   }
 
-  async revokeAllForUser(userId: string): Promise<void> {
-    await this.db.delete(sessions).where(eq(sessions.userId, userId))
+  async revokeAllForUser(
+    userId: string,
+    db: Pick<AppDatabase, 'delete'> = this.db,
+  ): Promise<void> {
+    await db.delete(sessions).where(eq(sessions.userId, userId))
   }
 
   /** Encerra as sessões do usuário em outros navegadores; a do token dado continua. */
-  async revokeOthersForUser(userId: string, keepToken: string): Promise<void> {
-    await this.db
+  async revokeOthersForUser(
+    userId: string,
+    keepToken: string,
+    db: Pick<AppDatabase, 'delete'> = this.db,
+  ): Promise<void> {
+    await db
       .delete(sessions)
       .where(
         and(

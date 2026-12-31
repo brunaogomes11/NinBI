@@ -2,41 +2,27 @@ import { screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import type { RouteObject } from 'react-router'
 import { describe, expect, it } from 'vitest'
-import {
-  RedirectIfAuthenticated,
-  RequireAuth,
-  RequireSetupDone,
-} from '@/features/auth/guards'
+import { RedirectIfAuthenticated, RequireAuth } from '@/features/auth/guards'
 import { LoginPage } from '@/features/auth/LoginPage'
-import {
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 import { TopBar, TopBarActionProvider } from './TopBar'
 
 const routes: RouteObject[] = [
   {
-    element: <RequireSetupDone />,
+    path: '/entrar',
+    element: <RedirectIfAuthenticated />,
+    children: [{ index: true, element: <LoginPage /> }],
+  },
+  {
+    element: <RequireAuth />,
     children: [
       {
-        path: '/entrar',
-        element: <RedirectIfAuthenticated />,
-        children: [{ index: true, element: <LoginPage /> }],
-      },
-      {
-        element: <RequireAuth />,
-        children: [
-          {
-            path: '/',
-            element: (
-              <TopBarActionProvider>
-                <TopBar />
-              </TopBarActionProvider>
-            ),
-          },
-        ],
+        path: '/',
+        element: (
+          <TopBarActionProvider>
+            <TopBar />
+          </TopBarActionProvider>
+        ),
       },
     ],
   },
@@ -46,7 +32,7 @@ describe('TopBar e menu do usuário', () => {
   it('SHELL-06 bloco do usuário abre menu com Alterar senha e Sair', async () => {
     const { user } = renderApp('/', {
       routes,
-      handlers: [setupStatusHandler(false), sessionHandler(makeUser())],
+      handlers: [sessionHandler(makeUser())],
     })
 
     const block = await screen.findByRole('button', { name: /Ana Souza/ })
@@ -67,7 +53,6 @@ describe('TopBar e menu do usuário', () => {
     const { user, router } = renderApp('/', {
       routes,
       handlers: [
-        setupStatusHandler(false),
         sessionHandler(makeUser()),
         http.post('/api/auth/logout', () => {
           logoutCalls += 1

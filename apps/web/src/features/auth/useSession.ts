@@ -32,5 +32,6 @@ export function useSession() {
     user: query.data ?? null,
     isLoading: query.isPending,
     error: query.error,
+    refetch: query.refetch,
   }
 }

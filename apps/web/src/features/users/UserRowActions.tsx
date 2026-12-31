@@ -1,16 +1,7 @@
-import { zodResolver } from '@hookform/resolvers/zod'
-import {
-  type ResetPasswordInput,
-  ROLE_LABELS,
-  ROLES,
-  type Role,
-  resetPasswordSchema,
-  type UserDto,
-} from '@ninbi/contracts'
+import { ROLE_LABELS, ROLES, type Role, type UserDto } from '@ninbi/contracts'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { MoreHorizontal } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
-import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -26,7 +17,6 @@ import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -37,15 +27,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -57,7 +38,7 @@ import {
 import { apiFetch } from '@/lib/api'
 import { USERS_QUERY_KEY } from './queryKeys'
 
-type Action = 'role' | 'reset' | 'deactivate' | 'approve'
+type Action = 'role' | 'deactivate'
 
 const GRADIENT_BUTTON =
   'bg-[image:var(--gradient-brand)] text-primary-foreground'
@@ -66,14 +47,12 @@ const GRADIENT_BUTTON =
 function useUserMutation<TVariables = void>(
   call: (variables: TVariables) => Promise<unknown>,
   onDone: () => void,
-  successMessage?: string,
 ) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: call,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: USERS_QUERY_KEY })
-      if (successMessage) toast.success(successMessage)
       onDone()
     },
   })
@@ -145,87 +124,6 @@ function ChangeRoleDialog({
   )
 }
 
-function TemporaryPasswordDialog({
-  user,
-  onClose,
-  approving,
-}: {
-  user: UserDto
-  onClose: () => void
-  approving: boolean
-}) {
-  const form = useForm<ResetPasswordInput>({
-    resolver: zodResolver(resetPasswordSchema),
-    defaultValues: { temporaryPassword: '' },
-  })
-  const reset = useUserMutation(
-    (values: ResetPasswordInput) =>
-      apiFetch(
-        `/api/users/${user.id}/${approving ? 'approve-registration' : 'reset-password'}`,
-        {
-          method: 'POST',
-          body: values,
-        },
-      ),
-    onClose,
-    approving ? 'Cadastro aprovado' : 'Senha redefinida',
-  )
-
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            {approving ? 'Aprovar cadastro de' : 'Redefinir senha de'}{' '}
-            {user.name}
-          </DialogTitle>
-          {approving && (
-            <DialogDescription>
-              Confirme a identidade da pessoa que solicitou acesso com{' '}
-              {user.email}. Entregue a senha provisória diretamente a ela.
-            </DialogDescription>
-          )}
-        </DialogHeader>
-        <Form {...form}>
-          <form
-            noValidate
-            onSubmit={form.handleSubmit((values) => reset.mutate(values))}
-            className="flex flex-col gap-4"
-          >
-            <FormField
-              control={form.control}
-              name="temporaryPassword"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Senha provisória</FormLabel>
-                  <FormControl>
-                    <Input
-                      {...field}
-                      type="password"
-                      autoComplete="new-password"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <ErrorLine message={reset.error?.message} />
-            <DialogFooter>
-              <Button
-                type="submit"
-                disabled={reset.isPending}
-                className={GRADIENT_BUTTON}
-              >
-                {approving ? 'Aprovar cadastro' : 'Salvar'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
 function DeactivateDialog({
   user,
   onClose,
@@ -244,7 +142,8 @@ function DeactivateDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Desativar {user.name}?</AlertDialogTitle>{' '}
           <AlertDialogDescription>
-            A pessoa não conseguirá mais entrar.
+            A pessoa perde o acesso a esta organização. A conta dela continua
+            existindo.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <ErrorLine message={deactivate.error?.message} />
@@ -278,14 +177,6 @@ export function UserRowActions({ user }: { user: UserDto }) {
   let dialog: ReactNode = null
   if (action === 'role')
     dialog = <ChangeRoleDialog user={user} onClose={close} />
-  if (action === 'reset' || action === 'approve')
-    dialog = (
-      <TemporaryPasswordDialog
-        user={user}
-        onClose={close}
-        approving={action === 'approve'}
-      />
-    )
   if (action === 'deactivate')
     dialog = <DeactivateDialog user={user} onClose={close} />
 
@@ -303,34 +194,23 @@ export function UserRowActions({ user }: { user: UserDto }) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {user.status === 'PENDING' ? (
-            <DropdownMenuItem onSelect={() => setAction('approve')}>
-              Aprovar cadastro
+          <DropdownMenuItem onSelect={() => setAction('role')}>
+            Alterar papel
+          </DropdownMenuItem>
+          {user.status === 'ACTIVE' ? (
+            <DropdownMenuItem onSelect={() => setAction('deactivate')}>
+              Desativar
             </DropdownMenuItem>
           ) : (
-            <>
-              <DropdownMenuItem onSelect={() => setAction('role')}>
-                Alterar papel
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setAction('reset')}>
-                Redefinir senha
-              </DropdownMenuItem>
-              {user.status === 'ACTIVE' ? (
-                <DropdownMenuItem onSelect={() => setAction('deactivate')}>
-                  Desativar
-                </DropdownMenuItem>
-              ) : (
-                <DropdownMenuItem
-                  onSelect={() =>
-                    reactivate.mutate(undefined, {
-                      onError: (error) => toast.error(error.message),
-                    })
-                  }
-                >
-                  Reativar
-                </DropdownMenuItem>
-              )}
-            </>
+            <DropdownMenuItem
+              onSelect={() =>
+                reactivate.mutate(undefined, {
+                  onError: (error) => toast.error(error.message),
+                })
+              }
+            >
+              Reativar
+            </DropdownMenuItem>
           )}
         </DropdownMenuContent>
       </DropdownMenu>

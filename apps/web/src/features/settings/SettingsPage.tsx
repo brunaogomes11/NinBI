@@ -16,7 +16,7 @@ import { visibleSettingsTabs } from './settingsTabs'
 /** Conteúdo de cada aba pelo id; cada feature registra o seu aqui. */
 const TAB_CONTENT: Record<string, ComponentType> = {
   conexoes: ConnectionsTab,
-  usuarios: UsersTab,
+  membros: UsersTab,
   dashboards: DashboardsTab,
   llm: LlmSettingsTab,
   aplicativos: AuthorizedAppsTab,
@@ -39,6 +39,10 @@ export function SettingsPage() {
   const pathTo = useOrganizationPath()
   const tabs = user ? visibleSettingsTabs(user.role) : []
 
+  // Endereço de quando a aba se chamava "Usuários".
+  if (aba === 'usuarios') {
+    return <Navigate to={pathTo('/configuracoes/membros')} replace />
+  }
   if (!tabs.some((tab) => tab.id === aba)) return <ForbiddenPage />
 
   return (

@@ -50,12 +50,12 @@ describe('ShareDialog', () => {
     const rows = await screen.findAllByRole('listitem')
     expect(
       rows.map((row) => [
-        within(row).getByText(/Todos da instalação|Comercial|Bruno Lima/)
+        within(row).getByText(/Todos da organização|Comercial|Bruno Lima/)
           .textContent,
         within(row).getByRole('combobox').textContent,
       ]),
     ).toEqual([
-      ['Todos da instalação', 'Pode ver'],
+      ['Todos da organização', 'Pode ver'],
       ['Comercial', 'Pode ver'],
       ['Bruno Lima', 'Pode editar'],
     ])

@@ -71,7 +71,7 @@ export function NewOrganizationDialog({ onClose }: { onClose: () => void }) {
           <DialogTitle>Nova organização</DialogTitle>
           <DialogDescription>
             Ela começa vazia, com você como Admin. Conexões, dashboards e
-            usuários não passam de uma organização para outra.
+            membros não passam de uma organização para outra.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>

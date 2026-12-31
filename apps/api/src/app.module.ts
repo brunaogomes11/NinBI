@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common'
+import { AccountsModule } from './accounts/accounts.module'
 import { AiModule } from './ai/ai.module'
 import { AssistantModule } from './assistant/assistant.module'
 import { AuthModule } from './auth/auth.module'
@@ -18,7 +19,6 @@ import { NetworkModule } from './network/network.module'
 import { OAuthModule } from './oauth/oauth.module'
 import { QueriesModule } from './queries/queries.module'
 import { SchemaModule } from './schema/schema.module'
-import { SetupModule } from './setup/setup.module'
 import { SharingModule } from './sharing/sharing.module'
 import { SidebarModule } from './sidebar/sidebar.module'
 import { SourcesModule } from './sources/sources.module'
@@ -28,6 +28,7 @@ import { WebModule } from './web/web.module'
 
 @Module({
   imports: [
+    AccountsModule,
     AiModule,
     AssistantModule,
     AuthModule,
@@ -47,7 +48,6 @@ import { WebModule } from './web/web.module'
     OAuthModule,
     QueriesModule,
     SchemaModule,
-    SetupModule,
     SharingModule,
     SourcesModule,
     SidebarModule,

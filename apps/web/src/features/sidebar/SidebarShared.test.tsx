@@ -8,13 +8,7 @@ import {
   sidebarHandler,
   sidebarSaveHandler,
 } from '@/test/fixtures/dashboards'
-import {
-  HOME,
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { HOME, makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 const SHELL_ROUTES = [
   {
@@ -44,7 +38,6 @@ describe('sidebar com Compartilhados comigo', () => {
     renderApp('/', {
       routes: SHELL_ROUTES,
       handlers: [
-        setupStatusHandler(false),
         sessionHandler(makeUser()),
         sidebarHandler([node('d-a', 'Alfa')], [node('d-s', 'Vendas Sul')]),
       ],
@@ -62,7 +55,6 @@ describe('sidebar com Compartilhados comigo', () => {
     renderApp('/', {
       routes: SHELL_ROUTES,
       handlers: [
-        setupStatusHandler(false),
         sessionHandler(makeUser()),
         sidebarHandler([node('d-a', 'Alfa')], []),
       ],
@@ -77,7 +69,6 @@ describe('sidebar com Compartilhados comigo', () => {
     renderApp('/', {
       routes: SHELL_ROUTES,
       handlers: [
-        setupStatusHandler(false),
         sessionHandler(makeUser()),
         sidebarHandler([GROUP], [node('d-s', 'Vendas Sul')]),
         sidebarSaveHandler(saved),

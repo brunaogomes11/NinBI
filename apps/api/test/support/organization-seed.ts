@@ -7,6 +7,7 @@ import {
   connectionSchemas,
   dashboards,
   dashboardTabs,
+  invitations,
   llmSettings,
   mcpConnections,
   oauthClients,
@@ -160,6 +161,17 @@ export async function seedOrganization(
       })
       .returning()
     if (!grant) throw new Error('grant não inserido')
+    const [invitation] = await db
+      .insert(invitations)
+      .values({
+        email: `convite-${label}@x.com`,
+        role: 'VIEWER',
+        tokenHash: `convite-${label}`,
+        invitedBy: admin.id,
+        expiresAt: NOW,
+      })
+      .returning()
+    if (!invitation) throw new Error('convite não inserido')
     return {
       organizationId: organization.id,
       admin,
@@ -175,6 +187,7 @@ export async function seedOrganization(
         team: team.id,
         share: share.id,
         grant: grant.id,
+        invitation: invitation.id,
       },
     }
   } finally {

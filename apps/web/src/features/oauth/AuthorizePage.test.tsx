@@ -7,7 +7,6 @@ import {
   makeUser,
   renderApp,
   sessionHandler,
-  setupStatusHandler,
 } from '@/test/renderApp'
 import { server } from '@/test/server'
 import { leaveApp } from './leave-app'
@@ -58,7 +57,7 @@ describe('AuthorizePage', () => {
     )
     const seen: URLSearchParams[] = []
     const { user, router } = renderApp(PATH, {
-      handlers: [setupStatusHandler(false), infoHandler(seen)],
+      handlers: [infoHandler(seen)],
     })
 
     await screen.findByRole('heading', { name: 'Entrar' })
@@ -82,7 +81,6 @@ describe('AuthorizePage', () => {
     const bodies: Record<string, string>[] = []
     const { user } = renderApp(PATH, {
       handlers: [
-        setupStatusHandler(false),
         sessionHandler(makeUser({ role: 'EDITOR' })),
         infoHandler(),
         http.post('/api/oauth/authorize', async ({ request }) => {
@@ -127,7 +125,6 @@ describe('AuthorizePage', () => {
     const bodies: Record<string, string>[] = []
     const { user } = renderApp(PATH, {
       handlers: [
-        setupStatusHandler(false),
         sessionHandler(
           makeUser({
             organizations: [
@@ -161,7 +158,6 @@ describe('AuthorizePage', () => {
   it('TROCA-07 sem organização nenhuma não dá para autorizar', async () => {
     renderApp(PATH, {
       handlers: [
-        setupStatusHandler(false),
         sessionHandler(makeUser({ organizations: [] })),
         infoHandler(),
       ],
@@ -176,7 +172,6 @@ describe('AuthorizePage', () => {
     const bodies: Record<string, string>[] = []
     const { user } = renderApp(PATH, {
       handlers: [
-        setupStatusHandler(false),
         sessionHandler(makeUser({ role: 'VIEWER' })),
         infoHandler(),
         http.post('/api/oauth/authorize', async ({ request }) => {
@@ -200,7 +195,6 @@ describe('AuthorizePage', () => {
   it('MCPS-05 cliente inválido mostra o erro sem botões e sem redirecionar', async () => {
     renderApp(PATH, {
       handlers: [
-        setupStatusHandler(false),
         sessionHandler(makeUser()),
         http.get('/api/oauth/authorize/info', () =>
           HttpResponse.json(
@@ -226,7 +220,6 @@ describe('AuthorizePage', () => {
   it('senha provisória leva a definir a senha antes de autorizar', async () => {
     const { router } = renderApp(PATH, {
       handlers: [
-        setupStatusHandler(false),
         sessionHandler(makeUser({ mustChangePassword: true })),
         infoHandler(),
       ],

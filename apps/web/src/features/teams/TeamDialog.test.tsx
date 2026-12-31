@@ -8,7 +8,6 @@ import {
   makeUserRow,
   renderApp,
   sessionHandler,
-  setupStatusHandler,
   usersHandler,
 } from '@/test/renderApp'
 
@@ -38,7 +37,6 @@ const USERS = [
 function setup(initial: TeamDto[] = []) {
   const state = { teams: initial, bodies: [] as unknown[] }
   const handlers = [
-    setupStatusHandler(false),
     sessionHandler(makeUser()),
     usersHandler(USERS),
     http.get('/api/teams', () => HttpResponse.json(state.teams)),
@@ -78,7 +76,7 @@ function setup(initial: TeamDto[] = []) {
       return HttpResponse.json(state.teams.find((t) => t.id === params.id))
     }),
   ]
-  const app = renderApp('/configuracoes/usuarios', { handlers })
+  const app = renderApp('/configuracoes/membros', { handlers })
   return { ...app, state }
 }
 

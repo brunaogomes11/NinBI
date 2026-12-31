@@ -57,19 +57,16 @@ describe('organização da requisição', () => {
     expect((await test.listIn(TEST_ORGANIZATION_ID)).status).toBe(200)
   })
 
-  it.each(['DISABLED', 'PENDING'] as const)(
-    'TROCA-04 a participação %s não dá acesso nem aparece na sessão',
-    async (status) => {
-      const test = await setup()
-      await test.db
-        .update(memberships)
-        .set({ status })
-        .where(eq(memberships.userId, test.user.id))
-      expect((await test.listIn(TEST_ORGANIZATION_ID)).body).toEqual(NOT_FOUND)
-      const me = await test.agent.get('/api/auth/me')
-      expect(me.body.organizations).toEqual([])
-    },
-  )
+  it('TROCA-04 a participação desativada não dá acesso nem aparece na sessão', async () => {
+    const test = await setup()
+    await test.db
+      .update(memberships)
+      .set({ status: 'DISABLED' })
+      .where(eq(memberships.userId, test.user.id))
+    expect((await test.listIn(TEST_ORGANIZATION_ID)).body).toEqual(NOT_FOUND)
+    const me = await test.agent.get('/api/auth/me')
+    expect(me.body.organizations).toEqual([])
+  })
 
   it('TROCA-03 a mesma sessão age em duas organizações, cada requisição só na sua e com o papel dela', async () => {
     const test = await setup()

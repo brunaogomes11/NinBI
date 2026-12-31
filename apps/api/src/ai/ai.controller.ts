@@ -17,6 +17,7 @@ import {
 import type { Response } from 'express'
 import { CurrentUser, RequirePermission } from '../auth/decorators'
 import type { SessionUser } from '../auth/session.service'
+import { describeError } from '../common/describe-error'
 import { ZodValidationPipe } from '../common/zod.pipe'
 import { DashboardAccessService } from '../dashboard-access/dashboard-access.service'
 import { LlmSettingsService } from '../llm/llm-settings.service'
@@ -76,9 +77,7 @@ export class AiController {
     try {
       await this.widgets.run(prepared, emit, abort.signal)
     } catch (error) {
-      this.logger.error(
-        `geração interrompida: ${error instanceof Error ? error.message : 'erro desconhecido'}`,
-      )
+      this.logger.error(`geração interrompida: ${describeError(error)}`)
     } finally {
       res.end()
     }

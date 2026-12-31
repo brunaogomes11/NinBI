@@ -165,23 +165,23 @@ describe('/mcp', () => {
     expect((await rawCall(ctx, owner.accessToken)).status).toBe(200)
   })
 
-  it('MCPS-07 a senha provisória do Admin revoga os aplicativos, que não voltam depois da nova senha', async () => {
+  it('MCPS-07 CONTA-07 redefinir a senha pelo link revoga os aplicativos', async () => {
     const owner = await tokensFor(ctx, 'EDITOR', 'provisoria-mcp@x.com')
-    const { agent: admin } = await signInAs(
-      ctx.app,
-      ctx.db,
-      'ADMIN',
-      'admin-senha@x.com',
-    )
-    const reset = await admin
-      .post(`/api/users/${owner.user.id}/reset-password`)
-      .send({ temporaryPassword: 'Provisoria-789' })
-    expect(reset.status).toBeLessThan(300)
-    // Volta a valer a senha nova, e o token antigo continua recusado.
-    await ctx.db
-      .update(users)
-      .set({ mustChangePassword: false })
-      .where(eq(users.id, owner.user.id))
+    const { email } = owner.user
+    await owner.agent
+      .post('/api/auth/password-reset')
+      .send({ email })
+      .expect(204)
+    await ctx.settled()
+    const password = 'senha-nova-456'
+    await owner.agent
+      .post('/api/auth/password-reset/complete')
+      .send({
+        token: ctx.mailer.tokenFor(email),
+        password,
+        confirmPassword: password,
+      })
+      .expect(204)
     expect((await rawCall(ctx, owner.accessToken)).status).toBe(401)
   })
 

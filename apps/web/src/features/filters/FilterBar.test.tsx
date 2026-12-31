@@ -8,12 +8,7 @@ import {
   makeQueryResult,
   makeWidget,
 } from '@/test/fixtures/dashboards'
-import {
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 const CATEGORIA: DashboardFilter = {
   id: 'f-categoria',
@@ -56,7 +51,6 @@ function dashboardWith(overrides: Partial<DashboardDto> = {}) {
 function open(path: string, dashboard: DashboardDto) {
   return renderApp(path, {
     handlers: [
-      setupStatusHandler(false),
       sessionHandler(makeUser()),
       connectionsHandler(),
       http.get('/api/dashboards/d-1', () => HttpResponse.json(dashboard)),
@@ -213,7 +207,6 @@ describe('FilterBar', () => {
     })
     const { user } = renderApp('/dashboards/d-1', {
       handlers: [
-        setupStatusHandler(false),
         sessionHandler(makeUser({ role: 'VIEWER' })),
         http.get('/api/dashboards/d-1', () => HttpResponse.json(dashboard)),
         http.post(

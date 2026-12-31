@@ -9,9 +9,8 @@ import { and, eq, isNull } from 'drizzle-orm'
 import type { Account } from '../auth/session.service'
 import { AppError } from '../common/app-error'
 import { Clock } from '../common/clock'
-import { type AppDatabase, DB, SYSTEM_DB } from '../database/database.module'
-import { oauthCodes, oauthGrants } from '../database/schema'
-import { enterOrganization } from '../database/tenant-context'
+import { type AppDatabase, SYSTEM_DB } from '../database/database.module'
+import { oauthCodes, oauthGrants, sessions, users } from '../database/schema'
 import { OrganizationsService } from '../organizations/organizations.service'
 import { type OAuthClient, OAuthClientsService } from './oauth-clients.service'
 import {
@@ -36,8 +35,7 @@ export class OAuthAuthorizeService {
   private readonly logger = new Logger('OAuth')
 
   constructor(
-    @Inject(DB) private readonly db: AppDatabase,
-    @Inject(SYSTEM_DB) private readonly system: AppDatabase,
+    @Inject(SYSTEM_DB) private readonly db: AppDatabase,
     @Inject(Clock) private readonly clock: Clock,
     @Inject(OAUTH_CONFIG) private readonly config: OAuthConfig,
     @Inject(OAuthClientsService) private readonly clients: OAuthClientsService,
@@ -60,6 +58,7 @@ export class OAuthAuthorizeService {
 
   async decide(
     user: Account,
+    sessionToken: string,
     input: OAuthAuthorizeDecision,
   ): Promise<{ redirectUrl: string }> {
     const { client, resource, issuer } = await this.validate(input)
@@ -78,35 +77,25 @@ export class OAuthAuthorizeService {
       user,
       input.organizationId,
     )
-    enterOrganization(organizationId)
     const now = this.clock.now()
-    const grantId = await this.db.transaction(async (tx) => {
-      const [existing] = await tx
-        .select({ id: oauthGrants.id })
-        .from(oauthGrants)
-        .where(
-          and(
-            eq(oauthGrants.userId, user.id),
-            eq(oauthGrants.clientId, client.id),
-            isNull(oauthGrants.revokedAt),
-          ),
-        )
-      if (existing) return existing.id
-      const [created] = await tx
-        .insert(oauthGrants)
-        .values({ userId: user.id, clientId: client.id, createdAt: now })
-        .returning()
-      if (!created) throw new Error('grant não inserido')
-      return created.id
-    })
     const code = randomToken()
-    await this.system.insert(oauthCodes).values({
-      codeHash: hashToken(code),
-      grantId,
-      redirectUri: input.redirect_uri,
-      codeChallenge: input.code_challenge,
-      resource,
-      expiresAt: new Date(now.getTime() + AUTHORIZATION_CODE_TTL_MS),
+    const grantId = await this.db.transaction(async (tx) => {
+      await assertSessionStillOpen(tx, user.id, sessionToken)
+      const grantId = await grantFor(tx, {
+        organizationId,
+        userId: user.id,
+        clientId: client.id,
+        createdAt: now,
+      })
+      await tx.insert(oauthCodes).values({
+        codeHash: hashToken(code),
+        grantId,
+        redirectUri: input.redirect_uri,
+        codeChallenge: input.code_challenge,
+        resource,
+        expiresAt: new Date(now.getTime() + AUTHORIZATION_CODE_TTL_MS),
+      })
+      return grantId
     })
     target.searchParams.set('code', code)
     if (input.state !== undefined) target.searchParams.set('state', input.state)
@@ -150,4 +139,54 @@ function redirectOrigin(value: string): string {
   return url.protocol === 'http:' || url.protocol === 'https:'
     ? url.origin
     : `${url.protocol}//${url.host}`
+}
+
+type Transaction = Parameters<Parameters<AppDatabase['transaction']>[0]>[0]
+
+/**
+ * Trocar a senha encerra as sessões e revoga os aplicativos. A trava na conta faz a troca esperar:
+ * a autorização entra antes dela, e é revogada, ou encontra a sessão já encerrada.
+ */
+async function assertSessionStillOpen(
+  tx: Transaction,
+  userId: string,
+  sessionToken: string,
+): Promise<void> {
+  await tx
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.id, userId))
+    .for('share')
+  const [session] = await tx
+    .select({ id: sessions.id })
+    .from(sessions)
+    .where(eq(sessions.tokenHash, hashToken(sessionToken)))
+  if (!session) {
+    throw new AppError(401, 'UNAUTHENTICATED', MESSAGES.unauthenticated)
+  }
+}
+
+/** A autorização em vigor da pessoa para o aplicativo nesta organização, ou uma nova. */
+async function grantFor(
+  tx: Transaction,
+  grant: Pick<
+    typeof oauthGrants.$inferInsert,
+    'userId' | 'clientId' | 'createdAt'
+  > & { organizationId: string },
+): Promise<string> {
+  const [existing] = await tx
+    .select({ id: oauthGrants.id })
+    .from(oauthGrants)
+    .where(
+      and(
+        eq(oauthGrants.organizationId, grant.organizationId),
+        eq(oauthGrants.userId, grant.userId),
+        eq(oauthGrants.clientId, grant.clientId),
+        isNull(oauthGrants.revokedAt),
+      ),
+    )
+  if (existing) return existing.id
+  const [created] = await tx.insert(oauthGrants).values(grant).returning()
+  if (!created) throw new Error('grant não inserido')
+  return created.id
 }

@@ -6,10 +6,12 @@ const SRC = resolve(__dirname, '../../src')
 
 /** Quem pode ler o banco sem filtro de organização, e por quê. */
 const ALLOWED: Record<string, string> = {
-  'auth/account-password.service.ts':
-    'só dá senha a quem não está em outra organização',
-  'auth/auth.service.ts':
-    'login e cadastro acontecem antes de haver organização',
+  'accounts/invitation-links.service.ts':
+    'quem abre o convite ainda não é da organização',
+  'accounts/password-reset.service.ts': 'a senha é da pessoa',
+  'accounts/signup.service.ts':
+    'o cadastro acontece antes de haver organização',
+  'auth/auth.service.ts': 'o login acontece antes de haver organização',
   'auth/login-throttle.service.ts': 'tentativas por e-mail',
   'auth/session.service.ts': 'a sessão é da pessoa, não da organização',
   'database/database.module.ts': 'define os dois acessos',
@@ -22,7 +24,6 @@ const ALLOWED: Record<string, string> = {
   'oauth/oauth-tokens.service.ts': 'descobre a organização a partir do token',
   'organizations/organizations.service.ts':
     'lista e cria as organizações da pessoa e confere se ela é membro',
-  'setup/setup.service.ts': 'cria a primeira organização',
 }
 
 it('ORG-03 só a lista fechada usa o banco sem filtro de organização', () => {

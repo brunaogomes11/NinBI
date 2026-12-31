@@ -6,13 +6,7 @@ import { HomePage } from '@/features/home/HomePage'
 import { AppShell } from '@/features/shell/AppShell'
 import { connectionsHandler, makeConnection } from '@/test/fixtures/connections'
 import { makeDashboard } from '@/test/fixtures/dashboards'
-import {
-  HOME,
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { HOME, makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 // Rotas só com o shell: a página do dashboard ainda não existe nesta task.
 const SHELL_ROUTES = [
@@ -44,7 +38,6 @@ function open(
   return renderApp('/', {
     routes: SHELL_ROUTES,
     handlers: [
-      setupStatusHandler(false),
       sessionHandler(makeUser({ role: 'EDITOR' })),
       connectionsHandler(connections),
       http.get('/api/sidebar', () => {
