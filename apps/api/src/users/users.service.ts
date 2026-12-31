@@ -126,31 +126,12 @@ export class UsersService {
     id: string,
     temporaryPassword: string,
   ): Promise<UserDto> {
-    if (!UUID_PATTERN.test(id)) throw notFound()
+    const organizationId = currentOrganizationId()
+    if (!organizationId || !UUID_PATTERN.test(id)) throw notFound()
     const passwordHash = await this.hasher.hash(temporaryPassword)
-    const updated = await this.db.transaction(async (tx) => {
-      const [approved] = await tx
-        .update(memberships)
-        .set({ status: 'ACTIVE', updatedAt: sql`now()` })
-        .where(
-          and(eq(memberships.userId, id), eq(memberships.status, 'PENDING')),
-        )
-        .returning()
-      if (!approved) return false
-      await tx
-        .update(users)
-        .set({ passwordHash, mustChangePassword: true, updatedAt: sql`now()` })
-        .where(eq(users.id, id))
-      return true
-    })
-    if (!updated) {
-      await this.member(id) // 404 quando não é membro
-      throw new AppError(
-        409,
-        'REGISTRATION_STATUS_CONFLICT',
-        'O cadastro já foi aprovado',
-      )
-    }
+    await this.passwords.approve(organizationId, id, passwordHash)
+    // Uma sessão de antes da aprovação não é de quem recebeu a senha provisória.
+    await this.sessions.revokeAllForUser(id)
     return this.member(id)
   }
 

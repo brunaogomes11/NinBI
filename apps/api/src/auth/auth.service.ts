@@ -1,17 +1,17 @@
+import { randomBytes } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
 import {
   MESSAGES,
   type RegisterInput,
   type SessionUserDto,
 } from '@ninbi/contracts'
-import { and, eq, sql } from 'drizzle-orm'
+import { and, asc, eq, sql } from 'drizzle-orm'
 import { AppError } from '../common/app-error'
 import { type AppDatabase, SYSTEM_DB } from '../database/database.module'
-import { memberships, users } from '../database/schema'
+import { memberships, organizations, users } from '../database/schema'
 import { OAuthGrantsService } from '../oauth/oauth-grants.service'
 import { OrganizationsService } from '../organizations/organizations.service'
 import { LoginThrottleService } from './login-throttle.service'
-import { oldestMembership } from './membership-order'
 import { PasswordHasher } from './password-hasher'
 import { SessionService } from './session.service'
 
@@ -31,15 +31,21 @@ export class AuthService {
   ) {}
 
   async register(input: RegisterInput): Promise<void> {
-    const [admin] = await this.db
-      .select({ organizationId: memberships.organizationId })
-      .from(memberships)
-      .where(
-        and(eq(memberships.role, 'ADMIN'), eq(memberships.status, 'ACTIVE')),
+    // A organização da instalação, a primeira criada: as outras são de quem as criou.
+    const [first] = await this.db
+      .select({ id: organizations.id, adminId: memberships.userId })
+      .from(organizations)
+      .leftJoin(
+        memberships,
+        and(
+          eq(memberships.organizationId, organizations.id),
+          eq(memberships.role, 'ADMIN'),
+          eq(memberships.status, 'ACTIVE'),
+        ),
       )
-      .orderBy(...oldestMembership)
+      .orderBy(asc(organizations.createdAt), asc(organizations.id))
       .limit(1)
-    if (!admin) {
+    if (!first?.adminId) {
       throw new AppError(
         409,
         'SETUP_REQUIRED',
@@ -55,7 +61,7 @@ export class AuthService {
         .returning()
       if (!created) return
       await tx.insert(memberships).values({
-        organizationId: admin.organizationId,
+        organizationId: first.id,
         userId: created.id,
         role: 'VIEWER',
         status: 'PENDING',
@@ -80,7 +86,8 @@ export class AuthService {
       password,
       user?.passwordHash || (await this.getDummyHash()),
     )
-    if (!user || !passwordOk) {
+    // O cadastro pendente não tem senha: nenhuma serve, nem a do hash fictício.
+    if (!user?.passwordHash || !passwordOk) {
       await this.throttle.registerFailure(email)
       throw new AppError(
         401,
@@ -154,7 +161,7 @@ export class AuthService {
   }
 
   private getDummyHash(): Promise<string> {
-    this.dummyHash ??= this.hasher.hash('senha-ficticia-sem-usuario')
+    this.dummyHash ??= this.hasher.hash(randomBytes(32).toString('hex'))
     return this.dummyHash
   }
 }

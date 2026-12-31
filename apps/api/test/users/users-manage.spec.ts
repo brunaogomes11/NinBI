@@ -1,5 +1,8 @@
+import { and, eq } from 'drizzle-orm'
 import request from 'supertest'
 import { afterEach, describe, expect, it } from 'vitest'
+import { memberships } from '../../src/database/schema'
+import { TEST_ORGANIZATION_ID } from '../db'
 import { createUser } from '../factories'
 import { createTestApp } from '../harness'
 import { PermissionProbeController } from '../support/permission-probe.controller'
@@ -57,6 +60,47 @@ describe('trocar papel e redefinir senha', () => {
       .post('/api/auth/login')
       .send({ email: 'eva@x.com', password: 'Provisoria-789' })
     expect(intruder.status).toBe(401)
+  })
+
+  it.each(['reset-password', 'approve-registration'])(
+    'ORG-02 cadastro pendente de quem participa de outra organização: %s é recusado e a senha não muda',
+    async (action) => {
+      const test = await setup()
+      await test.evaAgent
+        .post('/api/organizations')
+        .send({ name: 'Da Eva' })
+        .expect(201)
+      await test.db
+        .update(memberships)
+        .set({ status: 'PENDING' })
+        .where(
+          and(
+            eq(memberships.userId, test.editor.id),
+            eq(memberships.organizationId, TEST_ORGANIZATION_ID),
+          ),
+        )
+      const response = await test.http
+        .post(`/api/users/${test.editor.id}/${action}`)
+        .send({ temporaryPassword: 'Provisoria-789' })
+      expect(response.status).toBe(409)
+      const intruder = await request(test.app.getHttpServer())
+        .post('/api/auth/login')
+        .send({ email: 'eva@x.com', password: 'Provisoria-789' })
+      expect(intruder.status).toBe(401)
+    },
+  )
+
+  it('USR-07 cadastro pendente não recebe senha por redefinição, só pela aprovação', async () => {
+    const test = await setup()
+    await test.db
+      .update(memberships)
+      .set({ status: 'PENDING' })
+      .where(eq(memberships.userId, test.editor.id))
+    const reset = await test.http
+      .post(`/api/users/${test.editor.id}/reset-password`)
+      .send({ temporaryPassword: 'Provisoria-789' })
+    expect(reset.status).toBe(409)
+    expect(reset.body.code).toBe('REGISTRATION_STATUS_CONFLICT')
   })
 
   it('USR-07 redefinir senha troca a senha e encerra as sessões', async () => {

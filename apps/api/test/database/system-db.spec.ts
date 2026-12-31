@@ -7,7 +7,7 @@ const SRC = resolve(__dirname, '../../src')
 /** Quem pode ler o banco sem filtro de organização, e por quê. */
 const ALLOWED: Record<string, string> = {
   'auth/account-password.service.ts':
-    'só redefine a senha de quem não está em outra organização',
+    'só dá senha a quem não está em outra organização',
   'auth/auth.service.ts':
     'login e cadastro acontecem antes de haver organização',
   'auth/login-throttle.service.ts': 'tentativas por e-mail',

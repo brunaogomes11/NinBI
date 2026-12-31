@@ -1,5 +1,7 @@
+import { eq } from 'drizzle-orm'
 import request, { type Response } from 'supertest'
 import { afterEach, describe, expect, it } from 'vitest'
+import { SessionService } from '../../src/auth/session.service'
 import { memberships, users } from '../../src/database/schema'
 import { TEST_ORGANIZATION } from '../db'
 import { createUser } from '../factories'
@@ -91,6 +93,67 @@ describe('cadastro público', () => {
       organizations: [{ ...TEST_ORGANIZATION, role: 'VIEWER' }],
       mustChangePassword: true,
     })
+  })
+
+  it('CONTA cadastro pendente não entra com senha nenhuma, nem a usada para igualar o tempo de resposta', async () => {
+    const test = await setup()
+    await createUser(test.db, { role: 'ADMIN' })
+    await test.http.post('/api/auth/register').send(account).expect(204)
+    for (const password of ['senha-ficticia-sem-usuario', PASSWORD]) {
+      const login = await test.http
+        .post('/api/auth/login')
+        .send({ email: account.email, password })
+      expect(login.status, password).toBe(401)
+    }
+  })
+
+  it('CONTA aprovar encerra as sessões abertas antes da aprovação', async () => {
+    const test = await setup()
+    const admin = await createUser(test.db, { role: 'ADMIN' })
+    await test.http.post('/api/auth/register').send(account).expect(204)
+    const [pending] = await test.db
+      .select()
+      .from(users)
+      .where(eq(users.email, account.email))
+    const { token } = await test.app
+      .get(SessionService)
+      .create(pending?.id as string)
+    await test.http
+      .post('/api/auth/login')
+      .send({ email: admin.email, password: PASSWORD })
+      .expect(200)
+    await test.http
+      .post(`/api/users/${pending?.id}/approve-registration`)
+      .send({ temporaryPassword: 'provisoria-123' })
+      .expect(200)
+    expect(await test.app.get(SessionService).resolve(token)).toBeNull()
+  })
+
+  it('ORG-02 cadastro novo cai na organização da instalação, mesmo que outra tenha um Admin mais antigo', async () => {
+    const test = await setup()
+    const first = await createUser(test.db, { role: 'ADMIN' })
+    const carla = await createUser(test.db, { email: 'carla@x.com' })
+    const agent = request.agent(test.app.getHttpServer())
+    await agent
+      .post('/api/auth/login')
+      .send({ email: carla.email, password: PASSWORD })
+      .expect(200)
+    await agent
+      .post('/api/organizations')
+      .send({ name: 'Da Carla' })
+      .expect(201)
+    await createUser(test.db, { email: 'bob@x.com', role: 'ADMIN' })
+    await test.db
+      .update(memberships)
+      .set({ status: 'DISABLED' })
+      .where(eq(memberships.userId, first.id))
+
+    await test.http.post('/api/auth/register').send(account).expect(204)
+    const rows = await test.db
+      .select({ organizationId: memberships.organizationId })
+      .from(memberships)
+      .where(eq(memberships.status, 'PENDING'))
+    expect(rows).toEqual([{ organizationId: TEST_ORGANIZATION.id }])
   })
 
   it('mantém a conta existente quando o e-mail coincide sem distinção de maiúsculas', async () => {
