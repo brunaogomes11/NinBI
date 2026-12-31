@@ -1,29 +1,49 @@
 import type { OrganizationDto } from '@ninbi/contracts'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { useLayoutEffect, useState } from 'react'
-import { Outlet, useParams } from 'react-router'
+import { Outlet, useLocation, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { useSession } from '@/features/auth/useSession'
 import { setRequestOrganization } from '@/lib/api'
 import { createQueryClient } from '@/lib/query-client'
+import { shareStorageAcross } from '@/lib/shared-storage'
 import { rememberOrganization } from './last-organization'
 import { OrganizationNotFoundPage } from './OrganizationNotFoundPage'
-import { OrganizationContext } from './organization-context'
+import { OrganizationRedirect, RedirectHome } from './OrganizationRedirect'
+import {
+  OrganizationContext,
+  openSubdomain,
+  organizationHome,
+} from './organization-context'
 
-/** `/o/:organizationSlug`: tudo abaixo age na organização da URL (TROCA-03, TROCA-04). */
+/**
+ * Tudo abaixo age na organização do endereço (TROCA-03, TROCA-04): a de `/o/<organização>` ou, com
+ * subdomínios, a do host. Os endereços da outra forma levam à que vale (SUB-03).
+ */
 export function OrganizationScope() {
   const { user } = useSession()
+  const { pathname } = useLocation()
   const { organizationSlug } = useParams()
-  const organization = user?.organizations.find(
-    (item) => item.slug === organizationSlug,
-  )
+  const subdomain = openSubdomain(user)
+  const slug = organizationSlug ?? subdomain
+  if (!slug) return <OrganizationRedirect />
+  const organization = user?.organizations.find((item) => item.slug === slug)
   if (!organization) return <OrganizationNotFoundPage />
+  if (organizationSlug && user?.siteUrl) {
+    return (
+      <RedirectHome
+        home={organizationHome(user, slug)}
+        path={pathname.slice(organizationHome(null, slug).length)}
+      />
+    )
+  }
   // A chave remonta a tela inteira na troca: nenhum estado da organização anterior passa (TROCA-02).
   return <OpenOrganization key={organization.id} organization={organization} />
 }
 
 function OpenOrganization({ organization }: { organization: OrganizationDto }) {
   const { id } = organization
+  const siteUrl = useSession().user?.siteUrl
   // Cache próprio: uma resposta atrasada da organização anterior cai no cache descartado.
   const [client] = useState(createQueryClient)
   const [ready, setReady] = useState(false)
@@ -31,13 +51,14 @@ function OpenOrganization({ organization }: { organization: OrganizationDto }) {
   // Antes de montar os filhos, para a primeira consulta já sair com a organização certa.
   useLayoutEffect(() => {
     setRequestOrganization(id)
+    shareStorageAcross(siteUrl)
     rememberOrganization(id)
     setReady(true)
     return () => {
       setRequestOrganization(null)
       toast.dismiss()
     }
-  }, [id])
+  }, [id, siteUrl])
 
   if (!ready) return null
   return (

@@ -3,12 +3,14 @@ import { Inject, Injectable } from '@nestjs/common'
 import {
   MESSAGES,
   type OrganizationDto,
+  RESERVED_SLUGS,
   type SessionUserDto,
 } from '@ninbi/contracts'
 import { and, count, eq } from 'drizzle-orm'
 import { oldestMembership } from '../auth/membership-order'
 import type { Account, SessionUser } from '../auth/session.service'
 import { AppError } from '../common/app-error'
+import { loadTenantSite } from '../config/env'
 import { type AppDatabase, SYSTEM_DB } from '../database/database.module'
 import { memberships, organizations, users } from '../database/schema'
 import { slugOf } from './slug'
@@ -48,7 +50,15 @@ export class OrganizationsService {
       )
       .orderBy(...oldestMembership)
     const { id, name, email, mustChangePassword } = account
-    return { id, name, email, mustChangePassword, organizations: rows }
+    const site = loadTenantSite()
+    return {
+      id,
+      name,
+      email,
+      mustChangePassword,
+      organizations: rows,
+      ...(site && { siteUrl: site.url }),
+    }
   }
 
   /**
@@ -58,12 +68,18 @@ export class OrganizationsService {
   async memberIn(
     account: Account,
     organizationId: string | undefined,
+    /** A organização do subdomínio aberto; precisa ser a mesma. */
+    address?: { slug: string | null },
   ): Promise<SessionUser> {
     const [member] =
       organizationId && UUID_PATTERN.test(organizationId)
         ? await this.db
-            .select({ role: memberships.role })
+            .select({ role: memberships.role, slug: organizations.slug })
             .from(memberships)
+            .innerJoin(
+              organizations,
+              eq(organizations.id, memberships.organizationId),
+            )
             .where(
               and(
                 eq(memberships.organizationId, organizationId),
@@ -72,7 +88,11 @@ export class OrganizationsService {
               ),
             )
         : []
-    if (!organizationId || !member) {
+    if (
+      !organizationId ||
+      !member ||
+      (address && address.slug !== member.slug)
+    ) {
       throw new AppError(
         404,
         'ORGANIZATION_NOT_FOUND',
@@ -133,6 +153,7 @@ async function insertWithFreeSlug(
 ): Promise<Omit<OrganizationDto, 'role'>> {
   const base = slugOf(name)
   for (let attempt = 0; attempt < SLUG_ATTEMPTS; attempt++) {
+    if (attempt === 0 && RESERVED_SLUGS.includes(base)) continue
     const slug = attempt === 0 ? base : `${base}-${randomInt(1_000, 1_000_000)}`
     const [row] = await tx
       .insert(organizations)

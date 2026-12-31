@@ -1,24 +1,29 @@
-import { Navigate, useLocation } from 'react-router'
+import { useLayoutEffect } from 'react'
+import { useLocation } from 'react-router'
 import { useSession } from '@/features/auth/useSession'
 import { preferredOrganization } from './last-organization'
 import { NoOrganizationPage } from './NoOrganizationPage'
-import { organizationHome } from './organization-context'
+import { organizationHome, useOpenHome } from './organization-context'
+
+/** Leva a `path` na página inicial dada, mantendo a busca e o fragmento do endereço aberto. */
+export function RedirectHome({ home, path }: { home: string; path: string }) {
+  const open = useOpenHome()
+  const { search, hash } = useLocation()
+  const target = `${home}${path === '/' ? '' : path}${search}${hash}`
+  useLayoutEffect(() => open(target, true), [open, target])
+  return null
+}
 
 /** Endereço sem organização, como os antigos: abre o mesmo na última usada (MIG-03). */
 export function OrganizationRedirect() {
   const { user } = useSession()
-  const { pathname, search, hash } = useLocation()
+  const { pathname } = useLocation()
   const organization = preferredOrganization(user?.organizations ?? [])
   if (!organization) return <NoOrganizationPage />
-  const path = pathname === '/' ? '' : pathname
   return (
-    <Navigate
-      to={{
-        pathname: `${organizationHome(organization.slug)}${path}`,
-        search,
-        hash,
-      }}
-      replace
+    <RedirectHome
+      home={organizationHome(user, organization.slug)}
+      path={pathname}
     />
   )
 }

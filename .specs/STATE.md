@@ -928,6 +928,14 @@
 - **Date**: 2026-12-31
 - **Status**: active
 
+### AD-163 (active)
+- **Decision**: Cada organização abre em `<slug>.<endereço do NinBI>` quando `NINBI_TENANT_SUBDOMAINS=true`; sem a variável, segue `/o/<slug>`. A sessão é um cookie do endereço principal, válido em todos os subdomínios, e a API recusa organização diferente da do host.
+- **Reason**: Pedido do usuário, como no BeBrave (SUB-01 a SUB-06). Opcional porque pede DNS e certificado curinga.
+- **Trade-off**: Dois formatos de endereço para manter; nenhum outro sistema pode usar um subdomínio do NinBI.
+- **Scope**: API, web e `docker-compose.coolify.yml`.
+- **Date**: 2026-12-31
+- **Status**: active
+
 ## Handoff
 
 - **Feature**: MVP do NinBI, oito features em `.specs/features/`, nesta ordem de dependência:

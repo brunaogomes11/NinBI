@@ -7,7 +7,6 @@ import {
 } from '@ninbi/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
-import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -26,15 +25,16 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { SESSION_QUERY_KEY } from '@/features/auth/useSession'
+import { SESSION_QUERY_KEY, useSession } from '@/features/auth/useSession'
 import { ApiError, apiFetch } from '@/lib/api'
 import { useAppQueryClient } from '@/lib/query-client'
-import { organizationHome } from './organization-context'
+import { organizationHome, useOpenHome } from './organization-context'
 
 /** "Nova organização": pede o nome, cria e abre a página inicial dela (TROCA-05). */
 export function NewOrganizationDialog({ onClose }: { onClose: () => void }) {
   const client = useAppQueryClient()
-  const navigate = useNavigate()
+  const { user } = useSession()
+  const openHome = useOpenHome()
   const form = useForm<NewOrganizationInput>({
     resolver: zodResolver(newOrganizationSchema),
     defaultValues: { name: '' },
@@ -55,7 +55,7 @@ export function NewOrganizationDialog({ onClose }: { onClose: () => void }) {
           },
       )
       onClose()
-      navigate(organizationHome(organization.slug))
+      openHome(organizationHome(user, organization.slug))
     },
     onError: (error) => {
       const nameError = error instanceof ApiError && error.fieldErrors?.name

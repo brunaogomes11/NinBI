@@ -7,7 +7,9 @@
     <title>NinBI</title>
     <script>
       try {
-        if (localStorage.getItem('ninbi-theme') !== 'light') {
+        const shared = /(?:^|; )ninbi-theme=(\w+)/.exec(document.cookie)
+        const theme = shared ? shared[1] : localStorage.getItem('ninbi-theme')
+        if (theme !== 'light') {
           document.documentElement.classList.add('dark')
         }
       } catch {

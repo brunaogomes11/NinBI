@@ -7,19 +7,14 @@ import {
   useMemo,
   useState,
 } from 'react'
+import { readShared, writeShared } from '@/lib/shared-storage'
 
 export type Theme = 'dark' | 'light'
 
 export const THEME_STORAGE_KEY = 'ninbi-theme'
 
 function readStoredTheme(): Theme {
-  try {
-    return localStorage.getItem(THEME_STORAGE_KEY) === 'light'
-      ? 'light'
-      : 'dark'
-  } catch {
-    return 'dark'
-  }
+  return readShared(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark'
 }
 
 interface ThemeContextValue {
@@ -37,11 +32,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [theme])
 
   const setTheme = useCallback((next: Theme) => {
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, next)
-    } catch {
-      // sem armazenamento, o tema vale só nesta sessão
-    }
+    writeShared(THEME_STORAGE_KEY, next)
     setThemeState(next)
   }, [])
 

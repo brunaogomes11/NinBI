@@ -82,7 +82,7 @@ export function OrganizationSwitcher({ rail }: { rail: boolean }) {
             return (
               <DropdownMenuItem key={item.id} asChild>
                 <Link
-                  to={organizationHome(item.slug)}
+                  to={organizationHome(user, item.slug)}
                   aria-current={isCurrent ? 'true' : undefined}
                 >
                   <Initials name={item.name} />

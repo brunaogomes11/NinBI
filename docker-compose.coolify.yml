@@ -6,6 +6,22 @@ services:
     pull_policy: ${NINBI_PULL_POLICY:-always}
     expose:
       - "8080"
+    # Subdomínio de cada organização. O Coolify cuida do endereço principal; estas regras valem só
+    # para *.ninbi.gomesdev.tech. O domínio fica escrito aqui porque o Coolify não troca variáveis
+    # em labels. `bebrave-dns` é o emissor com desafio DNS já configurado no proxy do servidor.
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.ninbi-tenants-http.rule=HostRegexp(`[a-z0-9-]+\\.ninbi\\.gomesdev\\.tech`)"
+      - "traefik.http.routers.ninbi-tenants-http.entrypoints=http"
+      - "traefik.http.routers.ninbi-tenants-http.middlewares=redirect-to-https"
+      - "traefik.http.routers.ninbi-tenants-http.service=ninbi-tenants"
+      - "traefik.http.routers.ninbi-tenants.rule=HostRegexp(`[a-z0-9-]+\\.ninbi\\.gomesdev\\.tech`)"
+      - "traefik.http.routers.ninbi-tenants.entrypoints=https"
+      - "traefik.http.routers.ninbi-tenants.tls=true"
+      - "traefik.http.routers.ninbi-tenants.tls.certresolver=bebrave-dns"
+      - "traefik.http.routers.ninbi-tenants.tls.domains[0].main=*.ninbi.gomesdev.tech"
+      - "traefik.http.routers.ninbi-tenants.service=ninbi-tenants"
+      - "traefik.http.services.ninbi-tenants.loadbalancer.server.port=8080"
     environment:
       DATABASE_URL: postgres://ninbi:${NINBI_POSTGRES_PASSWORD:?Defina NINBI_POSTGRES_PASSWORD}@postgres:5432/ninbi
       NINBI_ENCRYPTION_KEY: ${NINBI_ENCRYPTION_KEY:?Defina NINBI_ENCRYPTION_KEY}
@@ -22,6 +38,8 @@ services:
       NINBI_ALLOWED_PRIVATE_HOSTS: ${NINBI_ALLOWED_PRIVATE_HOSTS:-}
       # Quantas organizações cada pessoa pode criar.
       NINBI_USER_MAX_ORGS: ${NINBI_USER_MAX_ORGS:-3}
+      # true: cada organização em <nome>.<endereço do NinBI>. Pede DNS e certificado curinga.
+      NINBI_TENANT_SUBDOMAINS: ${NINBI_TENANT_SUBDOMAINS:-false}
       NINBI_ORG_MAX_MEMBERS: ${NINBI_ORG_MAX_MEMBERS:-25}
       NINBI_ORG_MAX_CONNECTIONS: ${NINBI_ORG_MAX_CONNECTIONS:-10}
       NINBI_ORG_MAX_DASHBOARDS: ${NINBI_ORG_MAX_DASHBOARDS:-100}

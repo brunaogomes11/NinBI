@@ -16,7 +16,6 @@ import { DashboardPage } from '@/features/dashboards/DashboardPage'
 import { HomePage } from '@/features/home/HomePage'
 import { InvitationPage } from '@/features/invitations/InvitationPage'
 import { AuthorizePage } from '@/features/oauth/AuthorizePage'
-import { OrganizationRedirect } from '@/features/organizations/OrganizationRedirect'
 import { OrganizationScope } from '@/features/organizations/OrganizationScope'
 import {
   SettingsIndexRedirect,
@@ -24,7 +23,7 @@ import {
 } from '@/features/settings/SettingsPage'
 import { AppShell } from '@/features/shell/AppShell'
 
-/** As páginas de uma organização, abaixo de `/o/<organização>`. */
+/** As páginas de uma organização, abaixo de `/o/<organização>` ou no subdomínio dela. */
 const PAGES: RouteObject[] = [
   { index: true, element: <HomePage /> },
   { path: 'dashboards/:dashboardId', element: <DashboardPage /> },
@@ -68,13 +67,12 @@ export const appRoutes: RouteObject[] = [
             element: <OrganizationScope />,
             children: [{ element: <AppShell />, children: PAGES }],
           },
-          // Endereços de antes da organização na URL.
-          { path: '/', element: <OrganizationRedirect /> },
+          // No subdomínio da organização; fora dele, leva à última usada.
           {
-            path: '/dashboards/:dashboardId',
-            element: <OrganizationRedirect />,
+            path: '/',
+            element: <OrganizationScope />,
+            children: [{ element: <AppShell />, children: PAGES }],
           },
-          { path: '/configuracoes/*', element: <OrganizationRedirect /> },
         ],
       },
     ],
