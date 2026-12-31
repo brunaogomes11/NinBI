@@ -33,4 +33,6 @@
 | SEG-01, ao salvar | `test/network/save-refused.spec.ts`: MCP e LLM; as conexões de banco são testadas antes de gravar |
 
 - **Os testes pegam o defeito**: tirar a conferência do IP literal, do DNS, do Neo4j ou do HTTP faz de 3 a 12 testes falharem.
+- **Achados da revisão do PR #6, corrigidos com teste**: a resolução do nome de uma instância nomeada do SQL Server ficava fora do prazo e do cancelamento; faltavam faixas de IPv6 que carregam um IPv4 (`::ffff:0:0:0/96`, Teredo).
+- **Defeito anterior, corrigido junto**: com a senha do MySQL recusada, testar a conexão ou abrir um widget esperava para sempre. `test/sources/gateways/mysql-auth.spec.ts` usa o driver real contra um servidor do protocolo.
 - **Não verificado**: redirecionamento de um SQL Server real (Azure) e a atualização no Coolify.

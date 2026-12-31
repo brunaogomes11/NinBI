@@ -28,7 +28,10 @@ describe('MySQL com senha errada', () => {
         ) => done(null, { message: ACCESS_DENIED, code: 1045 }),
       })
     })
-    await new Promise<void>((resolve) => server.listen(0, () => resolve()))
+    await new Promise<void>((resolve) => {
+      server.on('listening', () => resolve())
+      server.listen(0)
+    })
     const { _server } = server as unknown as {
       _server: { address(): AddressInfo }
     }
