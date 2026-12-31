@@ -190,6 +190,7 @@ export class MysqlGateway implements SqlGateway {
       ...mysqlConnectionOptions(cfg, opts.timeoutMs),
       stream: () => outbound.socket().connect(cfg.port, cfg.host),
     })
+    let connected = false
     await runWithDeadline(
       {
         timeoutMs: opts.timeoutMs,
@@ -197,10 +198,12 @@ export class MysqlGateway implements SqlGateway {
       },
       async () => {
         await connection.connect()
+        connected = true
         await connection.query('SELECT 1')
       },
       async (timedOut) => {
-        if (timedOut) connection.destroy()
+        // Recusada a senha, o `end()` do driver nunca responde.
+        if (timedOut || !connected) connection.destroy()
         else await connection.end()
       },
     )
@@ -274,13 +277,12 @@ export class MysqlGateway implements SqlGateway {
         // resultado; quando a leitura para em `maxRows` (ou o prazo estoura) a
         // conexão é destruída e o servidor desfaz a transação ao perdê-la, no
         // lugar do `ROLLBACK` explícito, que só vale quando o resultado acabou.
-        if (timedOut || interrupted) {
+        // Recusada a senha (`!connected`), o `end()` do driver nunca responde.
+        if (timedOut || interrupted || !connected) {
           connection.destroy()
           return
         }
-        if (connected) {
-          await connection.query('ROLLBACK').catch(() => undefined)
-        }
+        await connection.query('ROLLBACK').catch(() => undefined)
         await connection.end()
       },
     )
