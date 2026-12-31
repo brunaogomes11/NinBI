@@ -9,12 +9,7 @@ import {
   sidebarHandler,
   sidebarSaveHandler,
 } from '@/test/fixtures/dashboards'
-import {
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 const SHELL_ROUTES = [
   {
@@ -41,12 +36,7 @@ const group = (id: string, ...ids: string[]) => ({
 function open(items: SidebarDto['items'], ...extra: RequestHandler[]) {
   return renderApp('/', {
     routes: SHELL_ROUTES,
-    handlers: [
-      setupStatusHandler(false),
-      sessionHandler(makeUser()),
-      sidebarHandler(items),
-      ...extra,
-    ],
+    handlers: [sessionHandler(makeUser()), sidebarHandler(items), ...extra],
   })
 }
 

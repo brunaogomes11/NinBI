@@ -51,7 +51,7 @@ const results = async () =>
   within(await screen.findByRole('list', { name: 'Resultados da busca' }))
 
 describe('ShareSearch', () => {
-  it('SHARE-04 digitar na busca lista usuários, equipes e Todos da instalação', async () => {
+  it('SHARE-04 digitar na busca lista usuários, equipes e Todos da organização', async () => {
     const queries: string[] = []
     const { user } = open(
       sharesHandler([]),

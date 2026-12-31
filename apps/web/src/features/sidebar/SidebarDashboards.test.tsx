@@ -5,13 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { HomePage } from '@/features/home/HomePage'
 import { AppShell } from '@/features/shell/AppShell'
 import { sidebarHandler } from '@/test/fixtures/dashboards'
-import {
-  HOME,
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { HOME, makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 import { COLLAPSED_STORAGE_KEY } from './SidebarDashboards'
 
 // Rotas só com o shell: a página do dashboard ainda não existe nesta task.
@@ -63,11 +57,7 @@ const ITEMS: SidebarDto['items'] = [
 function open(handler: RequestHandler, role: Role = 'ADMIN', path = '/') {
   return renderApp(path, {
     routes: SHELL_ROUTES,
-    handlers: [
-      setupStatusHandler(false),
-      sessionHandler(makeUser({ role })),
-      handler,
-    ],
+    handlers: [sessionHandler(makeUser({ role })), handler],
   })
 }
 

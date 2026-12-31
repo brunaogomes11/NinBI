@@ -1,15 +1,10 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import {
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 function renderHome() {
   return renderApp('/', {
-    handlers: [setupStatusHandler(false), sessionHandler(makeUser())],
+    handlers: [sessionHandler(makeUser())],
   })
 }
 

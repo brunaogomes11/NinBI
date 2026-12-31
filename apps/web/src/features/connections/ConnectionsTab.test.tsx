@@ -8,7 +8,6 @@ import {
   makeUser,
   renderApp,
   sessionHandler,
-  setupStatusHandler,
   usersHandler,
 } from '@/test/renderApp'
 
@@ -17,12 +16,7 @@ function openConnections(
   role: Role = 'ADMIN',
 ) {
   return renderApp('/configuracoes/conexoes', {
-    handlers: [
-      setupStatusHandler(false),
-      sessionHandler(makeUser({ role })),
-      usersHandler(),
-      handler,
-    ],
+    handlers: [sessionHandler(makeUser({ role })), usersHandler(), handler],
   })
 }
 
@@ -34,7 +28,6 @@ describe('ConnectionsTab', () => {
     for (const role of ['ADMIN', 'EDITOR'] as const) {
       const { user, unmount } = renderApp('/', {
         handlers: [
-          setupStatusHandler(false),
           sessionHandler(makeUser({ role })),
           listHandler([
             makeConnection(),

@@ -11,13 +11,14 @@ const crypto = { encrypt: (value: string) => `cifrado:${value}` }
 
 /** Tabelas sem organização, com o motivo. Tabela nova fora daqui precisa do isolamento. */
 const GLOBAL_TABLES: Record<string, string> = {
-  installation: 'marca do primeiro acesso',
   login_throttle: 'tentativas de login, antes de haver organização',
   oauth_clients: 'aplicativo registrado, sem dono',
   oauth_codes: 'só o SYSTEM_DB lê, pelo hash',
   oauth_tokens: 'só o SYSTEM_DB lê, pelo hash',
   organizations: 'a própria organização',
+  password_resets: 'da pessoa; só o SYSTEM_DB lê',
   sessions: 'da pessoa; só o SYSTEM_DB lê',
+  signup_requests: 'cadastro ainda sem organização; só o SYSTEM_DB lê',
   users: 'da pessoa; filtrada pela participação',
 }
 
@@ -28,6 +29,7 @@ const ORGANIZATION_TABLES = [
   schema.dashboardShares,
   schema.dashboards,
   schema.dashboardTabs,
+  schema.invitations,
   schema.llmSettings,
   schema.mcpConnections,
   schema.memberships,
@@ -104,7 +106,10 @@ describe('isolamento no banco', () => {
     const own = await createUser(ctx.db, { email: 'membro-a@x.com' })
     const seen = await inA(() => rowsOf(schema.users))
     expect((seen as { id: string }[]).map((user) => user.id)).toEqual([own.id])
-    await inA(() => ctx.tenantDb.update(schema.users).set({ name: 'Trocado' }))
+    // Nem a do próprio membro: nome, e-mail e senha são da pessoa (MEMB-06).
+    await expect(
+      inA(() => ctx.tenantDb.update(schema.users).set({ name: 'Trocado' })),
+    ).rejects.toThrow()
     const [foreign] = await ctx.db
       .select()
       .from(schema.users)

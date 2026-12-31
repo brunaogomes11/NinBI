@@ -17,6 +17,7 @@ import type {
 } from 'express'
 import { Public } from '../auth/decorators'
 import { Clock } from '../common/clock'
+import { RateLimiter } from '../common/rate-limiter'
 import { enterOrganization } from '../database/tenant-context'
 import {
   OAUTH_CONFIG,
@@ -27,7 +28,6 @@ import {
   type McpAuthExtra,
   NinbiTokenVerifier,
 } from '../oauth/oauth-token-verifier'
-import { RateLimiter } from '../oauth/rate-limiter'
 import { NinbiMcpServerFactory } from './ninbi-mcp-server'
 
 export const MCP_CALLS_PER_MINUTE = 120

@@ -156,7 +156,27 @@ const ROUTES: Record<string, Coverage> = {
       },
     ],
   },
-  'POST /api/auth/register': { none: 'cria um pedido de cadastro' },
+  'POST /api/auth/signup': { none: 'só pede um link por e-mail' },
+  'POST /api/auth/signup/link': { none: 'exige o token do link' },
+  'POST /api/auth/signup/complete': { none: 'exige o token do link' },
+  'POST /api/auth/password-reset': { none: 'só pede um link por e-mail' },
+  'POST /api/auth/password-reset/link': { none: 'exige o token do link' },
+  'POST /api/auth/password-reset/complete': { none: 'exige o token do link' },
+  'GET /api/invitations': { list: true },
+  'POST /api/invitations': { none: 'só cria na organização atual' },
+  'POST /api/invitations/:id/resend': {
+    foreign: (ids) => [
+      { path: `/api/invitations/${ids.invitation}/resend`, status: 404 },
+    ],
+  },
+  'DELETE /api/invitations/:id': {
+    foreign: (ids) => [
+      { path: `/api/invitations/${ids.invitation}`, status: 404 },
+    ],
+  },
+  'POST /api/invitations/link': { none: 'exige o token do convite' },
+  'POST /api/invitations/accept': { none: 'exige o token do convite' },
+  'POST /api/invitations/signup': { none: 'exige o token do convite' },
   'POST /api/auth/login': { none: 'só a própria conta' },
   'POST /api/auth/logout': { none: 'só a própria sessão' },
   'POST /api/auth/password': { none: 'só a própria conta' },
@@ -441,9 +461,7 @@ const ROUTES: Record<string, Coverage> = {
     none: 'metadados públicos',
   },
   'ALL /mcp': { none: 'coberta ferramenta a ferramenta, abaixo' },
-  'GET /api/setup/status': { none: 'só diz se há primeiro acesso' },
   'POST /api/organizations': { none: 'só cria uma organização nova' },
-  'POST /api/setup/admin': { none: 'recusada depois do primeiro acesso' },
   'GET /api/sidebar': { list: true },
   'PUT /api/sidebar': { none: 'coberta à parte: ignora ids que não alcança' },
   'GET /api/teams': { list: true },
@@ -465,7 +483,6 @@ const ROUTES: Record<string, Coverage> = {
     foreign: (ids) => [{ path: `/api/teams/${ids.team}`, status: 404 }],
   },
   'GET /api/users': { list: true },
-  'POST /api/users': { none: 'só cria na organização atual' },
   'PATCH /api/users/:id/role': {
     foreign: (ids) => [
       {
@@ -475,27 +492,9 @@ const ROUTES: Record<string, Coverage> = {
       },
     ],
   },
-  'POST /api/users/:id/reset-password': {
-    foreign: (ids) => [
-      {
-        path: `/api/users/${ids.user}/reset-password`,
-        body: { temporaryPassword: 'Provisoria-789' },
-        status: 404,
-      },
-    ],
-  },
   'POST /api/users/:id/deactivate': {
     foreign: (ids) => [
       { path: `/api/users/${ids.user}/deactivate`, status: 404 },
-    ],
-  },
-  'POST /api/users/:id/approve-registration': {
-    foreign: (ids) => [
-      {
-        path: `/api/users/${ids.user}/approve-registration`,
-        body: { temporaryPassword: 'Provisoria-789' },
-        status: 404,
-      },
     ],
   },
   'POST /api/users/:id/reactivate': {
@@ -542,6 +541,7 @@ async function snapshotOfB(): Promise<string> {
     'dashboard_shares',
     'dashboard_tabs',
     'dashboards',
+    'invitations',
     'llm_settings',
     'mcp_connections',
     'memberships',

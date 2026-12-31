@@ -7,7 +7,6 @@ import {
   makeUser,
   noSessionHandler,
   renderApp,
-  setupStatusHandler,
   usersHandler,
 } from '@/test/renderApp'
 
@@ -21,7 +20,7 @@ function loginHandler(
   })
 }
 
-const base = [setupStatusHandler(false), noSessionHandler()]
+const base = [noSessionHandler()]
 
 async function submit(
   user: ReturnType<typeof renderApp>['user'],
@@ -35,50 +34,18 @@ async function submit(
 }
 
 describe('LoginPage', () => {
-  it('abre o cadastro pelo login e confirma que a conta ficará pendente', async () => {
-    const bodies: unknown[] = []
-    const { user, router } = renderApp('/entrar?voltar=%2Fdashboards%2Fd-1', {
-      handlers: [
-        ...base,
-        http.post('/api/auth/register', async ({ request }) => {
-          bodies.push(await request.json())
-          return new HttpResponse(null, { status: 204 })
-        }),
-      ],
-    })
+  it('CONTA-01 CONTA-07 leva a Criar conta e a Esqueci minha senha', async () => {
+    const { user, router } = renderApp('/entrar', { handlers: base })
     await user.click(await screen.findByRole('link', { name: 'Criar conta' }))
-    await user.type(screen.getByLabelText('Nome'), 'Bia')
-    await user.type(screen.getByLabelText('E-mail'), 'bia@x.com')
-    await user.click(screen.getByRole('button', { name: 'Solicitar cadastro' }))
-
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'pendente até a aprovação de um administrador',
-    )
-    expect(bodies).toEqual([
-      {
-        name: 'Bia',
-        email: 'bia@x.com',
-      },
-    ])
-    await user.click(screen.getByRole('link', { name: 'Voltar para o login' }))
-    expect(
-      await screen.findByRole('heading', { name: 'Entrar' }),
-    ).toBeInTheDocument()
-    expect(router.state.location.search).toBe('?voltar=%2Fdashboards%2Fd-1')
-  })
-
-  it('abre a recuperação de senha e volta ao login', async () => {
-    const { user } = renderApp('/entrar', { handlers: base })
+    await screen.findByRole('heading', { name: 'Criar conta' })
+    await user.click(screen.getByRole('link', { name: 'Entrar' }))
     await user.click(
-      await screen.findByRole('button', { name: 'Esqueceu a senha?' }),
+      await screen.findByRole('link', { name: 'Esqueceu a senha?' }),
     )
-    expect(
-      await screen.findByRole('dialog', { name: 'Recuperar senha' }),
-    ).toHaveAccessibleDescription(/administrador.*senha provisória/)
-    await user.click(screen.getByRole('button', { name: 'Voltar ao login' }))
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Entrar' })).toBeInTheDocument()
+    await screen.findByRole('heading', { name: 'Esqueci minha senha' })
+    expect(router.state.location.pathname).toBe('/esqueci-senha')
   })
+
   it('AUTH-01 entrar com dados corretos abre a página inicial', async () => {
     const bodies: unknown[] = []
     const { user, router } = renderApp('/entrar', {
@@ -198,7 +165,7 @@ describe('LoginPage', () => {
   })
 
   it('AUTH-08 401 leva ao login e depois do login abre a página pedida', async () => {
-    const { user, router } = renderApp('/configuracoes/usuarios', {
+    const { user, router } = renderApp('/configuracoes/membros', {
       handlers: [
         ...base,
         loginHandler(() => HttpResponse.json(makeUser())),
@@ -208,14 +175,14 @@ describe('LoginPage', () => {
 
     await screen.findByLabelText('E-mail')
     expect(router.state.location.search).toBe(
-      '?voltar=%2Fconfiguracoes%2Fusuarios',
+      '?voltar=%2Fconfiguracoes%2Fmembros',
     )
 
     await submit(user, 'ana@x.com', 'senha-correta-123')
 
     await waitFor(() =>
       expect(router.state.location.pathname).toBe(
-        `${HOME}/configuracoes/usuarios`,
+        `${HOME}/configuracoes/membros`,
       ),
     )
     expect(screen.queryByLabelText('E-mail')).not.toBeInTheDocument()

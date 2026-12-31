@@ -9,12 +9,7 @@ import {
   makeWidget,
   sidebarHandler,
 } from '@/test/fixtures/dashboards'
-import {
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 // Largura fixa de 1.200 px (jsdom): colunas de 85,33 px com margem de 16 px, passo de 101,33 px.
 const COLUMN_STEP = (1200 - 16 * 11) / 12 + 16
@@ -35,7 +30,6 @@ const dashboardWith = (...widgets: ReturnType<typeof makeWidget>[]) =>
 
 function open(path: string, dashboard: DashboardDto, puts: unknown[] = []) {
   const handlers: RequestHandler[] = [
-    setupStatusHandler(false),
     sessionHandler(makeUser()),
     sidebarHandler(),
     connectionsHandler([makeConnection({ id: 'c-1', name: 'Vendas' })]),

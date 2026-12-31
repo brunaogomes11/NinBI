@@ -7,7 +7,6 @@ import {
   makeUser,
   renderApp,
   sessionHandler,
-  setupStatusHandler,
   usersHandler,
 } from '@/test/renderApp'
 
@@ -18,7 +17,6 @@ function openSql(
   const puts: ExampleSetting[] = []
   const view = renderApp('/configuracoes/conexoes/c-1', {
     handlers: [
-      setupStatusHandler(false),
       sessionHandler(makeUser({ role })),
       usersHandler(),
       schemaHandler(schema),

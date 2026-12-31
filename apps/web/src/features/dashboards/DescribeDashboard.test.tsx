@@ -12,13 +12,7 @@ import {
   makeQueryResult,
   makeWidget,
 } from '@/test/fixtures/dashboards'
-import {
-  HOME,
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { HOME, makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 const CONNECTION_ID = '5f0c1f2e-5d2b-4a53-9a77-2f6f1d6a8c10'
 const NEW_ID = '9b1e6a6e-1b8f-4c3f-8d3e-0c6a7a5b2d11'
@@ -63,7 +57,6 @@ function open(options: {
   })
   const view = renderApp('/', {
     handlers: [
-      setupStatusHandler(false),
       sessionHandler(makeUser({ role: 'EDITOR' })),
       connectionsHandler([
         makeConnection({ id: CONNECTION_ID, name: 'Vendas' }),

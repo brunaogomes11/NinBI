@@ -10,9 +10,9 @@
 | ------ | ------- |
 | `organizations` (nova) | `id`, `name`, `slug` único, `created_at`. A fase 5 acrescenta `status` (`ACTIVE`, `SUSPENDED`, `DELETING`) e `delete_after`, junto do que os usa |
 | `memberships` (nova) | Chave `(organization_id, user_id)`; recebe `role` e `status`, que saem de `users` |
-| `invitations` (nova) | `organization_id`, `email`, `role`, `token_hash`, `expires_at`, `accepted_at` |
-| `signup_requests` (nova) | Cadastro ainda não confirmado: `name`, `email`, `organization_name`, `token_hash`, `expires_at`, `used_at`. Não guarda senha: a conta só nasce quando a pessoa a define, depois do link |
-| `password_resets` (nova) | `user_id`, `token_hash`, `expires_at`, `used_at` |
+| `invitations` (nova) | `organization_id`, `email`, `role`, `token_hash`, `invited_by`, `expires_at`. Único por organização e e-mail. Aceitar ou cancelar apaga a linha |
+| `signup_requests` (nova) | Cadastro ainda não confirmado: `name`, `email`, `organization_name`, `token_hash`, `expires_at`. Confirmar apaga a linha e os outros pedidos do mesmo e-mail. Não guarda senha: a conta só nasce quando a pessoa a define, depois do link |
+| `password_resets` (nova) | `user_id`, `token_hash`, `expires_at`. Usar apaga todos os da pessoa |
 | `users` | Fica com a identidade: nome, e-mail, senha, `must_change_password`. Toda conta já nasce confirmada |
 | `connections`, `mcp_connections`, `dashboards`, `teams`, `oauth_grants` | Ganham `organization_id not null` |
 | `llm_settings` | A chave passa de `id = 1` para `organization_id` |
@@ -105,6 +105,17 @@ Exceção: `NINBI_ALLOWED_PRIVATE_HOSTS` (nomes e redes CIDR, definida pelo oper
 `NINBI_SIGNUP_ENABLED`, `NINBI_ALLOWED_PRIVATE_HOSTS`, `NINBI_SMTP_URL`, `NINBI_MAIL_FROM`, `NINBI_PLATFORM_ADMINS`, `NINBI_ORG_MAX_MEMBERS`, `NINBI_ORG_MAX_CONNECTIONS`, `NINBI_ORG_MAX_DASHBOARDS`, `NINBI_ORG_MAX_CONCURRENT_QUERIES`, `NINBI_USER_MAX_ORGS`. O envio de e-mail pede uma dependência nova (`nodemailer`).
 
 `NINBI_MAIL_FROM=norep-ninbi@gmail.com` entra só no `.env.example`, nunca como padrão no código: a conta ainda não existe e, até ser criada, o endereço pode ser de outra pessoa. Com Gmail, o SMTP exige a conta criada, verificação em duas etapas e uma senha de app, e há limite diário de envio. Antes de abrir ao público, vale trocar por um domínio próprio, para os e-mails não caírem no spam.
+
+## Conta e e-mail (fase 3)
+
+- **Resposta antes do trabalho.** Pedir conta ou link de senha responde 204 e só depois consulta o banco e envia o e-mail. Nem o tempo nem a falha do SMTP dizem se o e-mail tem conta.
+- **Token no fragmento.** Os links são `/cadastro/senha#…`, `/nova-senha#…` e `/convite#…`: o que vem depois do `#` não chega ao servidor nem aos logs. A tela manda o token no corpo.
+- **Link gasto dentro da transação.** O uso é o `DELETE … RETURNING` da linha; de dois envios simultâneos, só um cria a conta.
+- **Texto de terceiros só no convite.** Os e-mails de cadastro e senha não levam nome nem organização, porque qualquer um digita qualquer endereço.
+- **Limites além da spec**: 5 e-mails por hora para o mesmo endereço, sem aviso a quem pede, e 30 convites por hora por organização. Ficam em memória, por processo.
+- **Cadastro fechado por padrão.** Sem `NINBI_SIGNUP_ENABLED`, vale `false`. O `docker-compose.yml` local usa `true`, com uma caixa de e-mail de teste.
+- **MCP ligado em toda instalação**, porque `NINBI_PUBLIC_URL` passou a ser obrigatória. Um aplicativo continua precisando da autorização de cada pessoa.
+- **Autorizar um aplicativo durante a troca da senha.** A autorização trava a conta e confere a sessão na mesma transação; a troca de senha encerra sessões e aplicativos na dela. Qualquer que termine antes, nenhuma autorização sobrevive.
 
 ## Relação com as outras specs
 

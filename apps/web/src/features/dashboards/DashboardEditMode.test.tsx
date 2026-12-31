@@ -9,13 +9,7 @@ import {
   makeWidget,
   sidebarHandler,
 } from '@/test/fixtures/dashboards'
-import {
-  HOME,
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { HOME, makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 const connections = connectionsHandler([
   makeConnection({ id: 'c-1', name: 'Vendas' }),
@@ -55,7 +49,6 @@ function open(
   return renderApp(path, {
     handlers: [
       ...handlers,
-      setupStatusHandler(false),
       sessionHandler(makeUser()),
       sidebarHandler([
         {

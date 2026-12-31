@@ -1,20 +1,9 @@
-import { randomUUID } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
-import {
-  MESSAGES,
-  type NewUserInput,
-  type Role,
-  type UserDto,
-} from '@ninbi/contracts'
-import { and, eq, ne, sql } from 'drizzle-orm'
-import { AccountPasswordService } from '../auth/account-password.service'
-import { PasswordHasher } from '../auth/password-hasher'
-import { SessionService } from '../auth/session.service'
+import { MESSAGES, type Role, type UserDto } from '@ninbi/contracts'
+import { and, eq, sql } from 'drizzle-orm'
 import { AppError } from '../common/app-error'
 import { type AppDatabase, DB } from '../database/database.module'
-import { isUniqueViolation } from '../database/pg-errors'
 import { type Membership, memberships, users } from '../database/schema'
-import { currentOrganizationId } from '../database/tenant-context'
 import { OAuthGrantsService } from '../oauth/oauth-grants.service'
 
 const UUID_PATTERN =
@@ -38,11 +27,7 @@ const memberColumns = {
 export class UsersService {
   constructor(
     @Inject(DB) private readonly db: AppDatabase,
-    @Inject(PasswordHasher) private readonly hasher: PasswordHasher,
-    @Inject(SessionService) private readonly sessions: SessionService,
     @Inject(OAuthGrantsService) private readonly grants: OAuthGrantsService,
-    @Inject(AccountPasswordService)
-    private readonly passwords: AccountPasswordService,
   ) {}
 
   async list(): Promise<UserDto[]> {
@@ -61,31 +46,6 @@ export class UsersService {
     const [row] = await this.members().where(eq(users.id, id))
     if (!row) throw notFound()
     return row
-  }
-
-  async create(input: NewUserInput): Promise<UserDto> {
-    const passwordHash = await this.hasher.hash(input.temporaryPassword)
-    // O id nasce aqui: o banco só mostra a conta a esta organização depois da participação.
-    const id = randomUUID()
-    try {
-      await this.db.transaction(async (tx) => {
-        await tx.insert(users).values({
-          id,
-          name: input.name,
-          email: input.email,
-          passwordHash,
-          mustChangePassword: true,
-        })
-        await tx.insert(memberships).values({ userId: id, role: input.role })
-      })
-      return await this.member(id)
-    } catch (error) {
-      // O índice único em lower(email) decide a corrida entre dois cadastros iguais.
-      if (isUniqueViolation(error)) {
-        throw new AppError(409, 'EMAIL_TAKEN', MESSAGES.emailTaken)
-      }
-      throw error
-    }
   }
 
   async changeRole(id: string, role: Role): Promise<UserDto> {
@@ -109,29 +69,9 @@ export class UsersService {
     const [updated] = await this.db
       .update(memberships)
       .set({ status: 'ACTIVE', updatedAt: sql`now()` })
-      .where(and(eq(memberships.userId, id), ne(memberships.status, 'PENDING')))
+      .where(eq(memberships.userId, id))
       .returning()
-    if (!updated) {
-      await this.member(id) // 404 quando não é membro
-      throw new AppError(
-        409,
-        'REGISTRATION_STATUS_CONFLICT',
-        'Aprove o cadastro com uma senha provisória',
-      )
-    }
-    return this.member(id)
-  }
-
-  async approveRegistration(
-    id: string,
-    temporaryPassword: string,
-  ): Promise<UserDto> {
-    const organizationId = currentOrganizationId()
-    if (!organizationId || !UUID_PATTERN.test(id)) throw notFound()
-    const passwordHash = await this.hasher.hash(temporaryPassword)
-    await this.passwords.approve(organizationId, id, passwordHash)
-    // Uma sessão de antes da aprovação não é de quem recebeu a senha provisória.
-    await this.sessions.revokeAllForUser(id)
+    if (!updated) throw notFound()
     return this.member(id)
   }
 
@@ -159,13 +99,6 @@ export class UsersService {
         .where(eq(memberships.userId, id))
         .for('update')
       if (!target) throw notFound()
-      if (target.status === 'PENDING') {
-        throw new AppError(
-          409,
-          'REGISTRATION_STATUS_CONFLICT',
-          'Aprove o cadastro com uma senha provisória',
-        )
-      }
 
       const isActiveAdmin = activeAdmins.some((admin) => admin.id === id)
       if (isActiveAdmin && removesAdmin() && activeAdmins.length <= 1) {
@@ -177,15 +110,5 @@ export class UsersService {
         .where(eq(memberships.userId, id))
     })
     return this.member(id)
-  }
-
-  async resetPassword(id: string, temporaryPassword: string): Promise<void> {
-    const organizationId = currentOrganizationId()
-    if (!organizationId || !UUID_PATTERN.test(id)) throw notFound()
-    const passwordHash = await this.hasher.hash(temporaryPassword)
-    await this.passwords.setTemporary(organizationId, id, passwordHash)
-    await this.sessions.revokeAllForUser(id)
-    // A senha provisória vale como troca de senha: os aplicativos autorizados caem (AD-148).
-    await this.grants.revokeAllForUser(id)
   }
 }

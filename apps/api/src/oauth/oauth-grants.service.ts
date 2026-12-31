@@ -13,6 +13,9 @@ import {
   users,
 } from '../database/schema'
 
+/** O banco ou uma transação já aberta nele. */
+type GrantsDatabase = Pick<AppDatabase, 'select' | 'transaction'>
+
 /** Aplicativos autorizados: listar e revogar (MCPS-07, MCPS-08). */
 @Injectable()
 export class OAuthGrantsService {
@@ -73,8 +76,11 @@ export class OAuthGrantsService {
   }
 
   /** Marca o grant como revogado e apaga seus tokens e códigos: vale na chamada seguinte. */
-  async revokeGrant(grantId: string): Promise<void> {
-    await this.system.transaction(async (tx) => {
+  async revokeGrant(
+    grantId: string,
+    db: Pick<AppDatabase, 'transaction'> = this.system,
+  ): Promise<void> {
+    await db.transaction(async (tx) => {
       await tx
         .update(oauthGrants)
         .set({ revokedAt: this.clock.now() })
@@ -85,8 +91,11 @@ export class OAuthGrantsService {
   }
 
   /** Em todas as organizações: para quando a senha da conta muda (AD-148). */
-  async revokeAllForUser(userId: string): Promise<void> {
-    await this.revokeAllIn(this.system, userId)
+  async revokeAllForUser(
+    userId: string,
+    db: GrantsDatabase = this.system,
+  ): Promise<void> {
+    await this.revokeAllIn(db, userId, db)
   }
 
   /** Só nesta organização: para quando a pessoa é desativada nela (MEMB-04). */
@@ -94,11 +103,15 @@ export class OAuthGrantsService {
     await this.revokeAllIn(this.db, userId)
   }
 
-  private async revokeAllIn(db: AppDatabase, userId: string): Promise<void> {
-    const rows = await db
+  private async revokeAllIn(
+    from: Pick<AppDatabase, 'select'>,
+    userId: string,
+    db?: GrantsDatabase,
+  ): Promise<void> {
+    const rows = await from
       .select({ id: oauthGrants.id })
       .from(oauthGrants)
       .where(and(eq(oauthGrants.userId, userId), isNull(oauthGrants.revokedAt)))
-    for (const row of rows) await this.revokeGrant(row.id)
+    for (const row of rows) await this.revokeGrant(row.id, db)
   }
 }

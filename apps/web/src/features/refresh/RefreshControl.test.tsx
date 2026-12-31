@@ -8,12 +8,7 @@ import {
   makeQueryResult,
   makeWidget,
 } from '@/test/fixtures/dashboards'
-import {
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 function dashboardWith(overrides: Partial<DashboardDto> = {}) {
   return makeDashboard({
@@ -38,7 +33,6 @@ function open(
 ) {
   return renderApp(path, {
     handlers: [
-      setupStatusHandler(false),
       sessionHandler(makeUser()),
       connectionsHandler(),
       http.post('/api/dashboards/d-1/query', () =>

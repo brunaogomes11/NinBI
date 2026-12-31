@@ -7,7 +7,6 @@ import {
   noSessionHandler,
   renderApp,
   sessionHandler,
-  setupStatusHandler,
   usersHandler,
 } from './renderApp'
 
@@ -70,7 +69,6 @@ function expectPortugueseOnly() {
 
 const admin = makeUser()
 const listHandlers = [
-  setupStatusHandler(false),
   sessionHandler(admin),
   usersHandler([
     makeUserRow(),
@@ -92,17 +90,23 @@ const listHandlers = [
 
 describe('interface em português', () => {
   it('SHELL-09 telas não mostram rótulos em inglês', async () => {
-    // primeiro acesso
-    const setup = renderApp('/primeiro-acesso', {
-      handlers: [setupStatusHandler(true), noSessionHandler()],
-    })
-    await screen.findByRole('heading', { name: 'Criar administrador' })
-    expectPortugueseOnly()
-    setup.unmount()
+    // telas de conta, sem sessão
+    for (const [path, title] of [
+      ['/cadastro', 'Criar conta'],
+      ['/cadastro/senha', 'Este link não vale mais'],
+      ['/esqueci-senha', 'Esqueci minha senha'],
+      ['/nova-senha', 'Este link não vale mais'],
+      ['/convite', 'Este link não vale mais'],
+    ] as const) {
+      const page = renderApp(path, { handlers: [noSessionHandler()] })
+      await screen.findByRole('heading', { name: title })
+      expectPortugueseOnly()
+      page.unmount()
+    }
 
     // entrar
     const login = renderApp('/entrar', {
-      handlers: [setupStatusHandler(false), noSessionHandler()],
+      handlers: [noSessionHandler()],
     })
     await screen.findByRole('heading', { name: 'Entrar' })
     expectPortugueseOnly()
@@ -110,21 +114,15 @@ describe('interface em português', () => {
 
     // definir nova senha
     const initial = renderApp('/definir-senha', {
-      handlers: [
-        setupStatusHandler(false),
-        sessionHandler(makeUser({ mustChangePassword: true })),
-      ],
+      handlers: [sessionHandler(makeUser({ mustChangePassword: true }))],
     })
     await screen.findByRole('heading', { name: 'Definir nova senha' })
     expectPortugueseOnly()
     initial.unmount()
 
     // página sem permissão
-    const forbidden = renderApp('/configuracoes/usuarios', {
-      handlers: [
-        setupStatusHandler(false),
-        sessionHandler(makeUser({ role: 'VIEWER' })),
-      ],
+    const forbidden = renderApp('/configuracoes/membros', {
+      handlers: [sessionHandler(makeUser({ role: 'VIEWER' }))],
     })
     await screen.findByText('Você não tem permissão para acessar esta página')
     expectPortugueseOnly()
@@ -132,7 +130,7 @@ describe('interface em português', () => {
 
     // página inicial, com o menu do usuário e o diálogo de alterar senha
     const home = renderApp('/', {
-      handlers: [setupStatusHandler(false), sessionHandler(admin)],
+      handlers: [sessionHandler(admin)],
     })
     await screen.findByRole('heading', { name: 'Nenhum dashboard ainda' })
     expectPortugueseOnly()
@@ -146,13 +144,13 @@ describe('interface em português', () => {
     expectPortugueseOnly()
     home.unmount()
 
-    // configurações / usuários: lista, diálogo de novo usuário e menu da linha
-    const users = renderApp('/configuracoes/usuarios', {
+    // configurações / usuários: lista, diálogo de convidar e menu da linha
+    const users = renderApp('/configuracoes/membros', {
       handlers: listHandlers,
     })
     await screen.findByText('Bruno Lima')
     expectPortugueseOnly()
-    await users.user.click(screen.getByRole('button', { name: 'Novo usuário' }))
+    await users.user.click(screen.getByRole('button', { name: 'Convidar' }))
     await screen.findByRole('dialog')
     expectPortugueseOnly()
     await users.user.click(screen.getByRole('combobox', { name: 'Papel' }))
@@ -160,8 +158,8 @@ describe('interface em português', () => {
     expectPortugueseOnly()
     users.unmount()
 
-    // ações por usuário: menu, alterar papel, redefinir senha e desativar
-    const rows = renderApp('/configuracoes/usuarios', {
+    // ações por usuário: menu, alterar papel e desativar
+    const rows = renderApp('/configuracoes/membros', {
       handlers: listHandlers,
     })
     await rows.user.click(
@@ -179,15 +177,6 @@ describe('interface em português', () => {
       await screen.findByRole('button', { name: 'Ações de Bruno Lima' }),
     )
     await rows.user.click(
-      await screen.findByRole('menuitem', { name: 'Redefinir senha' }),
-    )
-    await screen.findByRole('dialog')
-    expectPortugueseOnly()
-    await rows.user.keyboard('{Escape}')
-    await rows.user.click(
-      await screen.findByRole('button', { name: 'Ações de Bruno Lima' }),
-    )
-    await rows.user.click(
       await screen.findByRole('menuitem', { name: 'Desativar' }),
     )
     await screen.findByRole('alertdialog')
@@ -195,9 +184,8 @@ describe('interface em português', () => {
     rows.unmount()
 
     // erro ao carregar a lista
-    const failed = renderApp('/configuracoes/usuarios', {
+    const failed = renderApp('/configuracoes/membros', {
       handlers: [
-        setupStatusHandler(false),
         sessionHandler(admin),
         http.get('/api/users', () =>
           HttpResponse.json(
@@ -207,7 +195,7 @@ describe('interface em português', () => {
         ),
       ],
     })
-    await screen.findByText('Não foi possível carregar os usuários')
+    await screen.findByText('Não foi possível carregar os membros')
     expectPortugueseOnly()
     failed.unmount()
   })

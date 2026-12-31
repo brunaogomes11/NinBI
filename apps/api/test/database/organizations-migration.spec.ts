@@ -11,7 +11,7 @@ const LEGACY = `
 insert into users (id, name, email, password_hash, role, status) values
   ('${id(1)}', 'Ana', 'ana@x.com', 'h', 'ADMIN', 'ACTIVE'),
   ('${id(2)}', 'Bia', 'bia@x.com', 'h', 'EDITOR', 'DISABLED'),
-  ('${id(3)}', 'Caio', 'caio@x.com', '', 'VIEWER', 'PENDING');
+  ('${id(3)}', 'Caio', 'caio@x.com', 'h', 'VIEWER', 'DISABLED');
 insert into sessions (token_hash, user_id, created_at, last_used_at) values ('s', '${id(1)}', now(), now());
 insert into connections (id, name, uri, username, password_encrypted) values ('${id(10)}', 'Vendas', 'neo4j://h', 'u', 'p');
 insert into connection_schemas values ('${id(10)}', now(), '{}');
@@ -95,7 +95,7 @@ describe('migração para organizações', () => {
     expect(members).toEqual([
       { userId: id(1), role: 'ADMIN', status: 'ACTIVE' },
       { userId: id(2), role: 'EDITOR', status: 'DISABLED' },
-      { userId: id(3), role: 'VIEWER', status: 'PENDING' },
+      { userId: id(3), role: 'VIEWER', status: 'DISABLED' },
     ])
     // Cada linha continua igual, só com a organização a mais.
     const sorted = (rows: Record<string, unknown>[]) =>
@@ -122,7 +122,7 @@ describe('migração para organizações', () => {
     }
   })
 
-  it('MIG-01 instalação nova não ganha organização: ela nasce no primeiro acesso', async () => {
+  it('MIG-01 instalação nova não ganha organização: ela nasce no cadastro', async () => {
     const { db, client, migrateAll } = await createDbBefore(TAG)
     close = () => client.close()
     await migrateAll()

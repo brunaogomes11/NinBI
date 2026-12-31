@@ -9,12 +9,7 @@ import {
   makeWidget,
   sidebarHandler,
 } from '@/test/fixtures/dashboards'
-import {
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 const FILTERS: DashboardFilter[] = [
   {
@@ -55,7 +50,6 @@ function open(type: ConnectionType, query: string | null) {
   })
   const app = renderApp('/dashboards/d-1?editar=1', {
     handlers: [
-      setupStatusHandler(false),
       sessionHandler(makeUser()),
       sidebarHandler(),
       connectionsHandler([makeConnection({ id: 'c-1', type })]),

@@ -1,10 +1,9 @@
 import { can, type Permission } from '@ninbi/contracts'
-import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router'
+import { Navigate, Outlet, useLocation } from 'react-router'
 import { useMember } from '@/features/organizations/organization-context'
 import { ForbiddenPage } from './ForbiddenPage'
-import { loginPathFor, safeRedirectTarget } from './redirect'
+import { loginPathFor, useRedirectTarget } from './redirect'
 import { useSession } from './useSession'
-import { useSetupStatus } from './useSetupStatus'
 
 function QueryFailure({ message }: { message: string }) {
   return (
@@ -14,32 +13,14 @@ function QueryFailure({ message }: { message: string }) {
   )
 }
 
-/** Sem nenhum usuário, tudo leva ao primeiro acesso. */
-export function RequireSetupDone() {
-  const { needsSetup, isLoading, error } = useSetupStatus()
-  if (isLoading) return null
-  if (error) return <QueryFailure message={error.message} />
-  if (needsSetup) return <Navigate to="/primeiro-acesso" replace />
-  return <Outlet />
-}
-
-/** O primeiro acesso só existe enquanto não há usuário. */
-export function RequireSetupPending() {
-  const { needsSetup, isLoading, error } = useSetupStatus()
-  if (isLoading) return null
-  if (error) return <QueryFailure message={error.message} />
-  if (!needsSetup) return <Navigate to="/entrar" replace />
-  return <Outlet />
-}
-
 /** Quem já tem sessão não vê o login: segue para `voltar` ou para a página inicial. */
 export function RedirectIfAuthenticated() {
   const { user, isLoading, error } = useSession()
-  const [params] = useSearchParams()
+  const target = useRedirectTarget()
   if (isLoading) return null
   if (error) return <QueryFailure message={error.message} />
   if (user) {
-    return <Navigate to={safeRedirectTarget(params.get('voltar'))} replace />
+    return <Navigate to={target} replace />
   }
   return <Outlet />
 }

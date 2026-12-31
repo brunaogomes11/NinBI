@@ -7,12 +7,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http, type RequestHandler } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { RAIL_STORAGE_KEY } from '@/features/shell/useSidebarRail'
-import {
-  makeOrganization,
-  makeUser,
-  renderApp,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { makeOrganization, makeUser, renderApp } from '@/test/renderApp'
 import { server } from '@/test/server'
 import { LAST_ORGANIZATION_KEY } from './last-organization'
 
@@ -42,7 +37,6 @@ function openApp(
   const view = renderApp(path, {
     handlers: [
       ...handlers,
-      setupStatusHandler(false),
       http.get('/api/auth/me', () => HttpResponse.json(session)),
       http.get('/api/sidebar', async ({ request }) => {
         const id = request.headers.get(ORGANIZATION_HEADER)

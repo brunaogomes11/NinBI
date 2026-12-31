@@ -8,6 +8,7 @@ const ORGANIZATION_TABLES = [
   'dashboard_shares',
   'dashboard_tabs',
   'dashboards',
+  'invitations',
   'llm_settings',
   'mcp_connections',
   'memberships',
@@ -46,6 +47,7 @@ END $$`
 export const GRANT_APP_ROLE = [
   `GRANT USAGE ON SCHEMA public TO ${APP_ROLE}`,
   `GRANT SELECT, INSERT, UPDATE, DELETE ON ${ORGANIZATION_TABLES.join(', ')} TO ${APP_ROLE}`,
-  `GRANT SELECT, INSERT, UPDATE ON users TO ${APP_ROLE}`,
-  `GRANT SELECT ON organizations, oauth_clients TO ${APP_ROLE}`,
+  // Nome, e-mail e senha são da pessoa: nenhuma organização os muda (MEMB-06).
+  `REVOKE INSERT, UPDATE ON users FROM ${APP_ROLE}`,
+  `GRANT SELECT ON users, organizations, oauth_clients TO ${APP_ROLE}`,
 ]

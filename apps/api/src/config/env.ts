@@ -115,22 +115,107 @@ const maxOrganizationsSchema = z.object({
   NINBI_USER_MAX_ORGS: z.coerce.number().int().positive().default(3),
 })
 
-const envSchema = z.object({
-  PORT: z.coerce.number().int().positive().default(8080),
-  DATABASE_URL: z.string().min(1),
-  NINBI_ENCRYPTION_KEY: z.string().min(1),
-  NINBI_COOKIE_SECURE: z
-    .enum(['true', 'false'])
+const EMAIL = z.email()
+
+/** `endereco@exemplo.com` ou `Nome <endereco@exemplo.com>`. */
+function isSender(value: string): boolean {
+  const address = /^[^<>]*<([^<>]+)>$/.exec(value)?.[1] ?? value
+  return EMAIL.safeParse(address).success
+}
+
+function isSmtpUrl(value: string): boolean {
+  try {
+    const url = new URL(value)
+    return /^smtps?:$/.test(url.protocol) && url.hostname !== ''
+  } catch {
+    return false
+  }
+}
+
+/** Texto obrigatório: ausente e vazio, como o compose repassa, dizem a mesma coisa (SEG-06). */
+const required = (name: string, hint: string) =>
+  z
+    .string()
+    .optional()
+    .transform((value) => value?.trim() ?? '')
+    .refine((value) => value !== '', `${name} não definida: ${hint}`)
+
+/** Servidor e remetente dos e-mails de cadastro, convite e senha (SEG-06). */
+const mailSchema = z.object({
+  NINBI_SMTP_URL: required(
+    'NINBI_SMTP_URL',
+    'informe o servidor de e-mail (ex.: smtps://usuario:senha@smtp.exemplo.com:465)',
+  ).refine(
+    (value) => value === '' || isSmtpUrl(value),
+    // Sem repetir o valor: ele leva a senha.
+    'NINBI_SMTP_URL deve começar com smtp:// ou smtps:// e ter o servidor',
+  ),
+  NINBI_MAIL_FROM: required(
+    'NINBI_MAIL_FROM',
+    'informe o remetente dos e-mails',
+  ).refine(
+    (value) => value === '' || isSender(value),
+    'NINBI_MAIL_FROM deve ser um e-mail ou Nome <e-mail>',
+  ),
+})
+
+const signupConfigSchema = z.object({
+  /** Fechado até o operador abrir: deixar estranhos criarem conta é decisão dele. */
+  NINBI_SIGNUP_ENABLED: z
+    .enum(['true', 'false', ''], 'NINBI_SIGNUP_ENABLED deve ser true ou false')
     .default('false')
     .transform((value) => value === 'true'),
-  WEB_DIST_DIR: z.string().min(1).optional(),
-  ...queryLimitsSchema.shape,
-  ...mapConfigSchema.shape,
-  ...publicUrlSchema.shape,
-  ...trustProxySchema.shape,
-  ...allowedPrivateHostsSchema.shape,
-  ...maxOrganizationsSchema.shape,
+  NINBI_PLATFORM_ADMINS: z
+    .string()
+    .default('')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((entry) => entry.trim().toLowerCase())
+        .filter(Boolean),
+    )
+    .refine(
+      (entries) => entries.every((entry) => EMAIL.safeParse(entry).success),
+      'NINBI_PLATFORM_ADMINS deve ser uma lista de e-mails separados por vírgula',
+    ),
 })
+
+const PUBLIC_URL_MISSING =
+  'NINBI_PUBLIC_URL não definida: informe o endereço do NinBI, usado nos links dos e-mails (ex.: https://bi.empresa.com)'
+
+const envSchema = z
+  .object({
+    PORT: z.coerce.number().int().positive().default(8080),
+    DATABASE_URL: z.string().min(1),
+    NINBI_ENCRYPTION_KEY: z.string().min(1),
+    NINBI_COOKIE_SECURE: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
+    WEB_DIST_DIR: z.string().min(1).optional(),
+    ...queryLimitsSchema.shape,
+    ...mapConfigSchema.shape,
+    ...publicUrlSchema.shape,
+    ...trustProxySchema.shape,
+    ...allowedPrivateHostsSchema.shape,
+    ...maxOrganizationsSchema.shape,
+    ...mailSchema.shape,
+    ...signupConfigSchema.shape,
+  })
+  .superRefine((env, ctx) => {
+    if (env.NINBI_PUBLIC_URL === null) {
+      ctx.addIssue({ code: 'custom', message: PUBLIC_URL_MISSING })
+    } else if (
+      env.NINBI_PUBLIC_URL.startsWith('https:') &&
+      !env.NINBI_COOKIE_SECURE
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        message:
+          'NINBI_COOKIE_SECURE deve ser true quando NINBI_PUBLIC_URL é https',
+      })
+    }
+  })
 
 export type Env = z.infer<typeof envSchema>
 
@@ -153,7 +238,15 @@ export function loadEncryptionKey(
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   loadEncryptionKey(source)
-  return envSchema.parse(source)
+  const parsed = envSchema.safeParse(source)
+  if (parsed.success) return parsed.data
+  throw new Error(
+    parsed.error.issues
+      .map(({ path, message, code }) =>
+        code === 'custom' ? message : `${path.join('.')}: ${message}`,
+      )
+      .join('\n'),
+  )
 }
 
 /** Prazo e limite de linhas das consultas; lê só as duas variáveis, sem exigir o resto do ambiente. */
@@ -205,4 +298,28 @@ export function loadMaxOrganizationsPerUser(
   source: NodeJS.ProcessEnv = process.env,
 ): number {
   return maxOrganizationsSchema.parse(source).NINBI_USER_MAX_ORGS
+}
+
+export function loadMailConfig(source: NodeJS.ProcessEnv = process.env): {
+  smtpUrl: string
+  from: string
+} {
+  const env = mailSchema.parse(source)
+  return { smtpUrl: env.NINBI_SMTP_URL, from: env.NINBI_MAIL_FROM }
+}
+
+/** Endereço dos links e quem pode criar conta (CONTA-09). */
+export function loadAccountConfig(source: NodeJS.ProcessEnv = process.env): {
+  publicUrl: string
+  signupEnabled: boolean
+  platformAdmins: string[]
+} {
+  const publicUrl = loadPublicUrl(source)
+  if (!publicUrl) throw new Error(PUBLIC_URL_MISSING)
+  const env = signupConfigSchema.parse(source)
+  return {
+    publicUrl,
+    signupEnabled: env.NINBI_SIGNUP_ENABLED,
+    platformAdmins: env.NINBI_PLATFORM_ADMINS,
+  }
 }

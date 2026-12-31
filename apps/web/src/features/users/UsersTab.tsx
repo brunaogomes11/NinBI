@@ -14,10 +14,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { InvitationsSection } from '@/features/invitations/InvitationsSection'
+import { InviteDialog } from '@/features/invitations/InviteDialog'
 import { TopBarAction } from '@/features/shell/TopBar'
 import { TeamsSection } from '@/features/teams/TeamsSection'
 import { apiFetch } from '@/lib/api'
-import { NewUserDialog } from './NewUserDialog'
 import { USERS_QUERY_KEY } from './queryKeys'
 import { UserRowActions } from './UserRowActions'
 
@@ -28,13 +29,13 @@ function StatusBadge({ status }: { status: UserDto['status'] }) {
     <Badge variant="secondary">Ativo</Badge>
   ) : (
     <Badge variant="outline" className="text-muted-foreground">
-      {status === 'PENDING' ? 'Aguardando aprovação' : 'Desativado'}
+      Desativado
     </Badge>
   )
 }
 
 export function UsersTab() {
-  const [newUserOpen, setNewUserOpen] = useState(false)
+  const [inviting, setInviting] = useState(false)
   const users = useQuery({
     queryKey: USERS_QUERY_KEY,
     queryFn: () => apiFetch<UserDto[]>('/api/users'),
@@ -45,14 +46,14 @@ export function UsersTab() {
       <TopBarAction>
         <Button
           type="button"
-          onClick={() => setNewUserOpen(true)}
+          onClick={() => setInviting(true)}
           className="bg-[image:var(--gradient-brand)] text-primary-foreground"
         >
           <Plus aria-hidden="true" />
-          Novo usuário
+          Convidar
         </Button>
       </TopBarAction>
-      <NewUserDialog open={newUserOpen} onOpenChange={setNewUserOpen} />
+      {inviting && <InviteDialog onClose={() => setInviting(false)} />}
       {users.isError ? (
         <Card className="items-start gap-3 rounded-card p-6">
           <p role="alert" className="text-destructive">
@@ -109,6 +110,7 @@ export function UsersTab() {
           </Table>
         </Card>
       )}
+      <InvitationsSection />
       <TeamsSection />
     </>
   )

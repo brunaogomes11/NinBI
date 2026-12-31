@@ -1,20 +1,13 @@
 import { screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { describe, expect, it } from 'vitest'
-import {
-  HOME,
-  makeUser,
-  noSessionHandler,
-  renderApp,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { HOME, makeUser, noSessionHandler, renderApp } from '@/test/renderApp'
 
 describe('InitialPasswordPage', () => {
   it('USR-06 login com senha provisória exige nova senha antes da página inicial', async () => {
     const bodies: unknown[] = []
     const { user, router } = renderApp('/entrar', {
       handlers: [
-        setupStatusHandler(false),
         noSessionHandler(),
         http.post('/api/auth/login', () =>
           HttpResponse.json(makeUser({ mustChangePassword: true })),
@@ -33,7 +26,7 @@ describe('InitialPasswordPage', () => {
       await screen.findByRole('heading', { name: 'Definir nova senha' }),
     ).toBeInTheDocument()
 
-    await router.navigate('/configuracoes/usuarios')
+    await router.navigate('/configuracoes/membros')
     await waitFor(() =>
       expect(router.state.location.pathname).toBe('/definir-senha'),
     )

@@ -2,17 +2,11 @@ import { MESSAGES } from '@ninbi/contracts'
 import { screen } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { describe, expect, it } from 'vitest'
-import {
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 async function openDialog(bodies: unknown[], status = 204) {
   const view = renderApp('/', {
     handlers: [
-      setupStatusHandler(false),
       sessionHandler(makeUser()),
       http.post('/api/auth/password', async ({ request }) => {
         bodies.push(await request.json())

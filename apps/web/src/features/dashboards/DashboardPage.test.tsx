@@ -9,13 +9,7 @@ import {
   sidebarHandler,
 } from '@/test/fixtures/dashboards'
 import { trackQueryClients } from '@/test/query-clients'
-import {
-  HOME,
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { HOME, makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 const widget1 = makeWidget({ id: 'w-1', title: 'Vendas por loja' })
 const widget2 = makeWidget({ id: 'w-2', title: 'Estoque por depósito' })
@@ -60,11 +54,7 @@ function runHandler(
 
 function open(path: string, ...handlers: RequestHandler[]) {
   return renderApp(path, {
-    handlers: [
-      setupStatusHandler(false),
-      sessionHandler(makeUser()),
-      ...handlers,
-    ],
+    handlers: [sessionHandler(makeUser()), ...handlers],
   })
 }
 

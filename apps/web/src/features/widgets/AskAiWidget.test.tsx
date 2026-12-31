@@ -9,12 +9,7 @@ import {
   makeQueryResult,
   sidebarHandler,
 } from '@/test/fixtures/dashboards'
-import {
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 const URL_PATH = '/api/dashboards/d-1/ai/widget'
 const encoder = new TextEncoder()
@@ -68,7 +63,6 @@ function open(
   return renderApp(options.path ?? '/dashboards/d-1?editar=1', {
     handlers: [
       ...handlers,
-      setupStatusHandler(false),
       sessionHandler(makeUser({ role: options.role ?? 'ADMIN' })),
       sidebarHandler([
         {

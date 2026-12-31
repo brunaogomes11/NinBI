@@ -9,7 +9,13 @@ services:
     environment:
       DATABASE_URL: postgres://ninbi:${NINBI_POSTGRES_PASSWORD:?Defina NINBI_POSTGRES_PASSWORD}@postgres:5432/ninbi
       NINBI_ENCRYPTION_KEY: ${NINBI_ENCRYPTION_KEY:?Defina NINBI_ENCRYPTION_KEY}
-      NINBI_PUBLIC_URL: ${NINBI_PUBLIC_URL:-}
+      # Endereço dos links nos e-mails; também liga o servidor MCP.
+      NINBI_PUBLIC_URL: ${NINBI_PUBLIC_URL:?Defina NINBI_PUBLIC_URL com o endereço do NinBI, como https://bi.empresa.com}
+      NINBI_SMTP_URL: ${NINBI_SMTP_URL:?Defina NINBI_SMTP_URL com o servidor de e-mail}
+      NINBI_MAIL_FROM: ${NINBI_MAIL_FROM:?Defina NINBI_MAIL_FROM com o remetente dos e-mails}
+      # false: só os e-mails de NINBI_PLATFORM_ADMINS criam conta; convites funcionam.
+      NINBI_SIGNUP_ENABLED: ${NINBI_SIGNUP_ENABLED:-false}
+      NINBI_PLATFORM_ADMINS: ${NINBI_PLATFORM_ADMINS:-}
       # O Coolify põe um proxy (Traefik) à frente: 1 proxy confiável.
       NINBI_TRUST_PROXY: ${NINBI_TRUST_PROXY:-1}
       # Bancos, LLM ou servidores MCP na rede interna: nomes ou redes, separados por vírgula. Vazio: nenhum.

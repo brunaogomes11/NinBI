@@ -18,8 +18,8 @@ export const SETTINGS_TABS: SettingsTab[] = [
     available: true,
   },
   {
-    id: 'usuarios',
-    label: 'Usuários',
+    id: 'membros',
+    label: 'Membros',
     permission: 'users.manage',
     available: true,
   },

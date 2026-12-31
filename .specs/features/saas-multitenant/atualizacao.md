@@ -54,4 +54,30 @@ Não precisa de preparo; a migração só acrescenta uma coluna. Os endereços p
 - Quem define a própria senha no lugar da provisória encerra as outras sessões da conta.
 - Aplicativos MCP já autorizados continuam valendo, na organização em que estão.
 - Cada pessoa pode criar até 3 organizações. Para mudar, defina `NINBI_USER_MAX_ORGS`.
-- Quem esquecer a senha e participar de mais de uma organização ainda não tem como recuperá-la: o Admin não pode redefini-la. Isso chega com o e-mail, na fase 3.
+
+## Fase 3: cadastro, convites e e-mail
+
+**Crie as variáveis antes de atualizar.** Sem elas a API não sobe, e o log diz qual falta; nada é migrado nesse caso.
+
+1. Crie a conta de e-mail que vai enviar. No Gmail, ligue a verificação em duas etapas e gere uma [senha de app](https://myaccount.google.com/apppasswords).
+2. No Coolify, na aplicação do NinBI, use o `docker-compose.coolify.yml` desta versão e defina:
+
+   | Variável | Valor |
+   | -------- | ----- |
+   | `NINBI_PUBLIC_URL` | O endereço do NinBI, sem barra no fim, como `https://bi.empresa.com` |
+   | `NINBI_SMTP_URL` | No Gmail, `smtps://conta%40gmail.com:senha-de-app@smtp.gmail.com:465`, com a senha sem espaços |
+   | `NINBI_MAIL_FROM` | `NinBI <conta@gmail.com>` |
+   | `NINBI_SIGNUP_ENABLED` | `false`, até a fase 4 ficar pronta |
+   | `NINBI_PLATFORM_ADMINS` | O seu e-mail |
+
+3. Atualize e recarregue o NinBI nos navegadores abertos.
+4. Convide um e-mail seu em Configurações, aba Membros, para conferir que as mensagens chegam. Olhe também o spam.
+
+O que muda:
+
+- Somem o primeiro acesso, "Novo usuário", a senha provisória e a aprovação de cadastros. Pessoas novas entram por convite.
+- Cadastros que esperavam aprovação viram convites vencidos na lista: use Reenviar.
+- Contas e senhas atuais continuam valendo. Quem ainda tem senha provisória define a nova no próximo login.
+- O servidor MCP fica ligado, porque depende da mesma `NINBI_PUBLIC_URL`.
+
+**Se os e-mails não saírem**, procure `email failed` no log da API: a linha traz o código do erro, sem o endereço inteiro nem o link.

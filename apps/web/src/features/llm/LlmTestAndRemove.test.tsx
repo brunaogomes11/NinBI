@@ -3,20 +3,11 @@ import { screen, waitFor } from '@testing-library/react'
 import { HttpResponse, http, type RequestHandler } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { llmConfigHandler, makeLlmSettings } from '@/test/fixtures/llm'
-import {
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 function openLlmTab(extra: RequestHandler[] = []) {
   return renderApp('/configuracoes/llm', {
-    handlers: [
-      setupStatusHandler(false),
-      sessionHandler(makeUser({ role: 'ADMIN' })),
-      ...extra,
-    ],
+    handlers: [sessionHandler(makeUser({ role: 'ADMIN' })), ...extra],
   })
 }
 

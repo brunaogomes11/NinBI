@@ -19,7 +19,6 @@ import {
   pgPolicy,
   pgTable,
   primaryKey,
-  smallint,
   text,
   timestamp,
   unique,
@@ -29,11 +28,7 @@ import {
 } from 'drizzle-orm/pg-core'
 
 export const roleEnum = pgEnum('role', ['ADMIN', 'EDITOR', 'VIEWER'])
-export const userStatusEnum = pgEnum('user_status', [
-  'ACTIVE',
-  'DISABLED',
-  'PENDING',
-])
+export const userStatusEnum = pgEnum('user_status', ['ACTIVE', 'DISABLED'])
 export const schemaStatusEnum = pgEnum('schema_status', [
   'NEVER',
   'READING',
@@ -118,12 +113,6 @@ export const users = pgTable(
       for: 'select',
       using: sql`exists (select 1 from memberships m where m.user_id = users.id)`,
     }),
-    pgPolicy('users_of_organization_update', {
-      for: 'update',
-      using: sql`exists (select 1 from memberships m where m.user_id = users.id)`,
-    }),
-    // A conta nasce antes da participação dela, na mesma transação.
-    pgPolicy('users_insert', { for: 'insert', withCheck: sql`true` }),
   ],
 )
 
@@ -170,13 +159,62 @@ export const loginThrottle = pgTable('login_throttle', {
   lockedUntil: timestamptz('locked_until'),
 })
 
-export const installation = pgTable(
-  'installation',
+/** Cadastro ainda não confirmado. Não guarda senha: a conta só nasce depois do link (CONTA-01). */
+export const signupRequests = pgTable(
+  'signup_requests',
   {
-    id: smallint('id').primaryKey(),
-    setupCompletedAt: timestamptz('setup_completed_at').notNull(),
+    id: uuid('id').primaryKey().defaultRandom(),
+    name: varchar('name', { length: 120 }).notNull(),
+    email: varchar('email', { length: 120 }).notNull(),
+    organizationName: varchar('organization_name', { length: 80 }).notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    expiresAt: timestamptz('expires_at').notNull(),
+    createdAt: timestamptz('created_at').notNull(),
   },
-  (table) => [check('installation_single_row', sql`${table.id} = 1`)],
+  (table) => [
+    index('signup_requests_email_idx').on(sql`lower(${table.email})`),
+    index('signup_requests_created_at_idx').on(table.createdAt),
+  ],
+)
+
+/** Links de "Esqueci minha senha" (CONTA-07). */
+export const passwordResets = pgTable(
+  'password_resets',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull().unique(),
+    expiresAt: timestamptz('expires_at').notNull(),
+  },
+  (table) => [index('password_resets_user_id_idx').on(table.userId)],
+)
+
+/** Convites ainda não aceitos; aceitar ou cancelar apaga a linha (MEMB-01). */
+export const invitations = pgTable(
+  'invitations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    organizationId: organizationId().references(() => organizations.id, {
+      onDelete: 'cascade',
+    }),
+    email: varchar('email', { length: 120 }).notNull(),
+    role: roleEnum('role').notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    invitedBy: uuid('invited_by').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    expiresAt: timestamptz('expires_at').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('invitations_email_lower_uq').on(
+      table.organizationId,
+      sql`lower(${table.email})`,
+    ),
+    organizationIsolation(),
+  ],
 )
 
 export const connections = pgTable(

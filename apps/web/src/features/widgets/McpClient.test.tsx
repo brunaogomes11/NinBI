@@ -9,12 +9,7 @@ import {
   makeWidget,
   sidebarHandler,
 } from '@/test/fixtures/dashboards'
-import {
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 const sourceId = 'a1111111-1111-4111-8111-111111111111'
 const tool: McpToolDto = {
@@ -26,11 +21,7 @@ const tool: McpToolDto = {
     columns: [{ name: 'equipe', type: 'string' }],
   })),
 }
-const session = [
-  setupStatusHandler(false),
-  sessionHandler(makeUser()),
-  sidebarHandler(),
-]
+const session = [sessionHandler(makeUser()), sidebarHandler()]
 
 async function editMcp(
   result = makeQueryResult({ columns: ['equipe'], rows: [['Suporte']] }),
@@ -105,7 +96,6 @@ it('Admin cadastra MCP no mesmo diálogo e lista do SQL e habilita ferramenta ta
   }[] = []
   const { user } = renderApp('/configuracoes/conexoes', {
     handlers: [
-      setupStatusHandler(false),
       sessionHandler(makeUser({ role: 'ADMIN' })),
       sidebarHandler(),
       http.get('/api/connections', () =>

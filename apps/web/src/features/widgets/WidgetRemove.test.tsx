@@ -8,12 +8,7 @@ import {
   makeWidget,
   sidebarHandler,
 } from '@/test/fixtures/dashboards'
-import {
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 const dashboard = makeDashboard({
   tabs: [
@@ -34,7 +29,6 @@ const dashboard = makeDashboard({
 
 function open(path: string, puts: unknown[] = []) {
   const handlers: RequestHandler[] = [
-    setupStatusHandler(false),
     sessionHandler(makeUser()),
     sidebarHandler(),
     connectionsHandler([makeConnection({ id: 'c-1', name: 'Vendas' })]),

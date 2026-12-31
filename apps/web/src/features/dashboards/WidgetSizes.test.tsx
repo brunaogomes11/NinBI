@@ -14,12 +14,7 @@ import {
   makeWidget,
   sidebarHandler,
 } from '@/test/fixtures/dashboards'
-import {
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 let restore: (() => void) | undefined
 afterEach(() => restore?.())
@@ -55,7 +50,6 @@ function open(path: string, dto: DashboardDto = dashboard()) {
   }
   const view = renderApp(path, {
     handlers: [
-      setupStatusHandler(false),
       sessionHandler(makeUser()),
       sidebarHandler(),
       connectionsHandler([makeConnection({ id: 'c-1', name: 'Vendas' })]),

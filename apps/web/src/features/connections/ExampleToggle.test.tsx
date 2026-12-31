@@ -8,12 +8,7 @@ import { HttpResponse, http } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { SESSION_QUERY_KEY } from '@/features/auth/useSession'
 import { makeSchema, schemaHandler } from '@/test/fixtures/schema'
-import {
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 import { useConnectionSchema } from './api'
 import { ExampleToggle } from './ExampleToggle'
 import { SchemaPropertiesTable } from './SchemaPropertiesTable'
@@ -42,7 +37,6 @@ function openToggles(role: Role = 'ADMIN') {
   const view = renderApp('/', {
     routes: [{ path: '/', element: <ClienteProperties /> }],
     handlers: [
-      setupStatusHandler(false),
       sessionHandler(makeUser({ role })),
       schemaHandler(makeSchema()),
       http.put(

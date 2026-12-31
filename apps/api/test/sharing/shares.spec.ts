@@ -369,7 +369,7 @@ describe('compartilhamentos do dashboard', () => {
     )
     const disabled = await post(userRecipient(gone.id))
     expect(disabled.status).toBe(400)
-    expect(disabled.body.fieldErrors.recipient).toBe('Usuário não encontrado')
+    expect(disabled.body.fieldErrors.recipient).toBe('Membro não encontrado')
     const team = await post({
       type: 'TEAM',
       teamId: '00000000-0000-4000-8000-000000000999',

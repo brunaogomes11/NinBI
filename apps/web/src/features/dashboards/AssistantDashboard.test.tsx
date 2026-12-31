@@ -14,12 +14,7 @@ import {
   makeWidget,
   sidebarHandler,
 } from '@/test/fixtures/dashboards'
-import {
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 const MESSAGES_URL = '/api/dashboards/d-1/assistant/messages'
 const OPEN_KEY = 'ninbi-assistant-open'
@@ -75,7 +70,6 @@ function open(options: Options = {}) {
   const dashboard = options.dashboard ?? makeDashboard()
   return renderApp(options.path ?? '/dashboards/d-1', {
     handlers: [
-      setupStatusHandler(false),
       sessionHandler(makeUser({ role: options.role ?? 'ADMIN' })),
       sidebarHandler([
         {

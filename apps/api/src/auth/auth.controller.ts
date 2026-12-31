@@ -15,8 +15,6 @@ import {
   initialPasswordSchema,
   type LoginInput,
   loginSchema,
-  type RegisterInput,
-  registerSchema,
   type SessionUserDto,
 } from '@ninbi/contracts'
 import type { Request, Response } from 'express'
@@ -40,15 +38,6 @@ export class AuthController {
     @Inject(OrganizationsService)
     private readonly organizations: OrganizationsService,
   ) {}
-
-  @Public()
-  @Post('register')
-  @HttpCode(204)
-  async register(
-    @Body(new ZodValidationPipe(registerSchema)) body: RegisterInput,
-  ): Promise<void> {
-    await this.auth.register(body)
-  }
 
   @Public()
   @Post('login')

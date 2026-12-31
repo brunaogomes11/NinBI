@@ -1,14 +1,6 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createHash, timingSafeEqual } from 'node:crypto'
 
-/** Token opaco de 32 bytes (códigos, access e refresh). */
-export function randomToken(): string {
-  return randomBytes(32).toString('base64url')
-}
-
-/** Só o hash vai ao banco, como em `sessions`. */
-export function hashToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex')
-}
+export { hashToken, randomToken } from '../common/tokens'
 
 const VERIFIER_PATTERN = /^[A-Za-z0-9\-._~]{43,128}$/
 

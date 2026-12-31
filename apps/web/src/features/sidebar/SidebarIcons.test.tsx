@@ -16,13 +16,7 @@ import {
   sidebarHandler,
   sidebarSaveHandler,
 } from '@/test/fixtures/dashboards'
-import {
-  HOME,
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { HOME, makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 import { DashboardIconDialog, searchIcons } from './IconPickerDialog'
 import { setDashboardIcon } from './layout'
 
@@ -75,7 +69,6 @@ function open(
       },
     ],
     handlers: [
-      setupStatusHandler(false),
       sessionHandler(makeUser({ role })),
       ...handlers,
       sidebarHandler(ITEMS),

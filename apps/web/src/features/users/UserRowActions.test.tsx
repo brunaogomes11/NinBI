@@ -7,22 +7,14 @@ import {
   makeUserRow,
   renderApp,
   sessionHandler,
-  setupStatusHandler,
 } from '@/test/renderApp'
 
 interface Calls {
   role: unknown[]
-  reset: unknown[]
-  approve: unknown[]
 }
 
 /** Servidor em memória: cada ação muda a lista que o GET seguinte devolve. */
-function openUsers(
-  options: {
-    lastAdminOnDeactivate?: boolean
-    pendingRegistration?: boolean
-  } = {},
-) {
+function openUsers(options: { lastAdminOnDeactivate?: boolean } = {}) {
   const users: UserDto[] = [
     makeUserRow({ id: 'u-ana' }),
     makeUserRow({
@@ -36,14 +28,13 @@ function openUsers(
       name: 'Carla Dias',
       email: 'carla@x.com',
       role: 'VIEWER',
-      status: options.pendingRegistration ? 'PENDING' : 'DISABLED',
+      status: 'DISABLED',
     }),
   ]
-  const calls: Calls = { role: [], reset: [], approve: [] }
+  const calls: Calls = { role: [] }
   const find = (id: unknown) => users.find((user) => user.id === id) as UserDto
-  const view = renderApp('/configuracoes/usuarios', {
+  const view = renderApp('/configuracoes/membros', {
     handlers: [
-      setupStatusHandler(false),
       sessionHandler(makeUser()),
       http.get('/api/users', () => HttpResponse.json(users)),
       http.patch('/api/users/:id/role', async ({ params, request }) => {
@@ -52,10 +43,6 @@ function openUsers(
         const user = find(params.id)
         user.role = body.role
         return HttpResponse.json(user)
-      }),
-      http.post('/api/users/:id/reset-password', async ({ request }) => {
-        calls.reset.push(await request.json())
-        return new HttpResponse(null, { status: 204 })
       }),
       http.post('/api/users/:id/deactivate', ({ params }) => {
         if (options.lastAdminOnDeactivate) {
@@ -73,16 +60,6 @@ function openUsers(
         user.status = 'ACTIVE'
         return HttpResponse.json(user)
       }),
-      http.post(
-        '/api/users/:id/approve-registration',
-        async ({ params, request }) => {
-          calls.approve.push(await request.json())
-          const user = find(params.id)
-          user.status = 'ACTIVE'
-          user.mustChangePassword = true
-          return HttpResponse.json(user)
-        },
-      ),
     ],
   })
   return { ...view, calls }
@@ -99,32 +76,15 @@ const rowOf = async (name: string) =>
   within(await screen.findByRole('row', { name: new RegExp(name) }))
 
 describe('UserRowActions', () => {
-  it('aprova o cadastro pendente com uma senha provisória', async () => {
-    const view = openUsers({ pendingRegistration: true })
+  it('MEMB-06 o menu do membro não mexe na senha dele', async () => {
+    const view = openUsers()
+    await openMenu(view, 'Bruno Lima')
+    await screen.findByRole('menuitem', { name: 'Alterar papel' })
     expect(
-      (await rowOf('Carla Dias')).getByText('Aguardando aprovação'),
-    ).toBeInTheDocument()
-    await openMenu(view, 'Carla Dias')
-    await view.user.click(
-      await screen.findByRole('menuitem', { name: 'Aprovar cadastro' }),
-    )
-    const dialog = within(
-      await screen.findByRole('dialog', {
-        name: 'Aprovar cadastro de Carla Dias',
-      }),
-    )
-    await view.user.type(
-      dialog.getByLabelText('Senha provisória'),
-      'provisoria-123',
-    )
-    await view.user.click(
-      dialog.getByRole('button', { name: 'Aprovar cadastro' }),
-    )
-    expect((await rowOf('Carla Dias')).getByText('Ativo')).toBeInTheDocument()
-    expect(view.calls.approve).toEqual([
-      { temporaryPassword: 'provisoria-123' },
-    ])
+      screen.getAllByRole('menuitem').map((item) => item.textContent),
+    ).toEqual(['Alterar papel', 'Desativar'])
   })
+
   it('USR-08 Desativar pede confirmação com o nome', async () => {
     const view = openUsers()
     await openMenu(view, 'Bruno Lima')
@@ -134,7 +94,7 @@ describe('UserRowActions', () => {
     )
 
     expect(await screen.findByRole('alertdialog')).toHaveTextContent(
-      'Desativar Bruno Lima? A pessoa não conseguirá mais entrar.',
+      'Desativar Bruno Lima? A pessoa perde o acesso a esta organização. A conta dela continua existindo.',
     )
   })
 
@@ -195,24 +155,6 @@ describe('UserRowActions', () => {
       ),
     ).toBeInTheDocument()
     expect(screen.getByRole('alertdialog')).toBeInTheDocument()
-  })
-
-  it('USR-07 Redefinir senha envia a senha provisória', async () => {
-    const view = openUsers()
-    await openMenu(view, 'Bruno Lima')
-    await view.user.click(
-      await screen.findByRole('menuitem', { name: 'Redefinir senha' }),
-    )
-
-    await view.user.type(
-      await screen.findByLabelText('Senha provisória'),
-      'provisoria-456',
-    )
-    await view.user.click(screen.getByRole('button', { name: 'Salvar' }))
-
-    expect(await screen.findByText('Senha redefinida')).toBeInTheDocument()
-    expect(view.calls.reset).toEqual([{ temporaryPassword: 'provisoria-456' }])
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('ROLE-05 trocar o papel mostra o novo papel na linha', async () => {

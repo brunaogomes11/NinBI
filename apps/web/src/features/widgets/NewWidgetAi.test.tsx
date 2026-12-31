@@ -10,12 +10,7 @@ import {
   sidebarHandler,
 } from '@/test/fixtures/dashboards'
 import { trackQueryClients } from '@/test/query-clients'
-import {
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 const URL_PATH = '/api/dashboards/d-1/ai/widget'
 const FIELD = 'Descreva o que você quer ver'
@@ -62,7 +57,6 @@ function open(configured: boolean, ...handlers: RequestHandler[]) {
     handlers: [
       ...handlers,
       http.get('/api/ai/status', () => HttpResponse.json({ configured })),
-      setupStatusHandler(false),
       sessionHandler(makeUser()),
       sidebarHandler([
         {

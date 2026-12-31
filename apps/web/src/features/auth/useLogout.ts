@@ -5,7 +5,8 @@ import { apiFetch } from '@/lib/api'
 import { useAppQueryClient } from '@/lib/query-client'
 import { SESSION_QUERY_KEY } from './useSession'
 
-export function useLogout() {
+/** Encerra a sessão e, por padrão, abre o login. */
+export function useLogout(onDone?: () => void) {
   const client = useAppQueryClient()
   const navigate = useNavigate()
   return useMutation({
@@ -16,7 +17,8 @@ export function useLogout() {
       }),
     onSuccess: () => {
       client.setQueryData(SESSION_QUERY_KEY, null)
-      navigate('/entrar', { replace: true })
+      if (onDone) onDone()
+      else navigate('/entrar', { replace: true })
     },
     onError: (error) => toast.error(error.message),
   })

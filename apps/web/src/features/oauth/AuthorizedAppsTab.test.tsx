@@ -3,12 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http, type RequestHandler } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { connectionsHandler } from '@/test/fixtures/connections'
-import {
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 function app(overrides: Partial<AuthorizedAppDto> = {}): AuthorizedAppDto {
   return {
@@ -26,7 +21,6 @@ function app(overrides: Partial<AuthorizedAppDto> = {}): AuthorizedAppDto {
 function openTab(role: Role, handlers: RequestHandler[] = []) {
   return renderApp('/configuracoes/aplicativos', {
     handlers: [
-      setupStatusHandler(false),
       sessionHandler(makeUser({ role })),
       connectionsHandler(),
       ...handlers,

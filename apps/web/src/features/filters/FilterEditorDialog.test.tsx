@@ -8,12 +8,7 @@ import {
   makeQueryResult,
   makeWidget,
 } from '@/test/fixtures/dashboards'
-import {
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 
 const FILTER_ID = '6b0c2f3e-6a52-4a63-9a40-9d1d6f5d1a11'
 const CYPHER = 'MATCH (c:Categoria) WHERE c.nome = $categoria RETURN c.nome'
@@ -62,7 +57,6 @@ function dashboardWith(overrides: Partial<DashboardDto> = {}) {
 function open(dashboard: DashboardDto, puts: DashboardSaveInput[] = []) {
   return renderApp('/dashboards/d-1?editar=1', {
     handlers: [
-      setupStatusHandler(false),
       sessionHandler(makeUser()),
       connectionsHandler(),
       http.get('/api/dashboards/d-1', () => HttpResponse.json(dashboard)),

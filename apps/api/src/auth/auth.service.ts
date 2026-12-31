@@ -1,14 +1,10 @@
 import { randomBytes } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
-import {
-  MESSAGES,
-  type RegisterInput,
-  type SessionUserDto,
-} from '@ninbi/contracts'
-import { and, asc, eq, sql } from 'drizzle-orm'
+import { MESSAGES, type SessionUserDto } from '@ninbi/contracts'
+import { and, eq, sql } from 'drizzle-orm'
 import { AppError } from '../common/app-error'
 import { type AppDatabase, SYSTEM_DB } from '../database/database.module'
-import { memberships, organizations, users } from '../database/schema'
+import { users } from '../database/schema'
 import { OAuthGrantsService } from '../oauth/oauth-grants.service'
 import { OrganizationsService } from '../organizations/organizations.service'
 import { LoginThrottleService } from './login-throttle.service'
@@ -30,45 +26,6 @@ export class AuthService {
     private readonly organizations: OrganizationsService,
   ) {}
 
-  async register(input: RegisterInput): Promise<void> {
-    // A organização da instalação, a primeira criada: as outras são de quem as criou.
-    const [first] = await this.db
-      .select({ id: organizations.id, adminId: memberships.userId })
-      .from(organizations)
-      .leftJoin(
-        memberships,
-        and(
-          eq(memberships.organizationId, organizations.id),
-          eq(memberships.role, 'ADMIN'),
-          eq(memberships.status, 'ACTIVE'),
-        ),
-      )
-      .orderBy(asc(organizations.createdAt), asc(organizations.id))
-      .limit(1)
-    if (!first?.adminId) {
-      throw new AppError(
-        409,
-        'SETUP_REQUIRED',
-        'Conclua o primeiro acesso para liberar o cadastro',
-      )
-    }
-
-    await this.db.transaction(async (tx) => {
-      const [created] = await tx
-        .insert(users)
-        .values({ name: input.name, email: input.email, passwordHash: '' })
-        .onConflictDoNothing()
-        .returning()
-      if (!created) return
-      await tx.insert(memberships).values({
-        organizationId: first.id,
-        userId: created.id,
-        role: 'VIEWER',
-        status: 'PENDING',
-      })
-    })
-  }
-
   async login(
     email: string,
     password: string,
@@ -84,11 +41,11 @@ export class AuthService {
     // Sem credencial, verifica contra um hash fictício para o tempo não revelar o e-mail.
     const passwordOk = await this.hasher.verify(
       password,
-      user?.passwordHash || (await this.getDummyHash()),
+      user?.passwordHash ?? (await this.getDummyHash()),
     )
-    // O cadastro pendente não tem senha: nenhuma serve, nem a do hash fictício.
+    // Sem conta, nenhuma senha serve, nem a do hash fictício.
     const session =
-      user?.passwordHash && passwordOk
+      user && passwordOk
         ? await this.sessions.createForLogin(user.id, user.passwordHash)
         : null
     if (!user || !session) {
@@ -136,16 +93,18 @@ export class AuthService {
     }
     const passwordHash = await this.hasher.hash(newPassword)
     // Só grava sobre a senha conferida: outra troca pode ter terminado enquanto esta conferia.
-    const [updated] = await this.db
-      .update(users)
-      .set({ passwordHash, updatedAt: new Date() })
-      .where(
-        and(eq(users.id, userId), eq(users.passwordHash, user.passwordHash)),
-      )
-      .returning()
-    if (!updated) throw incorrect
-    await this.sessions.revokeOthersForUser(userId, input.sessionToken)
-    await this.grants.revokeAllForUser(userId)
+    await this.db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(users)
+        .set({ passwordHash, updatedAt: new Date() })
+        .where(
+          and(eq(users.id, userId), eq(users.passwordHash, user.passwordHash)),
+        )
+        .returning()
+      if (!updated) throw incorrect
+      await this.sessions.revokeOthersForUser(userId, input.sessionToken, tx)
+      await this.grants.revokeAllForUser(userId, tx)
+    })
   }
 
   /**
@@ -159,21 +118,28 @@ export class AuthService {
   }): Promise<void> {
     const passwordHash = await this.hasher.hash(input.newPassword)
     // Conferir e gravar juntos: de dois envios simultâneos, só um define a senha.
-    const [updated] = await this.db
-      .update(users)
-      .set({ passwordHash, mustChangePassword: false, updatedAt: new Date() })
-      .where(
-        and(eq(users.id, input.userId), eq(users.mustChangePassword, true)),
+    await this.db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(users)
+        .set({ passwordHash, mustChangePassword: false, updatedAt: new Date() })
+        .where(
+          and(eq(users.id, input.userId), eq(users.mustChangePassword, true)),
+        )
+        .returning()
+      if (!updated) {
+        throw new AppError(
+          409,
+          'PASSWORD_NOT_TEMPORARY',
+          MESSAGES.passwordNotTemporary,
+        )
+      }
+      await this.sessions.revokeOthersForUser(
+        input.userId,
+        input.sessionToken,
+        tx,
       )
-      .returning()
-    if (!updated) {
-      throw new AppError(
-        409,
-        'PASSWORD_NOT_TEMPORARY',
-        MESSAGES.passwordNotTemporary,
-      )
-    }
-    await this.sessions.revokeOthersForUser(input.userId, input.sessionToken)
+      await this.grants.revokeAllForUser(input.userId, tx)
+    })
   }
 
   private getDummyHash(): Promise<string> {

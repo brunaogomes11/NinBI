@@ -102,14 +102,23 @@ export class OrganizationsService {
           MESSAGES.organizationLimitReached(this.maxPerUser),
         )
       }
-      const organization = await insertWithFreeSlug(tx, name, userId)
-      await tx.insert(memberships).values({
-        organizationId: organization.id,
-        userId,
-        role: 'ADMIN',
-      })
-      return { ...organization, role: 'ADMIN' }
+      return this.insertFor(tx, userId, name)
     })
+  }
+
+  /** A organização e a pessoa como Admin, dentro da transação de quem chama. */
+  async insertFor(
+    tx: Pick<AppDatabase, 'insert'>,
+    userId: string,
+    name: string,
+  ): Promise<OrganizationDto> {
+    const organization = await insertWithFreeSlug(tx, name, userId)
+    await tx.insert(memberships).values({
+      organizationId: organization.id,
+      userId,
+      role: 'ADMIN',
+    })
+    return { ...organization, role: 'ADMIN' }
   }
 }
 

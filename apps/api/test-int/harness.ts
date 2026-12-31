@@ -4,14 +4,18 @@ import { Test } from '@nestjs/testing'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { Pool } from 'pg'
 import request from 'supertest'
+import { ACCOUNT_CONFIG } from '../src/accounts/account-config'
 import { configureApp } from '../src/app.factory'
 import { AppModule } from '../src/app.module'
 import { DB, SYSTEM_DB, tenantDatabase } from '../src/database/database.module'
 import { runMigrations } from '../src/database/migrate'
 import * as schema from '../src/database/schema'
+import { Mailer } from '../src/mail/mailer'
 import { NEO4J_GATEWAY } from '../src/neo4j/neo4j.gateway'
 import { TEST_ORGANIZATION_ID } from '../test/db'
+import { FakeMailer } from '../test/fakes/fake-mailer'
 import { FakeNeo4jGateway } from '../test/fakes/fake-neo4j.gateway'
+import { TEST_ACCOUNTS } from '../test/harness'
 import { useTestOrganization } from '../test/support/default-organization'
 
 export const ADMIN_URL =
@@ -57,11 +61,16 @@ export async function createIntApp(
   })
 
   const neo4j = new FakeNeo4jGateway()
+  const mailer = new FakeMailer()
   let builder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(DB)
     .useValue(tenantDatabase(pool))
     .overrideProvider(SYSTEM_DB)
     .useValue(db)
+    .overrideProvider(Mailer)
+    .useValue(mailer)
+    .overrideProvider(ACCOUNT_CONFIG)
+    .useValue(TEST_ACCOUNTS)
   if (!options.realNeo4j) {
     builder = builder.overrideProvider(NEO4J_GATEWAY).useValue(neo4j)
   }
@@ -80,6 +89,7 @@ export async function createIntApp(
     pool,
     /** Neo4j falso: o PostgreSQL é real, o Neo4j do usuário não. */
     neo4j,
+    mailer,
     http: request.agent(app.getHttpServer()),
     /** Cliente sem cookie, para envios simultâneos independentes. */
     anonymous: () => request(app.getHttpServer()),

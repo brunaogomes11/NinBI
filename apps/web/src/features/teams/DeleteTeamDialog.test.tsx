@@ -7,7 +7,6 @@ import {
   makeUser,
   renderApp,
   sessionHandler,
-  setupStatusHandler,
   usersHandler,
 } from '@/test/renderApp'
 
@@ -18,9 +17,8 @@ function setup() {
     ] as TeamDto[],
     deleted: [] as string[],
   }
-  const app = renderApp('/configuracoes/usuarios', {
+  const app = renderApp('/configuracoes/membros', {
     handlers: [
-      setupStatusHandler(false),
       sessionHandler(makeUser()),
       usersHandler([]),
       http.get('/api/teams', () => HttpResponse.json(state.teams)),

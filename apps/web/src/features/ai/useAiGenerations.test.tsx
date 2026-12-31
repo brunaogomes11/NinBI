@@ -12,12 +12,7 @@ import {
   makeQueryResult,
   sidebarHandler,
 } from '@/test/fixtures/dashboards'
-import {
-  makeUser,
-  renderApp,
-  sessionHandler,
-  setupStatusHandler,
-} from '@/test/renderApp'
+import { makeUser, renderApp, sessionHandler } from '@/test/renderApp'
 import { server } from '@/test/server'
 import {
   type AiFailure,
@@ -382,7 +377,6 @@ describe('Pedir à IA com filtros na página', () => {
           HttpResponse.json({ configured: true }),
         ),
         http.post(URL_PATH, () => ndjson([doneEvent({ cypher })])),
-        setupStatusHandler(false),
         sessionHandler(makeUser({ role: 'ADMIN' })),
         sidebarHandler([
           {
@@ -449,7 +443,6 @@ describe('Resultado da IA por tipo de conexão', () => {
         http.get('/api/ai/status', () =>
           HttpResponse.json({ configured: true }),
         ),
-        setupStatusHandler(false),
         sessionHandler(makeUser({ role: 'ADMIN' })),
         sidebarHandler([
           {

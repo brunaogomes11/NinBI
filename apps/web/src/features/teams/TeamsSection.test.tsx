@@ -7,14 +7,12 @@ import {
   makeUser,
   renderApp,
   sessionHandler,
-  setupStatusHandler,
   usersHandler,
 } from '@/test/renderApp'
 
 function openUsers(teamsHandlerOverride: RequestHandler) {
-  return renderApp('/configuracoes/usuarios', {
+  return renderApp('/configuracoes/membros', {
     handlers: [
-      setupStatusHandler(false),
       sessionHandler(makeUser()),
       usersHandler([]),
       teamsHandlerOverride,
