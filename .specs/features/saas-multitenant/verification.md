@@ -59,4 +59,4 @@
   - quem entrou com a senha provisória, como o Admin que a escolheu, seguia dentro da conta depois que a pessoa definia a própria. Definir a senha agora encerra as outras sessões;
   - um login em andamento abria sessão depois da troca de senha. A sessão só é gravada se a senha conferida ainda é a da conta, e uma troca de senha não sobrescreve outra que terminou antes.
 - **No navegador**, com a API compilada e PostgreSQL 16: endereço antigo, criação, duas abas em organizações diferentes, menu recolhido, autorização de aplicativo e 390 px. Nenhum erro no console.
-- **Ocorrência única**: `USR-03 erro mostra a mensagem` falhou uma vez com a máquina carregada; não se repetiu em 240 execuções nem na suíte completa seguinte. Causa não encontrada.
+- **Testes instáveis do web, causa achada**: um pedido que um teste não esperava era atendido pelos handlers do seguinte (`USR-03`, `CONN-04`, `USR-06`). Com 40 ms de atraso nos pedidos, `USR-03` falhava sempre; agora cada teste espera os próprios pedidos chegarem (`src/test/pending-requests.ts`) e passa com o mesmo atraso.
