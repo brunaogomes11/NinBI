@@ -1,14 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { llmSettings, mcpConnections } from '../../src/database/schema'
 import { createTestApp } from '../harness'
-import { type SignedInUser, signInAs } from '../support/sign-in'
+import { signInAs } from '../support/sign-in'
 
 const NOT_ALLOWED = 'Este endereço não é permitido'
 
 // O app de teste libera só o loopback: 10.0.0.5 é um endereço interno qualquer.
 describe('salvar um endereço interno', () => {
   let test: Awaited<ReturnType<typeof createTestApp>>
-  let admin: SignedInUser
+  let admin: Awaited<ReturnType<typeof signInAs>>
 
   beforeAll(async () => {
     test = await createTestApp()
