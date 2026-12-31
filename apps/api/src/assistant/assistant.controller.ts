@@ -17,6 +17,7 @@ import {
 import type { Response } from 'express'
 import { CurrentUser, RequirePermission } from '../auth/decorators'
 import type { SessionUser } from '../auth/session.service'
+import { signalOf } from '../common/client-signal'
 import { ZodValidationPipe } from '../common/zod.pipe'
 import { DashboardAccessService } from '../dashboard-access/dashboard-access.service'
 import { type AssistantBody, AssistantService } from './assistant.service'
@@ -73,10 +74,7 @@ export class AssistantController {
       body,
     })
 
-    const abort = new AbortController()
-    res.on('close', () => {
-      if (!res.writableEnded) abort.abort()
-    })
+    const signal = signalOf(res)
     res.status(200)
     res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8')
     res.setHeader('Cache-Control', 'no-cache')
@@ -89,7 +87,7 @@ export class AssistantController {
 `)
     }
     try {
-      await this.assistant.run(prepared, emit, abort.signal)
+      await this.assistant.run(prepared, emit, signal)
     } finally {
       res.end()
     }

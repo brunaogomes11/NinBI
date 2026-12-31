@@ -11,6 +11,7 @@ import { DashboardsModule } from './dashboards/dashboards.module'
 import { DatabaseModule } from './database/database.module'
 import { FiltersModule } from './filters/filters.module'
 import { HealthModule } from './health/health.module'
+import { LimitsModule } from './limits/limits.module'
 import { LlmModule } from './llm/llm.module'
 import { MapConfigModule } from './map-config/map-config.module'
 import { McpModule } from './mcp/mcp.module'
@@ -45,6 +46,7 @@ import { WebModule } from './web/web.module'
     McpModule,
     McpServerModule,
     NetworkModule,
+    LimitsModule,
     OAuthModule,
     QueriesModule,
     SchemaModule,

@@ -91,7 +91,7 @@ describe('LlmClient', () => {
     const aiLines = lines.filter((line) => line.startsWith('ai call'))
     expect(aiLines).toHaveLength(2)
     expect(aiLines[0]).toMatch(
-      /^ai call purpose=widget user=user-1 provider=OPENAI model=gpt-teste attempt=1 durationMs=\d+ result=ok$/,
+      /^ai call org=- purpose=widget user=user-1 provider=OPENAI model=gpt-teste attempt=1 durationMs=\d+ result=ok$/,
     )
     expect(aiLines[1]).toMatch(/attempt=2 durationMs=\d+ result=auth$/)
     for (const line of lines) {

@@ -9,6 +9,7 @@ import { asc, eq } from 'drizzle-orm'
 import { AppError } from '../common/app-error'
 import { type AppDatabase, DB } from '../database/database.module'
 import { mcpConnections } from '../database/schema'
+import { OrganizationLimits } from '../limits/organization-limits'
 import { AddressPolicy } from '../network/address-policy'
 import { assertAllowedUrl } from '../network/assert-allowed-url'
 
@@ -30,6 +31,7 @@ export class McpConnectionsService {
   constructor(
     @Inject(DB) private readonly db: AppDatabase,
     @Inject(AddressPolicy) private readonly policy: AddressPolicy,
+    @Inject(OrganizationLimits) private readonly limits: OrganizationLimits,
   ) {}
 
   async list(manage: boolean): Promise<McpConnectionDto[]> {
@@ -56,12 +58,12 @@ export class McpConnectionsService {
     return toDto(connection)
   }
 
-  async create(input: McpConnectionCreate) {
+  async create(organizationId: string, input: McpConnectionCreate) {
     await assertAllowedUrl(this.policy, input.endpoint, 'endpoint')
-    const [connection] = await this.db
-      .insert(mcpConnections)
-      .values(input)
-      .returning()
+    const [connection] = await this.db.transaction(async (tx) => {
+      await this.limits.assertRoomForConnection(tx, organizationId)
+      return tx.insert(mcpConnections).values(input).returning()
+    })
     if (!connection) throw new Error('Conexão MCP não inserida')
     return toDto(connection)
   }

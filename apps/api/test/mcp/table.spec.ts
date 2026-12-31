@@ -1,8 +1,10 @@
 import type { McpCall } from '@ninbi/contracts'
 import { afterAll, beforeAll, expect, it } from 'vitest'
+import { QuerySlots } from '../../src/limits/query-slots'
 import { McpClientService } from '../../src/mcp/mcp-client.service'
 import { McpTableService } from '../../src/mcp/mcp-table.service'
 import { LOOPBACK_ALLOWED } from '../support/address-policy'
+import { deferred } from '../support/deferred'
 import { startMcpFixture } from './server-fixture'
 
 const rows = {
@@ -58,15 +60,19 @@ beforeAll(async () => {
 })
 afterAll(() => fixture.close())
 
-function service(enabledTools = ['tickets']) {
-  return new McpTableService(new McpClientService(5000, LOOPBACK_ALLOWED), {
-    get: async (id) => ({
-      id,
-      name: 'Teste',
-      endpoint: fixture.endpoint,
-      enabledTools,
-    }),
-  })
+function service(enabledTools = ['tickets'], slots = new QuerySlots(10)) {
+  return new McpTableService(
+    new McpClientService(5000, LOOPBACK_ALLOWED),
+    {
+      get: async (id) => ({
+        id,
+        name: 'Teste',
+        endpoint: fixture.endpoint,
+        enabledTools,
+      }),
+    },
+    slots,
+  )
 }
 
 it('MCP-05 chamada retorna linhas e tipos das colunas', async () => {
@@ -137,4 +143,49 @@ it('MCP-23 somente a lista selecionada abastece o resultado', async () => {
   await expect(
     service().execute({ ...call, listPath: ['teams'] }, call.arguments),
   ).resolves.toMatchObject({ rows: [['Outro', 0]] })
+})
+
+it('SEG-03 a chamada MCP ocupa uma vaga de consulta', async () => {
+  tickets = [example]
+  const slots = new QuerySlots(1, 20)
+  const occupied = deferred<void>()
+  const running = slots.run(undefined, () => occupied.promise)
+  await expect(
+    service(['tickets'], slots).execute(call, call.arguments),
+  ).rejects.toMatchObject({ code: 'TOO_MANY_QUERIES' })
+  occupied.resolve()
+  await running
+})
+
+it('SEG-03 cancelar interrompe a chamada MCP em andamento e devolve a vaga', async () => {
+  const called = deferred()
+  const answer = deferred()
+  const slow = await startMcpFixture(async () => {
+    called.resolve()
+    await answer.promise
+    return { tools: [] }
+  })
+  const slots = new QuerySlots(1, 20)
+  const abort = new AbortController()
+  const table = new McpTableService(
+    new McpClientService(5000, LOOPBACK_ALLOWED),
+    {
+      get: async (id) => ({
+        id,
+        name: 'Lento',
+        endpoint: slow.endpoint,
+        enabledTools: ['tickets'],
+      }),
+    },
+    slots,
+  )
+  const pending = table
+    .execute(call, call.arguments, abort.signal)
+    .catch((error: unknown) => error)
+  await called.promise
+  abort.abort()
+  expect(await pending).toMatchObject({ code: 'QUERY_TIMEOUT' })
+  await expect(slots.run(undefined, async () => 'livre')).resolves.toBe('livre')
+  answer.resolve()
+  await slow.close()
 })

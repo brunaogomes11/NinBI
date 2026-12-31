@@ -16,7 +16,8 @@ import {
   connectionCreateSchema,
   connectionUpdateSchema,
 } from '@ninbi/contracts'
-import { RequirePermission } from '../auth/decorators'
+import { CurrentUser, RequirePermission } from '../auth/decorators'
+import type { SessionUser } from '../auth/session.service'
 import { ZodValidationPipe } from '../common/zod.pipe'
 import { ConnectionsService } from './connections.service'
 
@@ -60,10 +61,11 @@ export class ConnectionsController {
   @Post()
   @HttpCode(201)
   create(
+    @CurrentUser() user: SessionUser,
     @Body(new ZodValidationPipe(connectionCreateSchema))
     body: ConnectionCreate,
   ): Promise<ConnectionDto> {
-    return this.connections.create(body)
+    return this.connections.create(user.organizationId, body)
   }
 
   @RequirePermission('connections.manage')

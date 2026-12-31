@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { invitations, memberships, users } from '../../src/database/schema'
 import { TEST_ORGANIZATION } from '../db'
 import { createUser } from '../factories'
@@ -9,6 +9,7 @@ const EMAIL = 'bia@x.com'
 
 let close: (() => Promise<void>) | undefined
 afterEach(async () => {
+  vi.unstubAllEnvs()
   await close?.()
   close = undefined
 })
@@ -100,6 +101,7 @@ describe('convites do Admin', () => {
   })
 
   it('MEMB-01 limita os envios por hora de cada organização', async () => {
+    vi.stubEnv('NINBI_ORG_MAX_MEMBERS', '100')
     const test = await setup()
     for (let i = 0; i < 30; i++) await test.invite(`p${i}@x.com`).expect(201)
     expect((await test.invite()).status).toBe(429)

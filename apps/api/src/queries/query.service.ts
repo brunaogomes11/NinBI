@@ -14,6 +14,11 @@ import { CryptoService } from '../crypto/crypto.service'
 import { type AppDatabase, DB } from '../database/database.module'
 import { connections } from '../database/schema'
 import {
+  currentOrganizationId,
+  organizationLogField,
+} from '../database/tenant-context'
+import { QuerySlots } from '../limits/query-slots'
+import {
   SourceGatewayError,
   type SourceResult,
   SourceTimeoutError,
@@ -46,6 +51,8 @@ type LogResult =
   | 'timeout'
   | 'unavailable'
   | 'failed'
+  | 'busy'
+  | 'canceled'
 
 type QueryErrorCode =
   | 'QUERY_TIMEOUT'
@@ -74,6 +81,7 @@ export class QueryService {
     @Inject(DB) private readonly db: AppDatabase,
     @Inject(CryptoService) private readonly crypto: CryptoService,
     @Inject(SourceRegistry) private readonly sources: SourceRegistry,
+    @Inject(QuerySlots) private readonly slots: QuerySlots,
     @Inject(QUERY_TIMEOUT_MS) private readonly timeoutMs: number,
     @Inject(QUERY_MAX_ROWS) private readonly maxRows: number,
   ) {}
@@ -117,15 +125,21 @@ export class QueryService {
       const maxRows = Math.min(input.maxRows ?? this.maxRows, this.maxRows)
       let read: SourceResult
       try {
-        read = await source.run(
-          toSourceConnection(connection, password),
-          input.cypher,
-          params,
-          {
-            timeoutMs: this.timeoutMs,
-            maxRows: maxRows + 1,
-            signal: input.signal,
-          },
+        // O prazo da consulta só começa quando ela ganha a vaga.
+        read = await this.slots.run(
+          currentOrganizationId(),
+          () =>
+            source.run(
+              toSourceConnection(connection, password),
+              input.cypher,
+              params,
+              {
+                timeoutMs: this.timeoutMs,
+                maxRows: maxRows + 1,
+                signal: input.signal,
+              },
+            ),
+          input.signal,
         )
       } catch (error) {
         const translated = this.translate(error, connection, input)
@@ -146,7 +160,7 @@ export class QueryService {
       }
     } finally {
       this.logger.log(
-        `query user=${input.userId} connection=${input.connectionId} type=${type} widget=${input.widgetId ?? '-'} durationMs=${Date.now() - started} rows=${rows} result=${result}`,
+        `query ${organizationLogField()} user=${input.userId} connection=${input.connectionId} type=${type} widget=${input.widgetId ?? '-'} durationMs=${Date.now() - started} rows=${rows} result=${result}`,
       )
     }
   }
@@ -167,6 +181,14 @@ export class QueryService {
     input: RunQueryInput,
   ): { error: AppError; result: LogResult } {
     const mask = input.maskErrors
+    if (input.signal?.aborted) {
+      return {
+        result: 'canceled',
+        error: this.fail('QUERY_TIMEOUT', MESSAGES.queryCanceled, mask),
+      }
+    }
+    // Sem vaga não é erro da consulta: quem só vê também lê o motivo (SEG-03).
+    if (error instanceof AppError) return { result: 'busy', error }
     if (error instanceof SourceTimeoutError) {
       return {
         result: 'timeout',

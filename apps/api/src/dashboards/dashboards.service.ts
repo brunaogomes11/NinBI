@@ -29,6 +29,7 @@ import {
   users,
   widgets,
 } from '../database/schema'
+import { OrganizationLimits } from '../limits/organization-limits'
 
 const DEFAULT_TAB_NAME = 'Aba 1'
 
@@ -46,6 +47,7 @@ export class DashboardsService {
     @Inject(DashboardAccessService)
     private readonly access: DashboardAccessService,
     @Inject(Clock) private readonly clock: Clock,
+    @Inject(OrganizationLimits) private readonly limits: OrganizationLimits,
   ) {}
 
   async create(
@@ -54,6 +56,7 @@ export class DashboardsService {
   ): Promise<DashboardDto> {
     await this.assertConnectionExists(input.connectionId)
     const id = await this.db.transaction(async (tx) => {
+      await this.limits.assertRoomForDashboard(tx, user.organizationId)
       const [row] = await tx
         .insert(dashboards)
         .values({

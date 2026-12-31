@@ -168,7 +168,7 @@ describe('QueryService', () => {
     expect(queryLines[0]).toMatch(
       new RegExp(
         // fontes-sql (SQX-24): a linha ganha o tipo da conexão.
-        `^query user=user-1 connection=${t.connection.id} type=NEO4J widget=widget-1 durationMs=\\d+ rows=2 result=ok$`,
+        `^query org=\\S+ user=user-1 connection=${t.connection.id} type=NEO4J widget=widget-1 durationMs=\\d+ rows=2 result=ok$`,
       ),
     )
     expect(queryLines[1]).toContain('result=blocked')

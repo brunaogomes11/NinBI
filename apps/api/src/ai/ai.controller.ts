@@ -17,9 +17,11 @@ import {
 import type { Response } from 'express'
 import { CurrentUser, RequirePermission } from '../auth/decorators'
 import type { SessionUser } from '../auth/session.service'
+import { signalOf } from '../common/client-signal'
 import { describeError } from '../common/describe-error'
 import { ZodValidationPipe } from '../common/zod.pipe'
 import { DashboardAccessService } from '../dashboard-access/dashboard-access.service'
+import { organizationLogField } from '../database/tenant-context'
 import { LlmSettingsService } from '../llm/llm-settings.service'
 import { type AiWidgetBody, AiWidgetService } from './ai-widget.service'
 
@@ -61,10 +63,7 @@ export class AiController {
       body,
     })
 
-    const abort = new AbortController()
-    res.on('close', () => {
-      if (!res.writableEnded) abort.abort()
-    })
+    const signal = signalOf(res)
     res.status(200)
     res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8')
     res.setHeader('Cache-Control', 'no-cache')
@@ -75,9 +74,11 @@ export class AiController {
       if (!res.writableEnded) res.write(`${JSON.stringify(event)}\n`)
     }
     try {
-      await this.widgets.run(prepared, emit, abort.signal)
+      await this.widgets.run(prepared, emit, signal)
     } catch (error) {
-      this.logger.error(`geração interrompida: ${describeError(error)}`)
+      this.logger.error(
+        `geração interrompida ${organizationLogField()}: ${describeError(error)}`,
+      )
     } finally {
       res.end()
     }

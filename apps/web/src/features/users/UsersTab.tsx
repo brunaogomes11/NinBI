@@ -1,4 +1,9 @@
-import { MESSAGES, ROLE_LABELS, type UserDto } from '@ninbi/contracts'
+import {
+  MESSAGES,
+  type MemberUsageDto,
+  ROLE_LABELS,
+  type UserDto,
+} from '@ninbi/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
@@ -19,7 +24,7 @@ import { InviteDialog } from '@/features/invitations/InviteDialog'
 import { TopBarAction } from '@/features/shell/TopBar'
 import { TeamsSection } from '@/features/teams/TeamsSection'
 import { apiFetch } from '@/lib/api'
-import { USERS_QUERY_KEY } from './queryKeys'
+import { MEMBER_USAGE_QUERY_KEY, USERS_QUERY_KEY } from './queryKeys'
 import { UserRowActions } from './UserRowActions'
 
 const SKELETON_ROWS = 5
@@ -41,6 +46,11 @@ export function UsersTab() {
     queryFn: () => apiFetch<UserDto[]>('/api/users'),
   })
 
+  const usage = useQuery({
+    queryKey: MEMBER_USAGE_QUERY_KEY,
+    queryFn: () => apiFetch<MemberUsageDto>('/api/users/usage'),
+  })
+
   return (
     <>
       <TopBarAction>
@@ -54,6 +64,14 @@ export function UsersTab() {
         </Button>
       </TopBarAction>
       {inviting && <InviteDialog onClose={() => setInviting(false)} />}
+      <div className="mb-3 flex flex-wrap items-baseline gap-x-2">
+        <h2 className="font-semibold text-lg">Membros</h2>
+        {usage.data && (
+          <p className="text-muted-foreground text-sm">
+            {MESSAGES.memberUsage(usage.data.used, usage.data.max)}
+          </p>
+        )}
+      </div>
       {users.isError ? (
         <Card className="items-start gap-3 rounded-card p-6">
           <p role="alert" className="text-destructive">

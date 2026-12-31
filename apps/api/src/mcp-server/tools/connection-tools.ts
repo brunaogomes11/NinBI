@@ -14,6 +14,7 @@ import type { SchemaQueryService } from '../../schema/schema-query.service'
 import { runTool, type ToolLogContext } from '../tool-result'
 
 export interface ConnectionToolDeps {
+  organizationId: string
   connections: ConnectionsService
   schemas: SchemaQueryService
 }
@@ -224,7 +225,10 @@ export function registerConnectionManageTools(
     (input) =>
       runTool('create_connection', log, async () => ({
         connection: summary(
-          await deps.connections.create(parseConnection(input)),
+          await deps.connections.create(
+            deps.organizationId,
+            parseConnection(input),
+          ),
         ),
       })),
   )

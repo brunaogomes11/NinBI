@@ -18,7 +18,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { apiFetch } from '@/lib/api'
-import { INVITATIONS_QUERY_KEY, toastInvitation, useInvitations } from './api'
+import { refreshInvitations, toastInvitation, useInvitations } from './api'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -83,8 +83,7 @@ function InvitationRow({ invitation }: { invitation: InvitationDto }) {
   const queryClient = useQueryClient()
   const path = `/api/invitations/${invitation.id}`
   const options = {
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: INVITATIONS_QUERY_KEY }),
+    onSettled: () => refreshInvitations(queryClient),
     onError: (error: Error) => {
       toast.error(error.message)
     },

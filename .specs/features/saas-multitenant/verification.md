@@ -86,3 +86,21 @@
   - uma consulta que falhava ia ao log com os valores, como o e-mail (`test/common/error-log.spec.ts`). Vale também para IA, assistente e MCP.
 - **No navegador**, com a API compilada, PostgreSQL 16 e um servidor SMTP local: cadastro do operador com o cadastro fechado, link reaberto, convite de conta nova e de conta existente, senha esquecida, convite com a conta errada, estranho sem e-mail, 390 px. Nenhum token apareceu no log da API.
 - **Não verificado**: envio por um provedor real (Gmail), entrega fora do spam e a atualização no Coolify.
+
+## Fase 4: limites por organização (SEG-03 a SEG-05)
+
+**Data**: 2026-12-31
+
+| Critério | Prova |
+| -------- | ----- |
+| SEG-03 | `test/limits/query-slots.spec.ts` (fila, 30 s, cancelamento, uma organização não atrasa a outra), `organization-limits.spec.ts` (resposta a quem consulta), `test/mcp/table.spec.ts` |
+| SEG-04 | `test/limits/organization-limits.spec.ts`; no PostgreSQL real, seis pedidos simultâneos (`test-int/accounts.int.spec.ts`). Web: `invitations.test.tsx` |
+| SEG-05 | `organization-limits.spec.ts`, `shares.spec.ts`, `query.service.spec.ts`, `llm-client.spec.ts`, `assistant.service.spec.ts` |
+
+- **A trava é necessária**: sem ela, o teste no PostgreSQL real deixa passar um convite além do limite.
+- **No navegador**, com a API compilada e limites baixos: recusa de convite e de dashboard com o motivo na janela, contagem na aba Membros e 390 px sem rolagem lateral.
+- **Não verificado**: carga real com muitas organizações e a atualização no Coolify.
+- **Achados da revisão do PR #9, corrigidos**:
+  - sair da página ou trocar o filtro deixava a consulta na fila e ocupando vaga (`organization-limits.spec.ts`, por HTTP; `test/mcp/table.spec.ts`);
+  - reativar a mesma pessoa duas vezes ao mesmo tempo, na última vaga, recusava a segunda (`accounts.int.spec.ts`);
+  - reenviar um convite decidia se ele venceu antes de travar a contagem. Agora trava primeiro; a corrida é rara e não tem teste próprio.

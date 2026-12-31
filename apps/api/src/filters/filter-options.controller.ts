@@ -9,6 +9,7 @@ import { eq } from 'drizzle-orm'
 import { CurrentUser } from '../auth/decorators'
 import type { SessionUser } from '../auth/session.service'
 import { AppError } from '../common/app-error'
+import { ClientSignal } from '../common/client-signal'
 import { ZodValidationPipe } from '../common/zod.pipe'
 import { DashboardAccessService } from '../dashboard-access/dashboard-access.service'
 import { type AppDatabase, DB } from '../database/database.module'
@@ -36,6 +37,7 @@ export class FilterOptionsController {
     @CurrentUser() user: SessionUser,
     @Param('id') id: string,
     @Param('filterId') filterId: string,
+    @ClientSignal() signal: AbortSignal,
   ): Promise<FilterOptionsDto> {
     const access = await this.access.assert(user, id, 'view')
     const [dashboard] = await this.db
@@ -49,6 +51,7 @@ export class FilterOptionsController {
     }
     if (!filter.options.cypher || !access.connectionId) throw filterNotFound()
     const result = await this.queries.run({
+      signal,
       userId: user.id,
       connectionId: access.connectionId,
       cypher: filter.options.cypher,
@@ -65,12 +68,14 @@ export class FilterOptionsController {
     @Param('id') id: string,
     @Body(new ZodValidationPipe(filterOptionsDraftSchema))
     body: FilterOptionsDraftInput,
+    @ClientSignal() signal: AbortSignal,
   ): Promise<FilterOptionsDto> {
     const access = await this.access.assert(user, id, 'edit')
     const connectionId = body.connectionId ?? access.connectionId
     if (!connectionId)
       throw new AppError(400, 'VALIDATION_ERROR', MESSAGES.connectionRequired)
     const result = await this.queries.run({
+      signal,
       userId: user.id,
       connectionId,
       cypher: body.cypher,

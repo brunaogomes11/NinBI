@@ -18,6 +18,7 @@ import {
   teams,
   users,
 } from '../database/schema'
+import { organizationLogField } from '../database/tenant-context'
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -115,7 +116,7 @@ export class TeamsService {
       .where(eq(dashboardShares.teamId, team.id))
     await this.db.delete(teams).where(eq(teams.id, team.id))
     this.logger.log(
-      `team deleted by=${actorId} team=${team.id} shares=${counted?.count ?? 0}`,
+      `team deleted ${organizationLogField()} by=${actorId} team=${team.id} shares=${counted?.count ?? 0}`,
     )
   }
 

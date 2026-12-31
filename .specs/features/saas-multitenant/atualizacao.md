@@ -81,3 +81,13 @@ O que muda:
 - O servidor MCP fica ligado, porque depende da mesma `NINBI_PUBLIC_URL`.
 
 **Se os e-mails não saírem**, procure `email failed` no log da API: a linha traz o código do erro, sem o endereço inteiro nem o link.
+
+## Fase 4: limites por organização
+
+Não precisa de preparo, e não há migração. Os limites iniciais são 25 membros (contando os convites pendentes), 10 conexões (bancos e servidores MCP somados), 100 dashboards e 10 consultas ao mesmo tempo.
+
+- Quem já passa de um limite não perde nada: só não consegue criar mais.
+- Para mudar, defina `NINBI_ORG_MAX_MEMBERS`, `NINBI_ORG_MAX_CONNECTIONS`, `NINBI_ORG_MAX_DASHBOARDS` ou `NINBI_ORG_MAX_CONCURRENT_QUERIES`, com o `docker-compose.coolify.yml` desta versão. Valem para todas as organizações.
+- O limite de consultas vale por processo da API.
+
+**Antes de abrir o cadastro ao público** com `NINBI_SIGNUP_ENABLED=true`, revise `NINBI_ALLOWED_PRIVATE_HOSTS`: qualquer organização pode criar conexões para os hosts dessa lista, se souber o usuário e a senha do banco.

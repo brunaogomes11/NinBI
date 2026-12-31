@@ -21,6 +21,7 @@ import {
   teams,
   users,
 } from '../database/schema'
+import { organizationLogField } from '../database/tenant-context'
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -204,7 +205,7 @@ export class SharesService {
     permission: SharePermission,
   ): void {
     this.logger.log(
-      `share action=${action} by=${actorId} dashboard=${dashboardId} recipient=${recipientKey} permission=${permission}`,
+      `share ${organizationLogField()} action=${action} by=${actorId} dashboard=${dashboardId} recipient=${recipientKey} permission=${permission}`,
     )
   }
 
