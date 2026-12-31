@@ -1,4 +1,5 @@
-import type { AddressInfo } from 'node:net'
+import { once } from 'node:events'
+import type { AddressInfo, Server } from 'node:net'
 import { createServer } from 'mysql2'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { MysqlGateway } from '../../../src/sources/gateways/mysql.gateway'
@@ -28,14 +29,11 @@ describe('MySQL com senha errada', () => {
         ) => done(null, { message: ACCESS_DENIED, code: 1045 }),
       })
     })
-    await new Promise<void>((resolve) => {
-      server.on('listening', () => resolve())
-      server.listen(0)
-    })
-    const { _server } = server as unknown as {
-      _server: { address(): AddressInfo }
-    }
-    port = _server.address().port
+    // O servidor do `mysql2` não repassa o `listening` do servidor de rede dele.
+    const { _server: network } = server as unknown as { _server: Server }
+    server.listen(0)
+    await once(network, 'listening')
+    port = (network.address() as AddressInfo).port
   })
   afterEach(() => server.close(() => undefined))
 
