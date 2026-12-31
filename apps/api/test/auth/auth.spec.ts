@@ -1,8 +1,10 @@
 import { eq } from 'drizzle-orm'
 import request, { type Response } from 'supertest'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { AuthService } from '../../src/auth/auth.service'
+import { PasswordHasher } from '../../src/auth/password-hasher'
 import { SessionService } from '../../src/auth/session.service'
-import { memberships, users } from '../../src/database/schema'
+import { memberships, sessions, users } from '../../src/database/schema'
 import { TEST_ORGANIZATION } from '../db'
 import { createUser } from '../factories'
 import { createTestApp } from '../harness'
@@ -179,6 +181,60 @@ describe('cadastro público', () => {
 })
 
 describe('login, logout e sessão atual', () => {
+  it('ORG-02 login em andamento não abre sessão quando a senha muda antes de ele terminar', async () => {
+    const test = await setup()
+    const user = await createUser(test.db, { mustChangePassword: true })
+    const { token } = await test.app.get(SessionService).create(user.id)
+    const hasher = test.app.get(PasswordHasher)
+    const verify = hasher.verify.bind(hasher)
+    vi.spyOn(hasher, 'verify').mockImplementationOnce(async (...args) => {
+      const matches = await verify(...args)
+      // A dona define a senha enquanto o login com a provisória ainda não gravou a sessão.
+      await test.app.get(AuthService).setInitialPassword({
+        userId: user.id,
+        sessionToken: token,
+        newPassword: 'senha-so-minha-456',
+      })
+      return matches
+    })
+
+    const login = await test.http
+      .post('/api/auth/login')
+      .send({ email: 'ana@x.com', password: PASSWORD })
+    expect(login.status).toBe(401)
+    expect(login.body.code).toBe('INVALID_CREDENTIALS')
+    expect(await test.db.select().from(sessions)).toHaveLength(1)
+  })
+
+  it('troca de senha em andamento não desfaz outra que terminou antes', async () => {
+    const test = await setup()
+    const user = await createUser(test.db)
+    const { token } = await test.app.get(SessionService).create(user.id)
+    const auth = test.app.get(AuthService)
+    const hasher = test.app.get(PasswordHasher)
+    const change = (newPassword: string) =>
+      auth.changePassword({
+        userId: user.id,
+        sessionToken: token,
+        currentPassword: PASSWORD,
+        newPassword,
+      })
+    const verify = hasher.verify.bind(hasher)
+    vi.spyOn(hasher, 'verify').mockImplementationOnce(async (...args) => {
+      const matches = await verify(...args)
+      await change('senha-da-dona-456')
+      return matches
+    })
+
+    await expect(change('senha-do-intruso-789')).rejects.toMatchObject({
+      code: 'CURRENT_PASSWORD_INCORRECT',
+    })
+    await test.http
+      .post('/api/auth/login')
+      .send({ email: 'ana@x.com', password: 'senha-da-dona-456' })
+      .expect(200)
+  })
+
   it('ORG-02 definir a própria senha encerra a sessão de quem entrou com a provisória', async () => {
     const test = await setup()
     await createUser(test.db, { mustChangePassword: true })

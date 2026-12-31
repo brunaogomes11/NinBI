@@ -1,3 +1,4 @@
+import type { UserDto } from '@ninbi/contracts'
 import { screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import {
@@ -15,6 +16,20 @@ function currentUrl(router: {
 }) {
   const { pathname, search } = router.state.location
   return `${pathname}${search}`
+}
+
+const LISTED_USER: UserDto = {
+  id: 'u-9',
+  name: 'Diego',
+  email: 'diego@x.com',
+  role: 'VIEWER',
+  status: 'ACTIVE',
+  mustChangePassword: false,
+}
+
+/** Sem esperar a lista, o pedido dela cairia no teste seguinte, que não o atende. */
+async function usersLoaded() {
+  expect(await screen.findByText(LISTED_USER.name)).toBeInTheDocument()
 }
 
 describe('roteador e guardas', () => {
@@ -65,13 +80,14 @@ describe('roteador e guardas', () => {
       handlers: [
         setupStatusHandler(false),
         sessionHandler(makeUser()),
-        usersHandler(),
+        usersHandler([LISTED_USER]),
       ],
     })
 
     await waitFor(() =>
       expect(currentUrl(router)).toBe(`${HOME}/configuracoes/usuarios`),
     )
+    await usersLoaded()
   })
 
   it('ROLE-03 página não permitida mostra a mensagem de permissão com link para a página inicial', async () => {
@@ -100,13 +116,11 @@ describe('roteador e guardas', () => {
       handlers: [
         setupStatusHandler(false),
         sessionHandler(makeUser()),
-        usersHandler(),
+        usersHandler([LISTED_USER]),
       ],
     })
 
-    await waitFor(() =>
-      expect(screen.getByText('Usuários')).toBeInTheDocument(),
-    )
+    await usersLoaded()
     expect(currentUrl(router)).toBe(`${HOME}/configuracoes/usuarios`)
   })
 

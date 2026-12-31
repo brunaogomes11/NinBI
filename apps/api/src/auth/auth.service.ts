@@ -87,7 +87,11 @@ export class AuthService {
       user?.passwordHash || (await this.getDummyHash()),
     )
     // O cadastro pendente não tem senha: nenhuma serve, nem a do hash fictício.
-    if (!user?.passwordHash || !passwordOk) {
+    const session =
+      user?.passwordHash && passwordOk
+        ? await this.sessions.createForLogin(user.id, user.passwordHash)
+        : null
+    if (!user || !session) {
       await this.throttle.registerFailure(email)
       throw new AppError(
         401,
@@ -97,8 +101,10 @@ export class AuthService {
     }
 
     await this.throttle.reset(email)
-    const { token } = await this.sessions.create(user.id)
-    return { token, user: await this.organizations.sessionOf(user) }
+    return {
+      token: session.token,
+      user: await this.organizations.sessionOf(user),
+    }
   }
 
   /**
@@ -117,23 +123,27 @@ export class AuthService {
       .select()
       .from(users)
       .where(eq(users.id, userId))
+    const incorrect = new AppError(
+      400,
+      'CURRENT_PASSWORD_INCORRECT',
+      MESSAGES.currentPasswordIncorrect,
+    )
     if (
       !user ||
       !(await this.hasher.verify(currentPassword, user.passwordHash))
     ) {
-      throw new AppError(
-        400,
-        'CURRENT_PASSWORD_INCORRECT',
-        MESSAGES.currentPasswordIncorrect,
-      )
+      throw incorrect
     }
-    await this.db
+    const passwordHash = await this.hasher.hash(newPassword)
+    // Só grava sobre a senha conferida: outra troca pode ter terminado enquanto esta conferia.
+    const [updated] = await this.db
       .update(users)
-      .set({
-        passwordHash: await this.hasher.hash(newPassword),
-        updatedAt: new Date(),
-      })
-      .where(eq(users.id, userId))
+      .set({ passwordHash, updatedAt: new Date() })
+      .where(
+        and(eq(users.id, userId), eq(users.passwordHash, user.passwordHash)),
+      )
+      .returning()
+    if (!updated) throw incorrect
     await this.sessions.revokeOthersForUser(userId, input.sessionToken)
     await this.grants.revokeAllForUser(userId)
   }

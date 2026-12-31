@@ -51,6 +51,7 @@ A partir desta versão, conexões para endereços internos são recusadas com "E
 Não precisa de preparo; a migração só acrescenta uma coluna. Os endereços passam a ser `/o/<organização>/...`, e os antigos continuam abrindo.
 
 - Quem estiver com o NinBI aberto durante a atualização precisa recarregar a página.
+- Quem define a própria senha no lugar da provisória encerra as outras sessões da conta.
 - Aplicativos MCP já autorizados continuam valendo, na organização em que estão.
 - Cada pessoa pode criar até 3 organizações. Para mudar, defina `NINBI_USER_MAX_ORGS`.
 - Quem esquecer a senha e participar de mais de uma organização ainda não tem como recuperá-la: o Admin não pode redefini-la. Isso chega com o e-mail, na fase 3.

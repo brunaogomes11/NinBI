@@ -56,6 +56,7 @@
   - um cadastro pendente entrava com a senha fixa que servia só para igualar o tempo de resposta do login. Agora conta sem senha nunca entra, a senha fictícia é sorteada, e aprovar encerra sessões anteriores;
   - aprovar um cadastro também trocava a senha de quem participa de outra organização. Aprovar e redefinir passam pela mesma conferência, e pendente só recebe senha pela aprovação;
   - um cadastro novo podia cair na organização de outra pessoa. Agora vai sempre para a da instalação;
-  - quem entrou com a senha provisória, como o Admin que a escolheu, seguia dentro da conta depois que a pessoa definia a própria. Definir a senha agora encerra as outras sessões.
+  - quem entrou com a senha provisória, como o Admin que a escolheu, seguia dentro da conta depois que a pessoa definia a própria. Definir a senha agora encerra as outras sessões;
+  - um login em andamento abria sessão depois da troca de senha. A sessão só é gravada se a senha conferida ainda é a da conta, e uma troca de senha não sobrescreve outra que terminou antes.
 - **No navegador**, com a API compilada e PostgreSQL 16: endereço antigo, criação, duas abas em organizações diferentes, menu recolhido, autorização de aplicativo e 390 px. Nenhum erro no console.
 - **Ocorrência única**: `USR-03 erro mostra a mensagem` falhou uma vez com a máquina carregada; não se repetiu em 240 execuções nem na suíte completa seguinte. Causa não encontrada.

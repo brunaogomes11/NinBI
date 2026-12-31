@@ -90,6 +90,7 @@ Exceção: `NINBI_ALLOWED_PRIVATE_HOSTS` (nomes e redes CIDR, definida pelo oper
 
 ## Riscos e o que verificar antes de codar
 
+- **Conta criada com e-mail alheio (até a fase 3).** Um Admin pode criar conta com o e-mail de quem ainda não tem uma e definir ele mesmo a senha definitiva: a conta fica dele. Só o convite por e-mail resolve; por isso a instalação não deve ser aberta ao público antes da fase 3.
 - **Liberados valem para todos.** `NINBI_ALLOWED_PRIVATE_HOSTS` é da instalação: qualquer organização pode tentar conectar nos hosts liberados (ainda precisa da senha do banco). Antes de abrir o cadastro ao público, tirar da lista o que não deve ser tentado por estranhos ou expor esses bancos por endereço público com TLS.
 - **Segunda barreira na hospedagem.** Além do código, bloquear no servidor (Coolify) a saída do container da API para a rede interna, exceto o PostgreSQL dela. Fica a cargo do operador.
 - **Desativar um membro.** Desde a fase 2, vale só na organização: a sessão da pessoa continua, e ela perde o acesso e os aplicativos dali (MEMB-04).
