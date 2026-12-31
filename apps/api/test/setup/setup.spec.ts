@@ -31,15 +31,20 @@ describe('primeiro administrador', () => {
     expect(response.body).toMatchObject({
       name: 'Carla',
       email: 'carla@x.com',
-      role: 'ADMIN',
       mustChangePassword: false,
+      organizations: [
+        {
+          name: 'Minha organização',
+          slug: 'minha-organizacao',
+          role: 'ADMIN',
+        },
+      ],
     })
     const cookies = response.headers['set-cookie'] as unknown as string[]
     expect(cookies.some((item) => item.startsWith('ninbi_session='))).toBe(true)
     const me = await test.http.get('/api/auth/me')
     expect(me.status).toBe(200)
-    expect(me.body.role).toBe('ADMIN')
-    expect(me.body.id).toBe(response.body.id)
+    expect(me.body).toEqual(response.body)
     const [row] = await test.db.select().from(users)
     expect(row?.passwordHash).not.toContain(VALID.password)
   })

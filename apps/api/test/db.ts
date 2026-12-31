@@ -19,6 +19,11 @@ import {
 
 /** Organização em que as fábricas gravam e em que rodam os serviços chamados sem HTTP. */
 export const TEST_ORGANIZATION_ID = '00000000-0000-4000-8000-000000000001'
+export const TEST_ORGANIZATION = {
+  id: TEST_ORGANIZATION_ID,
+  name: 'Organização de teste',
+  slug: 'organizacao-de-teste',
+}
 
 /**
  * O `TenantPool` para o PGlite, que não tem pool. Fora de uma requisição vale a organização de
@@ -56,11 +61,7 @@ export async function createTestDb() {
   await client.exec(CREATE_APP_ROLE)
   await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER })
   for (const grant of GRANT_APP_ROLE) await client.exec(grant)
-  await db.insert(schema.organizations).values({
-    id: TEST_ORGANIZATION_ID,
-    name: 'Organização de teste',
-    slug: 'organizacao-de-teste',
-  })
+  await db.insert(schema.organizations).values(TEST_ORGANIZATION)
   await useOrganization(db, TEST_ORGANIZATION_ID)
   return { db, tenantDb: tenantTestDb(client), client }
 }

@@ -14,6 +14,8 @@ services:
       NINBI_TRUST_PROXY: ${NINBI_TRUST_PROXY:-1}
       # Bancos, LLM ou servidores MCP na rede interna: nomes ou redes, separados por vírgula. Vazio: nenhum.
       NINBI_ALLOWED_PRIVATE_HOSTS: ${NINBI_ALLOWED_PRIVATE_HOSTS:-}
+      # Quantas organizações cada pessoa pode criar.
+      NINBI_USER_MAX_ORGS: ${NINBI_USER_MAX_ORGS:-3}
       NINBI_COOKIE_SECURE: "true"
       NINBI_MAP_TILE_URL: ${NINBI_MAP_TILE_URL:-https://tile.openstreetmap.org/{z}/{x}/{y}.png}
       NINBI_MAP_ATTRIBUTION: ${NINBI_MAP_ATTRIBUTION:-© OpenStreetMap}

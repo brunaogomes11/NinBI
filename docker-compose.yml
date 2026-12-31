@@ -13,6 +13,8 @@ services:
       NINBI_TRUST_PROXY: ${NINBI_TRUST_PROXY:-}
       # Destinos internos que as conexões podem usar. O padrão é o Neo4j de exemplo deste arquivo.
       NINBI_ALLOWED_PRIVATE_HOSTS: ${NINBI_ALLOWED_PRIVATE_HOSTS-neo4j}
+      # Quantas organizações cada pessoa pode criar.
+      NINBI_USER_MAX_ORGS: ${NINBI_USER_MAX_ORGS:-3}
       # Servidor de tiles do mapa (precisa conter {z}, {x} e {y}) e a atribuição exibida.
       NINBI_MAP_TILE_URL: ${NINBI_MAP_TILE_URL:-https://tile.openstreetmap.org/{z}/{x}/{y}.png}
       NINBI_MAP_ATTRIBUTION: ${NINBI_MAP_ATTRIBUTION:-© OpenStreetMap}

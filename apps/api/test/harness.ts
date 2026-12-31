@@ -25,6 +25,7 @@ import { FakeNeo4jGateway } from './fakes/fake-neo4j.gateway'
 import { FakeShareResolver } from './fakes/fake-share-resolver'
 import { FakeSqlGateway } from './fakes/fake-sql.gateway'
 import { LOOPBACK_ALLOWED } from './support/address-policy'
+import { useTestOrganization } from './support/default-organization'
 
 /** Relógio controlável: começa em 2026-01-01T12:00:00Z e só anda quando o teste manda. */
 export class FakeClock extends Clock {
@@ -52,6 +53,8 @@ export interface TestAppOptions {
   chatModels?: FakeChatModelFactory
   /** Troca providers do app, por exemplo os prazos injetáveis, por valores curtos de teste. */
   overrides?: { provide: unknown; useValue: unknown }[]
+  /** `false` deixa sem organização a requisição que não manda o cabeçalho, como no app real. */
+  defaultOrganization?: false
 }
 
 export async function createTestApp(options: TestAppOptions = {}) {
@@ -102,7 +105,9 @@ export async function createTestApp(options: TestAppOptions = {}) {
     builder = builder.overrideProvider(provide).useValue(useValue)
   }
   const moduleRef = await builder.compile()
-  const app: INestApplication = configureApp(moduleRef.createNestApplication())
+  const app: INestApplication = moduleRef.createNestApplication()
+  if (options.defaultOrganization !== false) useTestOrganization(app)
+  configureApp(app)
   await app.init()
   return {
     app,

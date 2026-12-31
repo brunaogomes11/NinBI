@@ -2,12 +2,22 @@ import { z } from 'zod'
 import { MESSAGES } from './messages'
 import { ROLES, type Role } from './roles'
 
+/** Uma organização de que a pessoa é membro ativo, com o papel dela ali. */
+export interface OrganizationDto {
+  id: string
+  name: string
+  /** Parte da URL: `/o/<slug>`. */
+  slug: string
+  role: Role
+}
+
 export interface SessionUserDto {
   id: string
   name: string
   email: string
-  role: Role
   mustChangePassword: boolean
+  /** Da participação mais antiga para a mais nova. */
+  organizations: OrganizationDto[]
 }
 
 export interface UserDto {
@@ -85,6 +95,17 @@ export const resetPasswordSchema = z.object({
 
 export const changeRoleSchema = z.object({ role })
 
+export const ORGANIZATION_NAME_MAX = 80
+
+export const newOrganizationSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, MESSAGES.organizationNameInvalid)
+    .max(ORGANIZATION_NAME_MAX, MESSAGES.organizationNameInvalid),
+})
+
+export type NewOrganizationInput = z.infer<typeof newOrganizationSchema>
 export type LoginInput = z.infer<typeof loginSchema>
 export type SetupAdminInput = z.infer<typeof setupAdminSchema>
 export type RegisterInput = z.infer<typeof registerSchema>

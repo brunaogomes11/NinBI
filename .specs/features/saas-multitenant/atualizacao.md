@@ -45,3 +45,12 @@ A partir desta versão, conexões para endereços internos são recusadas com "E
 1. No NinBI, abra as conexões em Configurações e copie o host de cada banco interno, sem a porta. No Coolify, é o nome que aparece na URL interna do banco, entre `@` e `:`. Faça o mesmo com a URL do LLM e os servidores MCP, se forem internos.
 2. No Coolify, na aplicação do NinBI, crie a variável `NINBI_ALLOWED_PRIVATE_HOSTS` com esses nomes separados por vírgula. Use o `docker-compose.coolify.yml` desta versão: é ele que repassa a variável.
 3. Atualize e teste uma conexão.
+
+## Fase 2: organização no endereço
+
+Não precisa de preparo; a migração só acrescenta uma coluna. Os endereços passam a ser `/o/<organização>/...`, e os antigos continuam abrindo.
+
+- Quem estiver com o NinBI aberto durante a atualização precisa recarregar a página.
+- Aplicativos MCP já autorizados continuam valendo, na organização em que estão.
+- Cada pessoa pode criar até 3 organizações. Para mudar, defina `NINBI_USER_MAX_ORGS`.
+- Quem esquecer a senha e participar de mais de uma organização ainda não tem como recuperá-la: o Admin não pode redefini-la. Isso chega com o e-mail, na fase 3.

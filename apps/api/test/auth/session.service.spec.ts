@@ -1,9 +1,8 @@
 import { createHash } from 'node:crypto'
-import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { SessionService } from '../../src/auth/session.service'
-import { memberships, sessions } from '../../src/database/schema'
-import { createTestDb, TEST_ORGANIZATION_ID } from '../db'
+import { sessions } from '../../src/database/schema'
+import { createTestDb } from '../db'
 import { createUser } from '../factories'
 import { FakeClock } from '../harness'
 
@@ -42,8 +41,6 @@ describe('SessionService', () => {
       id: userId,
       name: 'Ana',
       email: 'ana@x.com',
-      organizationId: TEST_ORGANIZATION_ID,
-      role: 'EDITOR',
       mustChangePassword: false,
     })
   })
@@ -77,15 +74,6 @@ describe('SessionService', () => {
     )
     expect(rows[0]?.tokenHash).not.toBe(token)
     expect(JSON.stringify(rows)).not.toContain(token)
-  })
-
-  it('AUTH-12 usuário desativado não resolve', async () => {
-    const { token } = await service.create(userId)
-    await ctx.db
-      .update(memberships)
-      .set({ status: 'DISABLED' })
-      .where(eq(memberships.userId, userId))
-    expect(await service.resolve(token)).toBeNull()
   })
 
   it('AUTH-06 revoke apaga só a sessão informada', async () => {

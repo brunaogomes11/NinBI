@@ -7,6 +7,7 @@ import type {
 } from '@ninbi/contracts'
 import { sql } from 'drizzle-orm'
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   check,
@@ -89,6 +90,10 @@ export const organizations = pgTable('organizations', {
   id: uuid('id').primaryKey().defaultRandom(),
   name: varchar('name', { length: 80 }).notNull(),
   slug: varchar('slug', { length: 60 }).notNull().unique(),
+  /** Quem a criou, para o limite por pessoa (TROCA-05); nulo na primeira da instalação. */
+  createdBy: uuid('created_by').references((): AnyPgColumn => users.id, {
+    onDelete: 'set null',
+  }),
   createdAt: timestamptz('created_at').notNull().defaultNow(),
 })
 

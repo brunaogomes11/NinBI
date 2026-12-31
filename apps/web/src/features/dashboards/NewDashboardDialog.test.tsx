@@ -7,6 +7,7 @@ import { AppShell } from '@/features/shell/AppShell'
 import { connectionsHandler, makeConnection } from '@/test/fixtures/connections'
 import { makeDashboard } from '@/test/fixtures/dashboards'
 import {
+  HOME,
   makeUser,
   renderApp,
   sessionHandler,
@@ -19,7 +20,10 @@ const SHELL_ROUTES = [
     element: <AppShell />,
     children: [
       { path: '/', element: <HomePage /> },
-      { path: '/dashboards/:dashboardId', element: <p>Página do dashboard</p> },
+      {
+        path: `${HOME}/dashboards/:dashboardId`,
+        element: <p>Página do dashboard</p>,
+      },
     ],
   },
 ]
@@ -82,7 +86,9 @@ describe('NewDashboardDialog', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Criar' }))
 
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe(`/dashboards/${NEW_ID}`),
+      expect(router.state.location.pathname).toBe(
+        `${HOME}/dashboards/${NEW_ID}`,
+      ),
     )
     expect(router.state.location.search).toBe('?editar=1')
     expect(counters.creates).toEqual([

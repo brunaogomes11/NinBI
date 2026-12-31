@@ -21,20 +21,24 @@ import {
 } from '@ninbi/contracts'
 import type { Request, Response } from 'express'
 import { ZodValidationPipe } from '../common/zod.pipe'
+import { OrganizationsService } from '../organizations/organizations.service'
 import { AuthService } from './auth.service'
-import { CurrentUser, Public } from './decorators'
-import { SessionService, type SessionUser } from './session.service'
+import { AccountRoute, CurrentUser, Public } from './decorators'
+import { type Account, SessionService } from './session.service'
 import {
   clearSessionCookie,
   readSessionToken,
   setSessionCookie,
 } from './session-cookie'
 
+@AccountRoute()
 @Controller('auth')
 export class AuthController {
   constructor(
     @Inject(AuthService) private readonly auth: AuthService,
     @Inject(SessionService) private readonly sessions: SessionService,
+    @Inject(OrganizationsService)
+    private readonly organizations: OrganizationsService,
   ) {}
 
   @Public()
@@ -73,7 +77,7 @@ export class AuthController {
   @HttpCode(204)
   async changePassword(
     @Req() req: Request,
-    @CurrentUser() user: SessionUser,
+    @CurrentUser() user: Account,
     @Body(new ZodValidationPipe(changePasswordSchema))
     body: ChangePasswordInput,
   ): Promise<void> {
@@ -89,7 +93,7 @@ export class AuthController {
   @Post('initial-password')
   @HttpCode(204)
   async initialPassword(
-    @CurrentUser() user: SessionUser,
+    @CurrentUser() user: Account,
     @Body(new ZodValidationPipe(initialPasswordSchema))
     body: InitialPasswordInput,
   ): Promise<void> {
@@ -97,8 +101,7 @@ export class AuthController {
   }
 
   @Get('me')
-  me(@CurrentUser() user: SessionUser): SessionUserDto {
-    const { id, name, email, role, mustChangePassword } = user
-    return { id, name, email, role, mustChangePassword }
+  me(@CurrentUser() user: Account): Promise<SessionUserDto> {
+    return this.organizations.sessionOf(user)
   }
 }

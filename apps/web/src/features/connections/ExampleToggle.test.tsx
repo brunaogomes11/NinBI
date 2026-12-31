@@ -98,7 +98,7 @@ describe('ExampleToggle', () => {
     const editor = openToggles('EDITOR')
     await waitFor(() =>
       expect(editor.queryClient.getQueryData(SESSION_QUERY_KEY)).toMatchObject({
-        role: 'EDITOR',
+        organizations: [{ role: 'EDITOR' }],
       }),
     )
     expect(await toggleOf('email')).toBeDisabled()

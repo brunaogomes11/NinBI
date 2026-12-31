@@ -9,7 +9,7 @@ import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
 import { type ReactNode, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createQueryClient } from '@/app/providers'
+import { createQueryClient } from '@/lib/query-client'
 import { server } from '@/test/server'
 import { FilterControl } from './FilterControl'
 

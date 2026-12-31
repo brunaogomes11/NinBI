@@ -16,6 +16,7 @@ import {
   organizations,
   users,
 } from '../database/schema'
+import { OrganizationsService } from '../organizations/organizations.service'
 
 /** A mesma que a migração cria para quem já tinha usuários (MIG-01). */
 export const FIRST_ORGANIZATION = {
@@ -30,6 +31,8 @@ export class SetupService {
     @Inject(Clock) private readonly clock: Clock,
     @Inject(PasswordHasher) private readonly hasher: PasswordHasher,
     @Inject(SessionService) private readonly sessions: SessionService,
+    @Inject(OrganizationsService)
+    private readonly organizations: OrganizationsService,
   ) {}
 
   async needsSetup(): Promise<boolean> {
@@ -82,15 +85,6 @@ export class SetupService {
     })
 
     const { token } = await this.sessions.create(user.id)
-    return {
-      token,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: 'ADMIN',
-        mustChangePassword: user.mustChangePassword,
-      },
-    }
+    return { token, user: await this.organizations.sessionOf(user) }
   }
 }

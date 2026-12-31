@@ -3,17 +3,29 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
-import { AppProviders, createQueryClient } from '@/app/providers'
+import { AppProviders } from '@/app/providers'
 import { SESSION_QUERY_KEY } from '@/features/auth/useSession'
-import { makeUser, sessionHandler } from '@/test/renderApp'
+import { createQueryClient } from '@/lib/query-client'
+import {
+  HOME,
+  InFirstOrganization,
+  makeUser,
+  sessionHandler,
+} from '@/test/renderApp'
 import { server } from '@/test/server'
 import { Sidebar } from './Sidebar'
 
 async function renderSidebar(role: Role = 'ADMIN') {
   server.use(sessionHandler(makeUser({ role })))
-  const router = createMemoryRouter([{ path: '*', element: <Sidebar /> }], {
-    initialEntries: ['/'],
-  })
+  const router = createMemoryRouter(
+    [
+      {
+        element: <InFirstOrganization />,
+        children: [{ path: '*', element: <Sidebar /> }],
+      },
+    ],
+    { initialEntries: [HOME] },
+  )
   const user = userEvent.setup()
   const queryClient = createQueryClient()
   render(
@@ -57,7 +69,7 @@ describe('Sidebar', () => {
     await user.click(link)
 
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe('/configuracoes'),
+      expect(router.state.location.pathname).toBe(`${HOME}/configuracoes`),
     )
     const active = screen.getByRole('link', { name: 'Configurações' })
     expect(active).toHaveAttribute('aria-current', 'page')

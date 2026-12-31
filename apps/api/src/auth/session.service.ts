@@ -4,19 +4,22 @@ import type { Role } from '@ninbi/contracts'
 import { and, eq, ne } from 'drizzle-orm'
 import { Clock } from '../common/clock'
 import { type AppDatabase, SYSTEM_DB } from '../database/database.module'
-import { memberships, sessions, users } from '../database/schema'
-import { activeMembershipOf, oldestMembership } from './active-membership'
+import { sessions, users } from '../database/schema'
 
 export const SESSION_IDLE_LIMIT_MS = 7 * 24 * 60 * 60 * 1000
 
-export interface SessionUser {
+/** A pessoa da sessão, antes de a requisição escolher a organização. */
+export interface Account {
   id: string
   name: string
   email: string
+  mustChangePassword: boolean
+}
+
+export interface SessionUser extends Account {
   /** Organização em que a requisição age; `role` é o papel nela. */
   organizationId: string
   role: Role
-  mustChangePassword: boolean
 }
 
 function hashToken(token: string): string {
@@ -43,7 +46,7 @@ export class SessionService {
   }
 
   /** Devolve o usuário da sessão e renova o prazo; nulo quando a sessão não vale. */
-  async resolve(token: string): Promise<SessionUser | null> {
+  async resolve(token: string): Promise<Account | null> {
     const tokenHash = hashToken(token)
     const [row] = await this.db
       .select({
@@ -51,16 +54,11 @@ export class SessionService {
         id: users.id,
         name: users.name,
         email: users.email,
-        organizationId: memberships.organizationId,
-        role: memberships.role,
         mustChangePassword: users.mustChangePassword,
       })
       .from(sessions)
       .innerJoin(users, eq(users.id, sessions.userId))
-      .innerJoin(memberships, activeMembershipOf(users.id))
       .where(eq(sessions.tokenHash, tokenHash))
-      .orderBy(...oldestMembership)
-      .limit(1)
     if (!row) return null
 
     const now = this.clock.now()
@@ -75,8 +73,6 @@ export class SessionService {
       id: row.id,
       name: row.name,
       email: row.email,
-      organizationId: row.organizationId,
-      role: row.role,
       mustChangePassword: row.mustChangePassword,
     }
   }

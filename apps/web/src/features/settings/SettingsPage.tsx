@@ -2,11 +2,14 @@ import type { ComponentType } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ForbiddenPage } from '@/features/auth/ForbiddenPage'
-import { useSession } from '@/features/auth/useSession'
 import { ConnectionsTab } from '@/features/connections/ConnectionsTab'
 import { DashboardsTab } from '@/features/dashboards/DashboardsTab'
 import { LlmSettingsTab } from '@/features/llm/LlmSettingsTab'
 import { AuthorizedAppsTab } from '@/features/oauth/AuthorizedAppsTab'
+import {
+  useMember,
+  useOrganizationPath,
+} from '@/features/organizations/organization-context'
 import { UsersTab } from '@/features/users/UsersTab'
 import { visibleSettingsTabs } from './settingsTabs'
 
@@ -21,17 +24,19 @@ const TAB_CONTENT: Record<string, ComponentType> = {
 
 /** `/configuracoes` abre a primeira aba que o papel vê. */
 export function SettingsIndexRedirect() {
-  const { user } = useSession()
+  const { user } = useMember()
+  const pathTo = useOrganizationPath()
   const first = user ? visibleSettingsTabs(user.role)[0] : undefined
   if (!first) return <ForbiddenPage />
-  return <Navigate to={`/configuracoes/${first.id}`} replace />
+  return <Navigate to={pathTo(`/configuracoes/${first.id}`)} replace />
 }
 
 /** `/configuracoes/:aba`: a aba aberta vive na URL, então recarregar mantém a aba. */
 export function SettingsPage() {
-  const { user } = useSession()
+  const { user } = useMember()
   const { aba } = useParams()
   const navigate = useNavigate()
+  const pathTo = useOrganizationPath()
   const tabs = user ? visibleSettingsTabs(user.role) : []
 
   if (!tabs.some((tab) => tab.id === aba)) return <ForbiddenPage />
@@ -41,7 +46,7 @@ export function SettingsPage() {
       <h1 className="font-semibold text-2xl">Configurações</h1>
       <Tabs
         value={aba}
-        onValueChange={(id) => navigate(`/configuracoes/${id}`)}
+        onValueChange={(id) => navigate(pathTo(`/configuracoes/${id}`))}
       >
         <TabsList>
           {tabs.map((tab) => (

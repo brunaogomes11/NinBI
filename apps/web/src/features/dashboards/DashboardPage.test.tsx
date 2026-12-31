@@ -8,7 +8,9 @@ import {
   makeWidget,
   sidebarHandler,
 } from '@/test/fixtures/dashboards'
+import { trackQueryClients } from '@/test/query-clients'
 import {
+  HOME,
   makeUser,
   renderApp,
   sessionHandler,
@@ -112,7 +114,7 @@ describe('DashboardPage', () => {
       screen.getByRole('link', { name: 'Ir para a página inicial' }),
     )
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    await waitFor(() => expect(router.state.location.pathname).toBe(HOME))
   })
 
   it('DASH-15 dashboard excluído por outra pessoa mostra Dashboard não encontrado na próxima ação', async () => {
@@ -311,7 +313,8 @@ describe('DashboardPage', () => {
     const requests: Request[] = []
     const releases: (() => void)[] = []
     let widget1Calls = 0
-    const { user, router, queryClient } = open(
+    const caches = trackQueryClients()
+    const { user, router } = open(
       '/dashboards/d-1',
       getDashboard(twoTabs()),
       runHandler([], async (id, request) => {
@@ -353,7 +356,9 @@ describe('DashboardPage', () => {
     for (const release of releases) release()
     await delay(100)
     expect(screen.queryByText('Tardio')).not.toBeInTheDocument()
-    expect(JSON.stringify(queryClient.getQueryCache().findAll())).not.toContain(
+    const cached = caches.queries()
+    expect(cached.map((query) => query.queryKey)).toContainEqual(['sidebar'])
+    expect(JSON.stringify(cached.map((query) => query.state))).not.toContain(
       'Tardio',
     )
   })

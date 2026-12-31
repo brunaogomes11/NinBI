@@ -14,6 +14,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { useOrganizationPath } from '@/features/organizations/organization-context'
 import type { DropTarget } from './layout'
 import { ItemName, NodeIcon, RailTip, sidebarItemClass } from './SidebarItem'
 
@@ -66,7 +67,10 @@ function ItemActions({
   )
 }
 
-const dashboardPath = (id: string) => `/dashboards/${id}`
+function useDashboardPath(): (id: string) => string {
+  const pathTo = useOrganizationPath()
+  return (id) => pathTo(`/dashboards/${id}`)
+}
 
 export function DashboardItem({
   node,
@@ -82,6 +86,7 @@ export function DashboardItem({
   onChangeIcon: (node: SidebarDashboardNode) => void
 }) {
   const { pathname } = useLocation()
+  const dashboardPath = useDashboardPath()
   const link = (
     <NavLink
       to={dashboardPath(node.id)}
@@ -188,6 +193,7 @@ export function GroupSection({
 /** O grupo no menu recolhido: o botão abre ao lado a lista dos dashboards dele (MENU-18, MENU-19). */
 export function RailGroup({ group }: { group: SidebarGroupNode }) {
   const { pathname } = useLocation()
+  const dashboardPath = useDashboardPath()
   const isActive = group.items.some(
     (item) => dashboardPath(item.id) === pathname,
   )

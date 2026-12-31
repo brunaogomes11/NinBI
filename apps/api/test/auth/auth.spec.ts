@@ -1,6 +1,7 @@
 import request, { type Response } from 'supertest'
 import { afterEach, describe, expect, it } from 'vitest'
 import { memberships, users } from '../../src/database/schema'
+import { TEST_ORGANIZATION } from '../db'
 import { createUser } from '../factories'
 import { createTestApp } from '../harness'
 
@@ -87,7 +88,7 @@ describe('cadastro público', () => {
       .expect(200)
     expect(login.body).toMatchObject({
       id: pending.id,
-      role: 'VIEWER',
+      organizations: [{ ...TEST_ORGANIZATION, role: 'VIEWER' }],
       mustChangePassword: true,
     })
   })
@@ -126,8 +127,8 @@ describe('login, logout e sessão atual', () => {
       id: user.id,
       name: 'Ana',
       email: 'ana@x.com',
-      role: 'EDITOR',
       mustChangePassword: false,
+      organizations: [{ ...TEST_ORGANIZATION, role: 'EDITOR' }],
     })
     const me = await test.http.get('/api/auth/me')
     expect(me.status).toBe(200)
@@ -219,14 +220,17 @@ describe('login, logout e sessão atual', () => {
     expect(cookie).toContain('Path=/')
   })
 
-  it('AUTH-12 usuário desativado recebe E-mail ou senha incorretos', async () => {
+  it('TROCA-06 quem foi desativado entra, mas sem organização nenhuma', async () => {
     const test = await setup()
     await createUser(test.db, { status: 'DISABLED' })
     const login = await test.http
       .post('/api/auth/login')
       .send({ email: 'ana@x.com', password: PASSWORD })
-    expect(login.status).toBe(401)
-    expect(login.body.message).toBe('E-mail ou senha incorretos')
+    expect(login.status).toBe(200)
+    expect(login.body.organizations).toEqual([])
+    const inside = await test.http.get('/api/dashboards')
+    expect(inside.status).toBe(404)
+    expect(inside.body.code).toBe('ORGANIZATION_NOT_FOUND')
   })
 
   it('AUTH-03 corpo inválido responde 400 com a mensagem no campo', async () => {

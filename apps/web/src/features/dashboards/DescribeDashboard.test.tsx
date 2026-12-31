@@ -13,6 +13,7 @@ import {
   makeWidget,
 } from '@/test/fixtures/dashboards'
 import {
+  HOME,
   makeUser,
   renderApp,
   sessionHandler,
@@ -248,7 +249,9 @@ describe('Descrever para a IA', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Criar' }))
 
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe(`/dashboards/${NEW_ID}`),
+      expect(router.state.location.pathname).toBe(
+        `${HOME}/dashboards/${NEW_ID}`,
+      ),
     )
     expect(state.creates).toEqual([
       { name: 'Painel novo', connectionId: CONNECTION_ID },
@@ -301,7 +304,9 @@ describe('Descrever para a IA', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Criar' }))
 
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe(`/dashboards/${NEW_ID}`),
+      expect(router.state.location.pathname).toBe(
+        `${HOME}/dashboards/${NEW_ID}`,
+      ),
     )
     const panel = await screen.findByRole('complementary', {
       name: 'Assistente',

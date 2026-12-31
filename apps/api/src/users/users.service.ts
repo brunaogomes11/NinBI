@@ -7,12 +7,14 @@ import {
   type UserDto,
 } from '@ninbi/contracts'
 import { and, eq, ne, sql } from 'drizzle-orm'
+import { AccountPasswordService } from '../auth/account-password.service'
 import { PasswordHasher } from '../auth/password-hasher'
 import { SessionService } from '../auth/session.service'
 import { AppError } from '../common/app-error'
 import { type AppDatabase, DB } from '../database/database.module'
 import { isUniqueViolation } from '../database/pg-errors'
 import { type Membership, memberships, users } from '../database/schema'
+import { currentOrganizationId } from '../database/tenant-context'
 import { OAuthGrantsService } from '../oauth/oauth-grants.service'
 
 const UUID_PATTERN =
@@ -39,6 +41,8 @@ export class UsersService {
     @Inject(PasswordHasher) private readonly hasher: PasswordHasher,
     @Inject(SessionService) private readonly sessions: SessionService,
     @Inject(OAuthGrantsService) private readonly grants: OAuthGrantsService,
+    @Inject(AccountPasswordService)
+    private readonly passwords: AccountPasswordService,
   ) {}
 
   async list(): Promise<UserDto[]> {
@@ -94,8 +98,8 @@ export class UsersService {
       { status: 'DISABLED' },
       () => true,
     )
-    await this.sessions.revokeAllForUser(id)
-    // Desativar corta também os aplicativos MCP autorizados (MCPS-07).
+    // A sessão é da pessoa e continua: ela só deixa de abrir esta organização (MEMB-04). Os
+    // aplicativos MCP que ela autorizou aqui caem (MCPS-07).
     await this.grants.revokeAllInOrganization(id)
     return updated
   }
@@ -195,14 +199,10 @@ export class UsersService {
   }
 
   async resetPassword(id: string, temporaryPassword: string): Promise<void> {
-    if (!UUID_PATTERN.test(id)) throw notFound()
+    const organizationId = currentOrganizationId()
+    if (!organizationId || !UUID_PATTERN.test(id)) throw notFound()
     const passwordHash = await this.hasher.hash(temporaryPassword)
-    const [updated] = await this.db
-      .update(users)
-      .set({ passwordHash, mustChangePassword: true, updatedAt: sql`now()` })
-      .where(eq(users.id, id))
-      .returning()
-    if (!updated) throw notFound()
+    await this.passwords.setTemporary(organizationId, id, passwordHash)
     await this.sessions.revokeAllForUser(id)
     // A senha provisória vale como troca de senha: os aplicativos autorizados caem (AD-148).
     await this.grants.revokeAllForUser(id)

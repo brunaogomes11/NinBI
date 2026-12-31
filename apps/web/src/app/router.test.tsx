@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import {
+  HOME,
   makeUser,
   noSessionHandler,
   renderApp,
@@ -56,7 +57,7 @@ describe('roteador e guardas', () => {
       handlers: [setupStatusHandler(false), sessionHandler(makeUser())],
     })
 
-    await waitFor(() => expect(currentUrl(router)).toBe('/'))
+    await waitFor(() => expect(currentUrl(router)).toBe(HOME))
   })
 
   it('AUTH-08 sessão aberta no login segue para o voltar do próprio app', async () => {
@@ -69,7 +70,7 @@ describe('roteador e guardas', () => {
     })
 
     await waitFor(() =>
-      expect(currentUrl(router)).toBe('/configuracoes/usuarios'),
+      expect(currentUrl(router)).toBe(`${HOME}/configuracoes/usuarios`),
     )
   })
 
@@ -91,7 +92,7 @@ describe('roteador e guardas', () => {
       screen.getByRole('link', { name: 'Ir para a página inicial' }),
     )
 
-    await waitFor(() => expect(currentUrl(router)).toBe('/'))
+    await waitFor(() => expect(currentUrl(router)).toBe(HOME))
   })
 
   it('ROLE-03 Admin abre a página de usuários', async () => {
@@ -106,7 +107,7 @@ describe('roteador e guardas', () => {
     await waitFor(() =>
       expect(screen.getByText('Usuários')).toBeInTheDocument(),
     )
-    expect(currentUrl(router)).toBe('/configuracoes/usuarios')
+    expect(currentUrl(router)).toBe(`${HOME}/configuracoes/usuarios`)
   })
 
   it('USR-06 sessão com senha provisória na raiz vai para definir a nova senha', async () => {

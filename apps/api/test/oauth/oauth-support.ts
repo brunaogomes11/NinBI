@@ -10,6 +10,7 @@ import request from 'supertest'
 import { expect } from 'vitest'
 import { CIMD_FETCHER, type CimdFetcher } from '../../src/oauth/cimd-fetcher'
 import { OAUTH_CONFIG, type OAuthConfig } from '../../src/oauth/oauth-config'
+import { TEST_ORGANIZATION_ID } from '../db'
 import { createTestApp, type TestAppOptions } from '../harness'
 import { signInAs } from '../support/sign-in'
 
@@ -84,6 +85,7 @@ export function authorizeParams(
     code_challenge: challenge,
     code_challenge_method: 'S256',
     state: 'estado-123',
+    organizationId: TEST_ORGANIZATION_ID,
     ...extra,
   }
 }

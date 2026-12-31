@@ -9,6 +9,7 @@ import {
   sidebarSaveHandler,
 } from '@/test/fixtures/dashboards'
 import {
+  HOME,
   makeUser,
   renderApp,
   sessionHandler,
@@ -53,7 +54,7 @@ describe('sidebar com Compartilhados comigo', () => {
       name: MESSAGES.sharedWithMe,
     })
     const item = within(section).getByRole('link', { name: 'Vendas Sul' })
-    expect(item).toHaveAttribute('href', '/dashboards/d-s')
+    expect(item).toHaveAttribute('href', `${HOME}/dashboards/d-s`)
     expect(item).toHaveAttribute('draggable', 'true')
   })
 

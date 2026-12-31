@@ -4,7 +4,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
-import { createQueryClient } from '@/app/providers'
+import { createQueryClient } from '@/lib/query-client'
 import { server } from '@/test/server'
 import { AssistantPanel } from './AssistantPanel'
 

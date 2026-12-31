@@ -13,7 +13,7 @@ import {
   type RequiredPermission,
 } from './decorators'
 
-/** Roda depois do `SessionGuard`: sem `@RequirePermission`, basta estar logado. */
+/** Roda depois do `OrganizationGuard`: sem `@RequirePermission`, basta estar logado. */
 @Injectable()
 export class PermissionGuard implements CanActivate {
   constructor(@Inject(Reflector) private readonly reflector: Reflector) {}
@@ -25,7 +25,7 @@ export class PermissionGuard implements CanActivate {
     if (!permission) return true
 
     const user = context.switchToHttp().getRequest<AuthenticatedRequest>().user
-    if (!user || !can(user.role, permission)) {
+    if (!user || !('role' in user) || !can(user.role, permission)) {
       throw new AppError(403, 'FORBIDDEN', MESSAGES.forbiddenRoute)
     }
     return true

@@ -1,6 +1,7 @@
 import type { SessionUserDto } from '@ninbi/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { ApiError, apiFetch } from '@/lib/api'
+import { useAppQueryClient } from '@/lib/query-client'
 
 export const SESSION_QUERY_KEY = ['session'] as const
 
@@ -15,14 +16,18 @@ async function fetchSession(): Promise<SessionUserDto | null> {
   }
 }
 
-/** `user` é null quando não há sessão; `error` quando a consulta falhou. */
+/** A pessoa logada, com as organizações dela. `user` é null quando não há sessão; `error` quando a consulta falhou. */
 export function useSession() {
-  const query = useQuery({
-    queryKey: SESSION_QUERY_KEY,
-    queryFn: fetchSession,
-    staleTime: Number.POSITIVE_INFINITY,
-    retry: false,
-  })
+  const client = useAppQueryClient()
+  const query = useQuery(
+    {
+      queryKey: SESSION_QUERY_KEY,
+      queryFn: fetchSession,
+      staleTime: Number.POSITIVE_INFINITY,
+      retry: false,
+    },
+    client,
+  )
   return {
     user: query.data ?? null,
     isLoading: query.isPending,

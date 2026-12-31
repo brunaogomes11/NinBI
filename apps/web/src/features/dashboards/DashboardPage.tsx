@@ -42,7 +42,6 @@ import { useAiGenerations } from '@/features/ai/useAiGenerations'
 import { AssistantPanel } from '@/features/assistant/AssistantPanel'
 import { useAssistantMessages } from '@/features/assistant/api'
 import { useAssistant } from '@/features/assistant/useAssistant'
-import { useSession } from '@/features/auth/useSession'
 import {
   connectionTypeLabel,
   queryLanguage,
@@ -57,6 +56,10 @@ import {
 } from '@/features/filters/filter-session'
 import { widgetsUsingFilter } from '@/features/filters/filter-values'
 import { RemoveFilterDialog } from '@/features/filters/RemoveFilterDialog'
+import {
+  useMember,
+  useOrganizationPath,
+} from '@/features/organizations/organization-context'
 import {
   RefreshControl,
   useLastUpdate,
@@ -94,10 +97,11 @@ import {
 import { type DashboardEditor, useDashboardEditor } from './useDashboardEditor'
 
 function NotFound() {
+  const pathTo = useOrganizationPath()
   return (
     <Card className="items-start gap-3 rounded-card p-6">
       <h1 className="font-semibold text-xl">{MESSAGES.dashboardNotFound}</h1>
-      <Link to="/" className="text-accent-text underline">
+      <Link to={pathTo('/')} className="text-accent-text underline">
         Ir para a página inicial
       </Link>
     </Card>
@@ -252,7 +256,7 @@ function DashboardViewBody({
   const [iconOpen, setIconOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
-  const { user: sessionUser } = useSession()
+  const { user: sessionUser } = useMember()
   const [selectedTabId, setSelectedTabId] = useState(dashboard.tabs[0]?.id)
   useNotFoundWatcher(dashboard.id, onNotFound)
   const { draft } = editor

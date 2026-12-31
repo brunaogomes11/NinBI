@@ -12,6 +12,7 @@ import * as schema from '../src/database/schema'
 import { NEO4J_GATEWAY } from '../src/neo4j/neo4j.gateway'
 import { TEST_ORGANIZATION_ID } from '../test/db'
 import { FakeNeo4jGateway } from '../test/fakes/fake-neo4j.gateway'
+import { useTestOrganization } from '../test/support/default-organization'
 
 export const ADMIN_URL =
   process.env.NINBI_INT_DATABASE_URL ??
@@ -68,7 +69,9 @@ export async function createIntApp(
     builder = builder.overrideProvider(provide).useValue(useValue)
   }
   const moduleRef = await builder.compile()
-  const app: INestApplication = configureApp(moduleRef.createNestApplication())
+  const app: INestApplication = moduleRef.createNestApplication()
+  useTestOrganization(app)
+  configureApp(app)
   await app.init()
 
   return {

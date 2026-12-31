@@ -6,6 +6,7 @@ import { HomePage } from '@/features/home/HomePage'
 import { AppShell } from '@/features/shell/AppShell'
 import { sidebarHandler } from '@/test/fixtures/dashboards'
 import {
+  HOME,
   makeUser,
   renderApp,
   sessionHandler,
@@ -19,7 +20,10 @@ const SHELL_ROUTES = [
     element: <AppShell />,
     children: [
       { path: '/', element: <HomePage /> },
-      { path: '/dashboards/:dashboardId', element: <p>Página do dashboard</p> },
+      {
+        path: `${HOME}/dashboards/:dashboardId`,
+        element: <p>Página do dashboard</p>,
+      },
     ],
   },
 ]
@@ -76,7 +80,7 @@ describe('SidebarDashboards', () => {
     await within(nav()).findByRole('link', { name: 'Beta' })
     const labels = Array.from(
       nav().querySelectorAll(
-        'a[href^="/dashboards/"], button[draggable][aria-expanded]',
+        'a[href*="/dashboards/"], button[draggable][aria-expanded]',
       ),
     ).map((element) => element.textContent)
     expect(labels).toEqual(['Beta', 'Comercial', 'Alfa', 'Gama'])
@@ -147,7 +151,7 @@ describe('SidebarDashboards', () => {
     await user.click(link)
 
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe('/dashboards/d-b'),
+      expect(router.state.location.pathname).toBe(`${HOME}/dashboards/d-b`),
     )
     const active = within(nav()).getByRole('link', { name: 'Beta' })
     expect(active).toHaveAttribute('aria-current', 'page')

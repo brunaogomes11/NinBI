@@ -34,6 +34,16 @@ export const MESSAGES = {
   connectionPortInvalid: 'Porta inválida',
   connectionDatabaseRequired: 'Informe o banco',
   connectionUsernameRequired: 'Informe o usuário',
+  organizationNotFound: 'Organização não encontrada',
+  organizationNotFoundHint:
+    'Ela não existe ou você não participa dela. Confira o endereço.',
+  organizationNameInvalid: 'Informe um nome de 1 a 80 caracteres',
+  organizationLimitReached: (max: number) =>
+    `Cada pessoa pode criar até ${max} ${max === 1 ? 'organização' : 'organizações'}`,
+  passwordOfSharedAccount:
+    'Esta pessoa também participa de outra organização, então só ela pode trocar a própria senha',
+  noOrganizationTitle: 'Você não está em nenhuma organização',
+  noOrganizationHint: 'Crie uma ou fale com quem administra a sua.',
   addressNotAllowed: 'Este endereço não é permitido',
   connectionNotFound: 'Conexão não encontrada',
   connectionVerifyTimeout: 'Não foi possível conectar em 10 s',

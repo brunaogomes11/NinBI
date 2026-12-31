@@ -15,11 +15,30 @@ import { SchemaPage } from '@/features/connections/SchemaPage'
 import { DashboardPage } from '@/features/dashboards/DashboardPage'
 import { HomePage } from '@/features/home/HomePage'
 import { AuthorizePage } from '@/features/oauth/AuthorizePage'
+import { OrganizationRedirect } from '@/features/organizations/OrganizationRedirect'
+import { OrganizationScope } from '@/features/organizations/OrganizationScope'
 import {
   SettingsIndexRedirect,
   SettingsPage,
 } from '@/features/settings/SettingsPage'
 import { AppShell } from '@/features/shell/AppShell'
+
+/** As páginas de uma organização, abaixo de `/o/<organização>`. */
+const PAGES: RouteObject[] = [
+  { index: true, element: <HomePage /> },
+  { path: 'dashboards/:dashboardId', element: <DashboardPage /> },
+  { path: 'configuracoes', element: <SettingsIndexRedirect /> },
+  { path: 'configuracoes/:aba', element: <SettingsPage /> },
+  {
+    element: <RequirePermission permission="connections.read" />,
+    children: [
+      {
+        path: 'configuracoes/conexoes/:connectionId',
+        element: <SchemaPage />,
+      },
+    ],
+  },
+]
 
 export const appRoutes: RouteObject[] = [
   {
@@ -50,31 +69,17 @@ export const appRoutes: RouteObject[] = [
               // Consentimento OAuth do servidor MCP: fora do shell, como o login.
               { path: '/oauth/autorizar', element: <AuthorizePage /> },
               {
-                element: <AppShell />,
-                children: [
-                  { path: '/', element: <HomePage /> },
-                  {
-                    path: '/dashboards/:dashboardId',
-                    element: <DashboardPage />,
-                  },
-                  {
-                    path: '/configuracoes',
-                    element: <SettingsIndexRedirect />,
-                  },
-                  { path: '/configuracoes/:aba', element: <SettingsPage /> },
-                  {
-                    element: (
-                      <RequirePermission permission="connections.read" />
-                    ),
-                    children: [
-                      {
-                        path: '/configuracoes/conexoes/:connectionId',
-                        element: <SchemaPage />,
-                      },
-                    ],
-                  },
-                ],
+                path: '/o/:organizationSlug',
+                element: <OrganizationScope />,
+                children: [{ element: <AppShell />, children: PAGES }],
               },
+              // Endereços de antes da organização na URL.
+              { path: '/', element: <OrganizationRedirect /> },
+              {
+                path: '/dashboards/:dashboardId',
+                element: <OrganizationRedirect />,
+              },
+              { path: '/configuracoes/*', element: <OrganizationRedirect /> },
             ],
           },
         ],

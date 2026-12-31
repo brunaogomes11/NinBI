@@ -4,13 +4,14 @@ import {
   type RegisterInput,
   type SessionUserDto,
 } from '@ninbi/contracts'
-import { and, eq, getTableColumns, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { AppError } from '../common/app-error'
 import { type AppDatabase, SYSTEM_DB } from '../database/database.module'
 import { memberships, users } from '../database/schema'
 import { OAuthGrantsService } from '../oauth/oauth-grants.service'
-import { activeMembershipOf, oldestMembership } from './active-membership'
+import { OrganizationsService } from '../organizations/organizations.service'
 import { LoginThrottleService } from './login-throttle.service'
+import { oldestMembership } from './membership-order'
 import { PasswordHasher } from './password-hasher'
 import { SessionService } from './session.service'
 
@@ -25,6 +26,8 @@ export class AuthService {
     @Inject(OAuthGrantsService) private readonly grants: OAuthGrantsService,
     @Inject(LoginThrottleService)
     private readonly throttle: LoginThrottleService,
+    @Inject(OrganizationsService)
+    private readonly organizations: OrganizationsService,
   ) {}
 
   async register(input: RegisterInput): Promise<void> {
@@ -68,19 +71,16 @@ export class AuthService {
       throw new AppError(429, 'TOO_MANY_ATTEMPTS', MESSAGES.tooManyAttempts)
     }
     const [user] = await this.db
-      .select({ ...getTableColumns(users), role: memberships.role })
+      .select()
       .from(users)
-      .leftJoin(memberships, activeMembershipOf(users.id))
       .where(sql`lower(${users.email}) = ${email.toLowerCase()}`)
-      .orderBy(...oldestMembership)
-      .limit(1)
 
     // Sem credencial, verifica contra um hash fictício para o tempo não revelar o e-mail.
     const passwordOk = await this.hasher.verify(
       password,
       user?.passwordHash || (await this.getDummyHash()),
     )
-    if (!user?.role || !passwordOk) {
+    if (!user || !passwordOk) {
       await this.throttle.registerFailure(email)
       throw new AppError(
         401,
@@ -91,16 +91,7 @@ export class AuthService {
 
     await this.throttle.reset(email)
     const { token } = await this.sessions.create(user.id)
-    return {
-      token,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        mustChangePassword: user.mustChangePassword,
-      },
-    }
+    return { token, user: await this.organizations.sessionOf(user) }
   }
 
   /**

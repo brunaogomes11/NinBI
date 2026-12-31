@@ -36,3 +36,21 @@
 - **Achados da revisão do PR #6, corrigidos com teste**: a resolução do nome de uma instância nomeada do SQL Server ficava fora do prazo e do cancelamento; faltavam faixas de IPv6 que carregam um IPv4 (`::ffff:0:0:0/96`, Teredo).
 - **Defeito anterior, corrigido junto**: com a senha do MySQL recusada, testar a conexão ou abrir um widget esperava para sempre. `test/sources/gateways/mysql-auth.spec.ts` usa o driver real contra um servidor do protocolo.
 - **Não verificado**: redirecionamento de um SQL Server real (Azure) e a atualização no Coolify.
+
+## Fase 2: organização na URL e seletor (TROCA-01 a TROCA-07, MIG-03)
+
+**Data**: 2026-12-31
+
+| Critério | Prova |
+| -------- | ----- |
+| TROCA-01, 02 | `apps/web/.../organizations.test.tsx`: inclui o carregamento da nova organização e a resposta atrasada da anterior |
+| TROCA-03 | `test/organizations/organizations.spec.ts`: a mesma sessão em duas organizações ao mesmo tempo, com papéis diferentes. No navegador: duas abas |
+| TROCA-04 | API: sem cabeçalho, id inválido, inexistente, alheio, desativado e pendente respondem igual. Web: página e perda da organização com ela aberta |
+| TROCA-05 | API: nome, endereço repetido, limite de 3 com 5 pedidos simultâneos, limite configurável. Web: diálogo |
+| TROCA-06 | API e web |
+| TROCA-07 | API: o mesmo aplicativo em duas organizações vê só a de cada autorização. Web: `AuthorizePage.test.tsx` |
+| MIG-03 | Web: `/`, dashboard com parâmetros e configurações; última usada; última de que a pessoa saiu |
+
+- **Risco que a fase abriria, fechado**: um Admin redefiniria a senha de quem também está em outra organização e entraria nela. Agora é recusado (`users-manage.spec.ts`).
+- **No navegador**, com a API compilada e PostgreSQL 16: endereço antigo, criação, duas abas em organizações diferentes, menu recolhido, autorização de aplicativo e 390 px. Nenhum erro no console.
+- **Ocorrência única**: `USR-03 erro mostra a mensagem` falhou uma vez com a máquina carregada; não se repetiu em 240 execuções nem na suíte completa seguinte. Causa não encontrada.

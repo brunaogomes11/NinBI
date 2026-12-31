@@ -6,10 +6,12 @@ const SRC = resolve(__dirname, '../../src')
 
 /** Quem pode ler o banco sem filtro de organização, e por quê. */
 const ALLOWED: Record<string, string> = {
+  'auth/account-password.service.ts':
+    'só redefine a senha de quem não está em outra organização',
   'auth/auth.service.ts':
     'login e cadastro acontecem antes de haver organização',
   'auth/login-throttle.service.ts': 'tentativas por e-mail',
-  'auth/session.service.ts': 'descobre a organização a partir da sessão',
+  'auth/session.service.ts': 'a sessão é da pessoa, não da organização',
   'database/database.module.ts': 'define os dois acessos',
   'health/health.controller.ts': 'só testa a conexão',
   'oauth/oauth-authorize.service.ts':
@@ -18,6 +20,8 @@ const ALLOWED: Record<string, string> = {
   'oauth/oauth-grants.service.ts':
     'trocar a senha revoga em todas as organizações',
   'oauth/oauth-tokens.service.ts': 'descobre a organização a partir do token',
+  'organizations/organizations.service.ts':
+    'lista e cria as organizações da pessoa e confere se ela é membro',
   'setup/setup.service.ts': 'cria a primeira organização',
 }
 

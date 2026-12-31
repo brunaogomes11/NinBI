@@ -1,7 +1,7 @@
 import { can, type ExampleSetting } from '@ninbi/contracts'
 import { toast } from 'sonner'
 import { Switch } from '@/components/ui/switch'
-import { useSession } from '@/features/auth/useSession'
+import { useMember } from '@/features/organizations/organization-context'
 import { useSetExampleSetting } from './api'
 
 interface ExampleToggleProps {
@@ -18,7 +18,7 @@ export function ExampleToggle({
   element,
   property,
 }: ExampleToggleProps) {
-  const { user } = useSession()
+  const { user } = useMember()
   const canManage = !!user && can(user.role, 'connections.manage')
   const setting = useSetExampleSetting(connectionId)
 

@@ -9,9 +9,9 @@ import { FolderPlus, Plus, RotateCw } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useSession } from '@/features/auth/useSession'
 import { useSaveSidebar, useSidebar } from '@/features/dashboards/api'
 import { NewDashboardDialog } from '@/features/dashboards/NewDashboardDialog'
+import { useMember } from '@/features/organizations/organization-context'
 import { GroupNameDialog } from './GroupDialogs'
 import { DashboardIconDialog, IconPickerDialog } from './IconPickerDialog'
 import {
@@ -162,7 +162,7 @@ function SharedSection({
 
 /** Dashboards soltos e grupos do usuário, dentro da área que rola da sidebar. */
 export function SidebarDashboards({ rail = false }: { rail?: boolean }) {
-  const { user } = useSession()
+  const { user } = useMember()
   const sidebar = useSidebar()
   const save = useSaveSidebar()
   const saveIcon = useSaveSidebar(MESSAGES.iconSaveFailed)

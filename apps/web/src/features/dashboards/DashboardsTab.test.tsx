@@ -9,6 +9,7 @@ import {
   sidebarHandler,
 } from '@/test/fixtures/dashboards'
 import {
+  HOME,
   makeUser,
   renderApp,
   sessionHandler,
@@ -93,7 +94,7 @@ describe('DashboardsTab', () => {
     expect(
       await screen.findByRole('button', { name: 'Editar' }),
     ).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/dashboards/d-2')
+    expect(router.state.location.pathname).toBe(`${HOME}/dashboards/d-2`)
   })
 
   it('DASH-22 Visualizador em configuracoes dashboards vê a página de permissão', async () => {

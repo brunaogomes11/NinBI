@@ -41,6 +41,24 @@ async function setup() {
 }
 
 describe('trocar papel e redefinir senha', () => {
+  it('ORG-02 o Admin não redefine a senha de quem também participa de outra organização', async () => {
+    const test = await setup()
+    await test.evaAgent
+      .post('/api/organizations')
+      .send({ name: 'Da Eva' })
+      .expect(201)
+    const reset = await test.http
+      .post(`/api/users/${test.editor.id}/reset-password`)
+      .send({ temporaryPassword: 'Provisoria-789' })
+    expect(reset.status).toBe(409)
+    expect(reset.body.message).toMatch(/também participa de outra organização/)
+    expect((await test.evaAgent.get('/api/auth/me')).status).toBe(200)
+    const intruder = await request(test.app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ email: 'eva@x.com', password: 'Provisoria-789' })
+    expect(intruder.status).toBe(401)
+  })
+
   it('USR-07 redefinir senha troca a senha e encerra as sessões', async () => {
     const test = await setup()
     expect((await test.evaAgent.get('/api/auth/me')).status).toBe(200)
@@ -97,7 +115,7 @@ describe('trocar papel e redefinir senha', () => {
 
     const me = await test.evaAgent.get('/api/auth/me')
     expect(me.status).toBe(200)
-    expect(me.body.role).toBe('VIEWER')
+    expect(me.body.organizations[0].role).toBe('VIEWER')
     expect(
       (await test.evaAgent.get('/api/probe-permission/dashboards.create'))
         .status,

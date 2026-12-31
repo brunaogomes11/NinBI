@@ -3,6 +3,7 @@ import { screen, waitFor } from '@testing-library/react'
 import { delay, HttpResponse, http } from 'msw'
 import { describe, expect, it } from 'vitest'
 import {
+  HOME,
   makeUser,
   noSessionHandler,
   renderApp,
@@ -92,7 +93,7 @@ describe('LoginPage', () => {
 
     await submit(user, 'ana@x.com', 'senha-correta-123')
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    await waitFor(() => expect(router.state.location.pathname).toBe(HOME))
     expect(screen.queryByLabelText('E-mail')).not.toBeInTheDocument()
     expect(bodies).toEqual([
       { email: 'ana@x.com', password: 'senha-correta-123' },
@@ -213,7 +214,9 @@ describe('LoginPage', () => {
     await submit(user, 'ana@x.com', 'senha-correta-123')
 
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe('/configuracoes/usuarios'),
+      expect(router.state.location.pathname).toBe(
+        `${HOME}/configuracoes/usuarios`,
+      ),
     )
     expect(screen.queryByLabelText('E-mail')).not.toBeInTheDocument()
   })
