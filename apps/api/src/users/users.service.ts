@@ -1,9 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { MESSAGES, type Role, type UserDto } from '@ninbi/contracts'
+import {
+  MESSAGES,
+  type MemberUsageDto,
+  type Role,
+  type UserDto,
+} from '@ninbi/contracts'
 import { and, eq, sql } from 'drizzle-orm'
 import { AppError } from '../common/app-error'
 import { type AppDatabase, DB } from '../database/database.module'
 import { type Membership, memberships, users } from '../database/schema'
+import { OrganizationLimits } from '../limits/organization-limits'
 import { OAuthGrantsService } from '../oauth/oauth-grants.service'
 
 const UUID_PATTERN =
@@ -28,6 +34,7 @@ export class UsersService {
   constructor(
     @Inject(DB) private readonly db: AppDatabase,
     @Inject(OAuthGrantsService) private readonly grants: OAuthGrantsService,
+    @Inject(OrganizationLimits) private readonly limits: OrganizationLimits,
   ) {}
 
   async list(): Promise<UserDto[]> {
@@ -64,14 +71,22 @@ export class UsersService {
     return updated
   }
 
-  async reactivate(id: string): Promise<UserDto> {
+  usage(organizationId: string): Promise<MemberUsageDto> {
+    return this.limits.memberUsage(this.db, organizationId)
+  }
+
+  async reactivate(organizationId: string, id: string): Promise<UserDto> {
     if (!UUID_PATTERN.test(id)) throw notFound()
-    const [updated] = await this.db
-      .update(memberships)
-      .set({ status: 'ACTIVE', updatedAt: sql`now()` })
-      .where(eq(memberships.userId, id))
-      .returning()
-    if (!updated) throw notFound()
+    const { status } = await this.member(id)
+    if (status !== 'ACTIVE') {
+      await this.db.transaction(async (tx) => {
+        await this.limits.assertRoomToInvite(tx, organizationId)
+        await tx
+          .update(memberships)
+          .set({ status: 'ACTIVE', updatedAt: sql`now()` })
+          .where(eq(memberships.userId, id))
+      })
+    }
     return this.member(id)
   }
 

@@ -35,7 +35,7 @@ import {
   TextField,
 } from '@/features/auth/account-form'
 import { ApiError, apiFetch } from '@/lib/api'
-import { INVITATIONS_QUERY_KEY, toastInvitation } from './api'
+import { refreshInvitations, toastInvitation } from './api'
 
 const EMAIL_ERRORS = ['ALREADY_MEMBER', 'INVITATION_EXISTS']
 
@@ -50,7 +50,7 @@ export function InviteDialog({ onClose }: { onClose: () => void }) {
     mutationFn: (body: NewInvitationInput) =>
       apiFetch<SentInvitationDto>('/api/invitations', { method: 'POST', body }),
     onSuccess: async (sent) => {
-      await queryClient.invalidateQueries({ queryKey: INVITATIONS_QUERY_KEY })
+      await refreshInvitations(queryClient)
       toastInvitation(sent)
       onClose()
     },

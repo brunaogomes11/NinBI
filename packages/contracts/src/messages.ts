@@ -39,6 +39,15 @@ export const MESSAGES = {
   organizationNameInvalid: 'Informe um nome de 1 a 80 caracteres',
   organizationLimitReached: (max: number) =>
     `Cada pessoa pode criar até ${max} ${max === 1 ? 'organização' : 'organizações'}`,
+  memberLimitReached: (max: number) =>
+    `A organização chegou ao limite de ${max} ${max === 1 ? 'membro' : 'membros'}, contando os convites pendentes`,
+  memberUsage: (used: number, max: number) =>
+    `${used} de ${max}, contando os convites pendentes`,
+  connectionLimitReached: (max: number) =>
+    `A organização chegou ao limite de ${max} ${max === 1 ? 'conexão' : 'conexões'}`,
+  dashboardLimitReached: (max: number) =>
+    `A organização chegou ao limite de ${max} ${max === 1 ? 'dashboard' : 'dashboards'}`,
+  tooManyQueries: 'Muitas consultas ao mesmo tempo. Tente novamente.',
   tooManyLinks: 'Muitos pedidos. Tente novamente em uma hora.',
   tooManyInvitations: 'Muitos convites. Tente novamente em uma hora.',
   linkInvalid: 'Este link não vale mais',

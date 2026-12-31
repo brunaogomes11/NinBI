@@ -17,6 +17,7 @@ import {
   organizations,
   users,
 } from '../database/schema'
+import { OrganizationLimits } from '../limits/organization-limits'
 import { AccountEmails } from './account-emails'
 import { LinkLimits } from './link-limits'
 import { sameEmail } from './links'
@@ -31,6 +32,7 @@ type Invitation = typeof invitations.$inferSelect
 @Injectable()
 export class InvitationsService {
   constructor(
+    @Inject(OrganizationLimits) private readonly room: OrganizationLimits,
     @Inject(DB) private readonly db: AppDatabase,
     @Inject(Clock) private readonly clock: Clock,
     @Inject(AccountEmails) private readonly emails: AccountEmails,
@@ -60,11 +62,14 @@ export class InvitationsService {
     }
     this.limits.assertOrganization(admin.organizationId)
     const token = randomToken()
-    const [created] = await this.db
-      .insert(invitations)
-      .values({ ...input, ...this.freshLink(token), invitedBy: admin.id })
-      .onConflictDoNothing()
-      .returning()
+    const [created] = await this.db.transaction(async (tx) => {
+      await this.room.assertRoomToInvite(tx, admin.organizationId)
+      return tx
+        .insert(invitations)
+        .values({ ...input, ...this.freshLink(token), invitedBy: admin.id })
+        .onConflictDoNothing()
+        .returning()
+    })
     if (!created) {
       throw new AppError(409, 'INVITATION_EXISTS', MESSAGES.invitationExists)
     }
@@ -76,11 +81,22 @@ export class InvitationsService {
     if (!UUID_PATTERN.test(id)) throw notFound()
     this.limits.assertOrganization(admin.organizationId)
     const token = randomToken()
-    const [updated] = await this.db
-      .update(invitations)
-      .set({ ...this.freshLink(token), invitedBy: admin.id })
-      .where(eq(invitations.id, id))
-      .returning()
+    const [updated] = await this.db.transaction(async (tx) => {
+      const [current] = await tx
+        .select({ expiresAt: invitations.expiresAt })
+        .from(invitations)
+        .where(eq(invitations.id, id))
+      if (!current) throw notFound()
+      // O convite vencido tinha liberado o lugar; o válido continua com o dele.
+      if (current.expiresAt <= this.clock.now()) {
+        await this.room.assertRoomToInvite(tx, admin.organizationId, id)
+      }
+      return tx
+        .update(invitations)
+        .set({ ...this.freshLink(token), invitedBy: admin.id })
+        .where(eq(invitations.id, id))
+        .returning()
+    })
     if (!updated) throw notFound()
     return this.deliver(admin, updated, token)
   }

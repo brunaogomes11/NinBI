@@ -3,6 +3,7 @@ import { Logger } from '@nestjs/common'
 import { MESSAGES } from '@ninbi/contracts'
 import { AppError } from '../common/app-error'
 import { describeError } from '../common/describe-error'
+import { organizationLogField } from '../database/tenant-context'
 import { OperationError } from './dashboard-operations'
 
 const logger = new Logger('Mcp')
@@ -60,7 +61,7 @@ export async function runTool(
     return toolError(error)
   } finally {
     logger.log(
-      `mcp tool=${name} user=${log.userId} client=${log.clientId} result=${result} durationMs=${Date.now() - started}`,
+      `mcp ${organizationLogField()} tool=${name} user=${log.userId} client=${log.clientId} result=${result} durationMs=${Date.now() - started}`,
     )
   }
 }

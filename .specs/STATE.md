@@ -920,6 +920,14 @@
 - **Date**: 2026-12-31
 - **Status**: active
 
+### AD-162 (active)
+- **Decision**: Limites por organização, iguais para todas e ajustáveis por variável: 25 membros (com os convites válidos), 10 conexões (bancos e servidores MCP), 100 dashboards e 10 consultas simultâneas, com espera de até 30 s. A contagem que libera uma criação é travada por organização na mesma transação. Toda rota nova que crie um desses recursos ou consulte uma fonte passa por `OrganizationLimits` ou `QuerySlots`.
+- **Reason**: Fase 4 de `saas-multitenant` (SEG-03 a SEG-05).
+- **Trade-off**: A fila de consultas fica em memória e vale por processo da API.
+- **Scope**: API e aba Membros.
+- **Date**: 2026-12-31
+- **Status**: active
+
 ## Handoff
 
 - **Feature**: MVP do NinBI, oito features em `.specs/features/`, nesta ordem de dependência:

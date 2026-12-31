@@ -483,6 +483,7 @@ const ROUTES: Record<string, Coverage> = {
     foreign: (ids) => [{ path: `/api/teams/${ids.team}`, status: 404 }],
   },
   'GET /api/users': { list: true },
+  'GET /api/users/usage': { none: 'só a contagem da organização atual' },
   'PATCH /api/users/:id/role': {
     foreign: (ids) => [
       {

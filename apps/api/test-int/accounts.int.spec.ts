@@ -1,5 +1,5 @@
 import { eq, isNull } from 'drizzle-orm'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PasswordResetService } from '../src/accounts/password-reset.service'
 import { SignupService } from '../src/accounts/signup.service'
 import { SessionService } from '../src/auth/session.service'
@@ -15,6 +15,7 @@ import { OAuthAuthorizeService } from '../src/oauth/oauth-authorize.service'
 import { OAUTH_CONFIG } from '../src/oauth/oauth-config'
 import { TEST_ORGANIZATION_ID } from '../test/db'
 import { createUser } from '../test/factories'
+import { signInAs } from '../test/support/sign-in'
 import { createIntApp } from './harness'
 
 const PASSWORD = 'senha-correta-123'
@@ -22,6 +23,7 @@ const both = { password: PASSWORD, confirmPassword: PASSWORD }
 
 let close: (() => Promise<void>) | undefined
 afterEach(async () => {
+  vi.unstubAllEnvs()
   await close?.()
   close = undefined
 })
@@ -188,5 +190,24 @@ describe('contas e convites no PostgreSQL real', () => {
       .from(oauthGrants)
       .where(eq(oauthGrants.userId, user.id))
     expect(all.length).toBeGreaterThan(0)
+  })
+
+  it('SEG-04 pedidos simultâneos não passam juntos pelo limite', async () => {
+    vi.stubEnv('NINBI_ORG_MAX_MEMBERS', '3')
+    vi.stubEnv('NINBI_ORG_MAX_DASHBOARDS', '2')
+    const test = await setup()
+    const { agent } = await signInAs(test.app, test.db, 'ADMIN')
+    const six = (send: (n: number) => PromiseLike<{ status: number }>) =>
+      Promise.all(Array.from({ length: 6 }, (_, n) => send(n)))
+    const invited = await six((n) =>
+      agent
+        .post('/api/invitations')
+        .send({ email: `m${n}@x.com`, role: 'VIEWER' }),
+    )
+    expect(statuses(invited)).toEqual([201, 201, 409, 409, 409, 409])
+    const created = await six((n) =>
+      agent.post('/api/dashboards').send({ name: `D${n}`, connectionId: null }),
+    )
+    expect(statuses(created)).toEqual([201, 201, 409, 409, 409, 409])
   })
 })

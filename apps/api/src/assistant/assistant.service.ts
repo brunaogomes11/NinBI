@@ -23,6 +23,7 @@ import { AppError } from '../common/app-error'
 import { describeError } from '../common/describe-error'
 import { type AppDatabase, DB } from '../database/database.module'
 import { connections } from '../database/schema'
+import { organizationLogField } from '../database/tenant-context'
 import type { LlmSnapshot } from '../llm/chat-model.factory'
 import {
   LlmCancelledError,
@@ -152,14 +153,16 @@ export class AssistantService {
         result = 'cancelled'
       } else {
         result = 'error'
-        this.logger.error(`pedido interrompido: ${describeError(error)}`)
+        this.logger.error(
+          `pedido interrompido ${organizationLogField()}: ${describeError(error)}`,
+        )
         if (!signal.aborted) {
           emit({ type: 'error', message: MESSAGES.internalError })
         }
       }
     }
     this.logger.log(
-      `assistant request user=${prepared.userId} dashboard=${prepared.dashboardId} actions=${actionCount} widgetErrors=${widgetErrors} durationMs=${Date.now() - started} result=${result}`,
+      `assistant request ${organizationLogField()} user=${prepared.userId} dashboard=${prepared.dashboardId} actions=${actionCount} widgetErrors=${widgetErrors} durationMs=${Date.now() - started} result=${result}`,
     )
   }
 

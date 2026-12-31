@@ -11,6 +11,7 @@ import { AppError } from '../common/app-error'
 import { CryptoService } from '../crypto/crypto.service'
 import { type AppDatabase, DB } from '../database/database.module'
 import { connectionSchemas, connections, dashboards } from '../database/schema'
+import { OrganizationLimits } from '../limits/organization-limits'
 import { SchemaRefreshService } from '../schema/schema-refresh.service'
 import {
   SourceGatewayError,
@@ -110,6 +111,7 @@ export class ConnectionsService {
     private readonly refresh: SchemaRefreshService,
     @Inject(CONNECTION_VERIFY_TIMEOUT_MS)
     private readonly verifyTimeoutMs: number,
+    @Inject(OrganizationLimits) private readonly limits: OrganizationLimits,
   ) {}
 
   async list(): Promise<ConnectionDto[]> {
@@ -177,12 +179,19 @@ export class ConnectionsService {
     )
   }
 
-  async create(input: ConnectionCreate): Promise<ConnectionDto> {
+  async create(
+    organizationId: string,
+    input: ConnectionCreate,
+  ): Promise<ConnectionDto> {
     const [existing] = await this.db
       .select({ id: connections.id })
       .from(connections)
       .where(sql`lower(${connections.name}) = lower(${input.name})`)
     if (existing) throw nameTaken()
+    // Antes de testar o banco, que demora; a contagem que decide é a de baixo.
+    await this.db.transaction((tx) =>
+      this.limits.assertRoomForConnection(tx, organizationId),
+    )
 
     const address = addressOf(input)
     await this.verify(
@@ -198,17 +207,20 @@ export class ConnectionsService {
     )
 
     try {
-      const [created] = await this.db
-        .insert(connections)
-        .values({
-          name: input.name,
-          type: input.type,
-          ...address,
-          database: input.database,
-          username: input.username,
-          passwordEncrypted: this.crypto.encrypt(input.password),
-        })
-        .returning()
+      const [created] = await this.db.transaction(async (tx) => {
+        await this.limits.assertRoomForConnection(tx, organizationId)
+        return tx
+          .insert(connections)
+          .values({
+            name: input.name,
+            type: input.type,
+            ...address,
+            database: input.database,
+            username: input.username,
+            passwordEncrypted: this.crypto.encrypt(input.password),
+          })
+          .returning()
+      })
       if (!created) throw new Error('conexão não inserida')
       // A leitura do schema roda em segundo plano: só o claim é esperado (SCH-01).
       const state = await this.refresh.start(created.id)

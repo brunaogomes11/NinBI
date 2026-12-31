@@ -32,6 +32,11 @@ export function currentOrganizationId(): string | null | undefined {
   return scopes.getStore()?.organizationId
 }
 
+/** A organização como vai ao log: o id, ou `-` onde não há uma (SEG-05). */
+export function organizationLogField(): string {
+  return `org=${currentOrganizationId() ?? '-'}`
+}
+
 /** Papel sem superusuário e que não é dono das tabelas: só com ele o RLS vale. */
 export const APP_ROLE = 'ninbi_app'
 

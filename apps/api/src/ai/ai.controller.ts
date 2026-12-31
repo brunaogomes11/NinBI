@@ -20,6 +20,7 @@ import type { SessionUser } from '../auth/session.service'
 import { describeError } from '../common/describe-error'
 import { ZodValidationPipe } from '../common/zod.pipe'
 import { DashboardAccessService } from '../dashboard-access/dashboard-access.service'
+import { organizationLogField } from '../database/tenant-context'
 import { LlmSettingsService } from '../llm/llm-settings.service'
 import { type AiWidgetBody, AiWidgetService } from './ai-widget.service'
 
@@ -77,7 +78,9 @@ export class AiController {
     try {
       await this.widgets.run(prepared, emit, abort.signal)
     } catch (error) {
-      this.logger.error(`geração interrompida: ${describeError(error)}`)
+      this.logger.error(
+        `geração interrompida ${organizationLogField()}: ${describeError(error)}`,
+      )
     } finally {
       res.end()
     }

@@ -20,6 +20,7 @@ import {
   organizations,
   users,
 } from '../database/schema'
+import { OrganizationLimits } from '../limits/organization-limits'
 import { OrganizationsService } from '../organizations/organizations.service'
 import { insertAccount, linkInvalid, sameEmail } from './links'
 
@@ -35,6 +36,7 @@ export class InvitationLinksService {
     @Inject(SessionService) private readonly sessions: SessionService,
     @Inject(OrganizationsService)
     private readonly organizations: OrganizationsService,
+    @Inject(OrganizationLimits) private readonly limits: OrganizationLimits,
   ) {}
 
   async link(token: string): Promise<InvitationLinkDto> {
@@ -105,6 +107,22 @@ export class InvitationLinksService {
     token: string,
     userId: string,
   ): Promise<string> {
+    const [target] = await tx
+      .select({ organizationId: invitations.organizationId })
+      .from(invitations)
+      .where(this.validLink(token))
+    if (!target) throw linkInvalid()
+    const [member] = await tx
+      .select({ userId: memberships.userId })
+      .from(memberships)
+      .where(
+        and(
+          eq(memberships.organizationId, target.organizationId),
+          eq(memberships.userId, userId),
+        ),
+      )
+    // Antes de gastar o convite: a trava do limite vem primeiro, como em quem convida.
+    if (!member) await this.limits.assertRoomToJoin(tx, target.organizationId)
     const [invitation] = await tx
       .delete(invitations)
       .where(this.validLink(token))

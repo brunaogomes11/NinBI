@@ -47,6 +47,7 @@ export class NinbiMcpServerFactory {
     const { user } = extra
     const log = { userId: user.id, clientId: ctx.authInfo?.clientId ?? '-' }
     const connectionDeps = {
+      organizationId: user.organizationId,
       connections: this.connections,
       schemas: this.schemas,
     }

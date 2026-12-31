@@ -11,9 +11,11 @@ import {
 import {
   type ChangeRoleInput,
   changeRoleSchema,
+  type MemberUsageDto,
   type UserDto,
 } from '@ninbi/contracts'
-import { RequirePermission } from '../auth/decorators'
+import { CurrentUser, RequirePermission } from '../auth/decorators'
+import type { SessionUser } from '../auth/session.service'
 import { ZodValidationPipe } from '../common/zod.pipe'
 import { UsersService } from './users.service'
 
@@ -25,6 +27,12 @@ export class UsersController {
   @Get()
   list(): Promise<UserDto[]> {
     return this.users.list()
+  }
+
+  /** Quantos lugares do limite estão ocupados (SEG-04). */
+  @Get('usage')
+  usage(@CurrentUser() admin: SessionUser): Promise<MemberUsageDto> {
+    return this.users.usage(admin.organizationId)
   }
 
   @Patch(':id/role')
@@ -43,7 +51,10 @@ export class UsersController {
 
   @Post(':id/reactivate')
   @HttpCode(200)
-  reactivate(@Param('id') id: string): Promise<UserDto> {
-    return this.users.reactivate(id)
+  reactivate(
+    @CurrentUser() admin: SessionUser,
+    @Param('id') id: string,
+  ): Promise<UserDto> {
+    return this.users.reactivate(admin.organizationId, id)
   }
 }

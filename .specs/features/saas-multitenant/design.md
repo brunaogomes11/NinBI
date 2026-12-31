@@ -126,3 +126,13 @@ Exceção: `NINBI_ALLOWED_PRIVATE_HOSTS` (nomes e redes CIDR, definida pelo oper
 - PGlite: RLS, chaves compostas e migração com dados.
 - `test-int` com PostgreSQL real: o mesmo isolamento, com o usuário do compose.
 - ORG-10: a lista de rotas é tirada do próprio Nest, para uma rota nova sem caso de teste quebrar o build.
+
+## Limites (fase 4)
+
+- **Onde a conta é feita**: `OrganizationLimits` conta e grava na mesma transação, com `pg_advisory_xact_lock` por organização e recurso. Sem a trava, dois pedidos simultâneos passariam juntos.
+- **Membros contam os convites válidos.** Assim, quem recebe um convite encontra o lugar guardado. Membro desativado e convite vencido não contam. Reativar e reenviar um convite vencido precisam de lugar.
+- **Conexões somam bancos e servidores MCP**, porque os dois abrem consultas a partir do servidor.
+- **Diminuir um limite não mexe no que existe**: só impede criar mais.
+- **Consultas simultâneas**: `QuerySlots` conta as consultas de widgets, editor, filtros, IA e ferramentas MCP, por organização, em memória. A espera é por ordem de chegada, e o prazo da consulta só começa quando ela ganha a vaga. Leitura do schema e teste de conexão não contam: já têm limite próprio.
+- **Sem vaga** responde 429, com a mensagem também para quem só vê o dashboard, e a IA para em vez de tentar corrigir a consulta.
+- **Log**: consulta, compartilhamento, equipe, schema, IA, assistente e ferramenta MCP trazem `org=<id>`.

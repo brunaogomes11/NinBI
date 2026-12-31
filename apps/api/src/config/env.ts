@@ -115,6 +115,18 @@ const maxOrganizationsSchema = z.object({
   NINBI_USER_MAX_ORGS: z.coerce.number().int().positive().default(3),
 })
 
+/** O quanto cada organização pode usar, igual para todas (SEG-03, SEG-04). */
+const organizationLimitsSchema = z.object({
+  NINBI_ORG_MAX_MEMBERS: z.coerce.number().int().positive().default(25),
+  NINBI_ORG_MAX_CONNECTIONS: z.coerce.number().int().positive().default(10),
+  NINBI_ORG_MAX_DASHBOARDS: z.coerce.number().int().positive().default(100),
+  NINBI_ORG_MAX_CONCURRENT_QUERIES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(10),
+})
+
 const EMAIL = z.email()
 
 /** `endereco@exemplo.com` ou `Nome <endereco@exemplo.com>`. */
@@ -199,6 +211,7 @@ const envSchema = z
     ...trustProxySchema.shape,
     ...allowedPrivateHostsSchema.shape,
     ...maxOrganizationsSchema.shape,
+    ...organizationLimitsSchema.shape,
     ...mailSchema.shape,
     ...signupConfigSchema.shape,
   })
@@ -321,5 +334,25 @@ export function loadAccountConfig(source: NodeJS.ProcessEnv = process.env): {
     publicUrl,
     signupEnabled: env.NINBI_SIGNUP_ENABLED,
     platformAdmins: env.NINBI_PLATFORM_ADMINS,
+  }
+}
+
+export interface OrganizationLimitsConfig {
+  members: number
+  connections: number
+  dashboards: number
+  /** Consultas em andamento ao mesmo tempo. */
+  queries: number
+}
+
+export function loadOrganizationLimits(
+  source: NodeJS.ProcessEnv = process.env,
+): OrganizationLimitsConfig {
+  const env = organizationLimitsSchema.parse(source)
+  return {
+    members: env.NINBI_ORG_MAX_MEMBERS,
+    connections: env.NINBI_ORG_MAX_CONNECTIONS,
+    dashboards: env.NINBI_ORG_MAX_DASHBOARDS,
+    queries: env.NINBI_ORG_MAX_CONCURRENT_QUERIES,
   }
 }

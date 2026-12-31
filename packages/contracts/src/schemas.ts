@@ -29,6 +29,12 @@ export interface UserDto {
   mustChangePassword: boolean
 }
 
+/** Lugares ocupados do limite da organização, contando os convites válidos. */
+export interface MemberUsageDto {
+  used: number
+  max: number
+}
+
 /** O que a página "Defina sua senha" mostra do cadastro. */
 export interface SignupLinkDto {
   email: string

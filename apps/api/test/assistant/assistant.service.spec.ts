@@ -669,7 +669,7 @@ describe('AssistantService', () => {
     expect(lines).toHaveLength(2)
     expect(lines[0]).toMatch(
       new RegExp(
-        `^assistant request user=${t.admin.user.id} dashboard=${t.dashboard.id} actions=2 widgetErrors=1 durationMs=\\d+ result=ok$`,
+        `^assistant request org=\\S+ user=${t.admin.user.id} dashboard=${t.dashboard.id} actions=2 widgetErrors=1 durationMs=\\d+ result=ok$`,
       ),
     )
     expect(lines[1]).toMatch(/ result=provider_error$/)

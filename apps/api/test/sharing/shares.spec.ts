@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CryptoService } from '../../src/crypto/crypto.service'
 import { dashboardShares } from '../../src/database/schema'
+import { TEST_ORGANIZATION_ID } from '../db'
 import {
   createConnection,
   createDashboard,
@@ -346,9 +347,9 @@ describe('compartilhamentos do dashboard', () => {
 
     const common = `by=${t.owner.user.id} dashboard=${t.dashboard.id} recipient=user:${ana.user.id}`
     expect(lines).toEqual([
-      `share action=created ${common} permission=view`,
-      `share action=updated ${common} permission=edit`,
-      `share action=removed ${common} permission=edit`,
+      `share org=${TEST_ORGANIZATION_ID} action=created ${common} permission=view`,
+      `share org=${TEST_ORGANIZATION_ID} action=updated ${common} permission=edit`,
+      `share org=${TEST_ORGANIZATION_ID} action=removed ${common} permission=edit`,
     ])
   })
 

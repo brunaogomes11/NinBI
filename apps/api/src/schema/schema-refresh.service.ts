@@ -11,6 +11,7 @@ import {
   connections,
   schemaExampleOptOuts,
 } from '../database/schema'
+import { organizationLogField } from '../database/tenant-context'
 import {
   type SourceSchema,
   SourceTimeoutError,
@@ -195,7 +196,7 @@ export class SchemaRefreshService {
     } finally {
       clearTimeout(timer)
       this.logger.log(
-        `schema read connection=${connection.id} type=${connection.type} durationMs=${Math.round(performance.now() - startedAt)} ${counts} result=${result}`,
+        `schema read ${organizationLogField()} connection=${connection.id} type=${connection.type} durationMs=${Math.round(performance.now() - startedAt)} ${counts} result=${result}`,
       )
     }
   }

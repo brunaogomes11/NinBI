@@ -57,10 +57,11 @@ export class McpConnectionsController {
   @Post()
   @RequirePermission('connections.manage')
   create(
+    @CurrentUser() user: SessionUser,
     @Body(new ZodValidationPipe(mcpConnectionCreateSchema))
     input: McpConnectionCreate,
   ) {
-    return this.connections.create(input)
+    return this.connections.create(user.organizationId, input)
   }
 
   @Patch(':id')

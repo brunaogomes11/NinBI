@@ -4,6 +4,7 @@ import { setupServer } from 'msw/node'
 // A sidebar de toda tela autenticada busca `GET /api/sidebar`: por padrão ela vem vazia.
 export const server = setupServer(
   http.get('/api/invitations', () => HttpResponse.json([])),
+  http.get('/api/users/usage', () => HttpResponse.json({ used: 1, max: 25 })),
   http.get('/api/teams', () => HttpResponse.json([])),
   http.get('/api/mcp/connections', () => HttpResponse.json([])),
   http.get('/api/map-config', () =>

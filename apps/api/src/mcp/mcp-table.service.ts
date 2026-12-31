@@ -11,6 +11,8 @@ import Ajv2020 from 'ajv/dist/2020'
 import addFormats from 'ajv-formats'
 import { AppError } from '../common/app-error'
 import { loadQueryLimits } from '../config/env'
+import { currentOrganizationId } from '../database/tenant-context'
+import { QuerySlots } from '../limits/query-slots'
 import { McpClientService } from './mcp-client.service'
 import { McpConnectionsService } from './mcp-connections.service'
 
@@ -92,6 +94,14 @@ export function tabularLists(
   )
 }
 
+function forbidden() {
+  return new AppError(
+    403,
+    'FORBIDDEN',
+    'A ferramenta MCP não está habilitada para leitura.',
+  )
+}
+
 function invalidResult() {
   return new AppError(
     422,
@@ -155,6 +165,7 @@ export class McpTableService {
     @Inject(McpClientService) private readonly client: McpClientService,
     @Inject(McpConnectionsService)
     private readonly connections: Pick<McpConnectionsService, 'get'>,
+    @Inject(QuerySlots) private readonly slots: QuerySlots,
   ) {}
 
   async tools(id: string): Promise<McpToolDto[]> {
@@ -177,14 +188,18 @@ export class McpTableService {
     args: Record<string, unknown>,
   ): Promise<QueryResultDto> {
     const connection = await this.connections.get(call.connectionId)
-    const forbidden = () =>
-      new AppError(
-        403,
-        'FORBIDDEN',
-        'A ferramenta MCP não está habilitada para leitura.',
-      )
     if (!connection.enabledTools.includes(call.tool)) throw forbidden()
-    return this.client.run(connection.endpoint, async (client) => {
+    return this.slots.run(currentOrganizationId(), () =>
+      this.read(connection.endpoint, call, args),
+    )
+  }
+
+  private read(
+    endpoint: string,
+    call: McpCall,
+    args: Record<string, unknown>,
+  ): Promise<QueryResultDto> {
+    return this.client.run(endpoint, async (client) => {
       const { tools } = await client.listTools()
       const tool = tools.find((item) => item.name === call.tool)
       if (!tool || tool.annotations?.readOnlyHint === false) throw forbidden()

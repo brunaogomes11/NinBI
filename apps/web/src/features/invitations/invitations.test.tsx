@@ -30,6 +30,9 @@ function openMembers(
       sessionHandler(makeUser()),
       usersHandler(),
       http.get('/api/invitations', () => HttpResponse.json(invitations)),
+      http.get('/api/users/usage', () =>
+        HttpResponse.json({ used: 1 + invitations.length, max: 25 }),
+      ),
       http.post('/api/invitations', async ({ request }) => {
         const body = (await request.json()) as Pick<
           InvitationDto,
@@ -117,6 +120,29 @@ describe('convites na aba Membros', () => {
       list.getByRole('button', { name: 'Cancelar convite para eva@x.com' }),
     )
     expect(await list.findByText('Nenhum convite pendente')).toBeVisible()
+  })
+
+  it('SEG-04 mostra os lugares ocupados e atualiza ao convidar e cancelar', async () => {
+    const { user } = openMembers()
+    const usage = (used: number) =>
+      screen.findByText(MESSAGES.memberUsage(used, 25))
+    expect(await usage(2)).toBeVisible()
+    await invite(user)
+    expect(await usage(3)).toBeVisible()
+    await user.click(
+      screen.getByRole('button', { name: 'Cancelar convite para eva@x.com' }),
+    )
+    expect(await usage(2)).toBeVisible()
+  })
+
+  it('SEG-04 no limite, a janela mostra o motivo e continua aberta', async () => {
+    const message = MESSAGES.memberLimitReached(25)
+    const { user } = openMembers({
+      refuse: { code: 'MEMBER_LIMIT_REACHED', message },
+    })
+    await invite(user)
+    const dialog = await screen.findByRole('dialog', { name: 'Convidar' })
+    expect(await within(dialog).findByText(message)).toBeVisible()
   })
 
   it('MEMB-01 a validade conta os dias que faltam', () => {

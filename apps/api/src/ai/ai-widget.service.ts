@@ -205,10 +205,11 @@ export class AiWidgetService {
         } catch (error) {
           if (signal.aborted) throw new LlmCancelledError()
           if (!(error instanceof AppError)) throw error
-          // Banco fora do ar não se corrige com outra consulta (FIX, SQX-14).
+          // Banco fora do ar e falta de vaga não se corrigem com outra consulta (FIX, SQX-14, SEG-03).
           if (
             error.code === 'NEO4J_UNAVAILABLE' ||
-            error.code === 'SOURCE_UNAVAILABLE'
+            error.code === 'SOURCE_UNAVAILABLE' ||
+            error.code === 'TOO_MANY_QUERIES'
           ) {
             return { kind: 'stopped', message: error.message }
           }

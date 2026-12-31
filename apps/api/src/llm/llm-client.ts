@@ -1,6 +1,7 @@
 import type { BaseMessage } from '@langchain/core/messages'
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import type { AiProviderErrorCode } from '@ninbi/contracts'
+import { organizationLogField } from '../database/tenant-context'
 import {
   CHAT_MODEL_FACTORY,
   type ChatModelFactory,
@@ -98,7 +99,7 @@ export class LlmClient {
       )
     } finally {
       this.logger.log(
-        `ai call purpose=${ctx.purpose} user=${ctx.userId} provider=${snapshot.provider} model=${snapshot.model} attempt=${ctx.attempt ?? '-'} durationMs=${Date.now() - started} result=${result}`,
+        `ai call ${organizationLogField()} purpose=${ctx.purpose} user=${ctx.userId} provider=${snapshot.provider} model=${snapshot.model} attempt=${ctx.attempt ?? '-'} durationMs=${Date.now() - started} result=${result}`,
       )
     }
   }
