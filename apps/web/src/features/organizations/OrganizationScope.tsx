@@ -33,7 +33,8 @@ export function OrganizationScope() {
     return (
       <RedirectHome
         home={organizationHome(user, slug)}
-        path={pathname.slice(organizationHome(null, slug).length)}
+        // Sem os segmentos `/o/<slug>`; o slug pode vir escapado na URL.
+        path={`/${pathname.split('/').slice(3).join('/')}`}
       />
     )
   }

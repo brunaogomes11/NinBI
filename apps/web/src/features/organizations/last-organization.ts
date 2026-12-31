@@ -1,7 +1,7 @@
 import type { OrganizationDto } from '@ninbi/contracts'
-import { readShared, writeShared } from '@/lib/shared-storage'
+import { readShared, SHARED_KEYS, writeShared } from '@/lib/shared-storage'
 
-export const LAST_ORGANIZATION_KEY = 'ninbi-last-organization'
+export const LAST_ORGANIZATION_KEY = SHARED_KEYS.lastOrganization
 
 export function rememberOrganization(id: string): void {
   writeShared(LAST_ORGANIZATION_KEY, id)

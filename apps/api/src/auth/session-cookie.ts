@@ -1,5 +1,5 @@
 import type { CookieOptions, Request, Response } from 'express'
-import { loadTenantSite } from '../config/env'
+import { loadPublicUrl, loadTenantSite } from '../config/env'
 import { SESSION_IDLE_LIMIT_MS } from './session.service'
 
 export const SESSION_COOKIE = 'ninbi_session'
@@ -20,9 +20,32 @@ function sessionCookie(): { name: string; options: CookieOptions } {
     : { name: SESSION_COOKIE, options: { path: '/' } }
 }
 
-export function readSessionToken(request: Request): string | undefined {
-  const token = request.cookies?.[sessionCookie().name]
+/** O cookie do outro modo, que sobra no navegador depois de ligar ou desligar os subdomínios. */
+function staleCookie(): { name: string; options: CookieOptions } {
+  if (loadTenantSite()) return { name: SESSION_COOKIE, options: { path: '/' } }
+  const url = loadPublicUrl()
+  return {
+    name: SHARED_SESSION_COOKIE,
+    options: { path: '/', ...(url && { domain: new URL(url).hostname }) },
+  }
+}
+
+export function readStaleSessionToken(request: Request): string | undefined {
+  return tokenIn(request, staleCookie().name)
+}
+
+export function clearStaleSessionCookie(response: Response): void {
+  const { name, options } = staleCookie()
+  response.clearCookie(name, options)
+}
+
+function tokenIn(request: Request, name: string): string | undefined {
+  const token = request.cookies?.[name]
   return typeof token === 'string' && token.length > 0 ? token : undefined
+}
+
+export function readSessionToken(request: Request): string | undefined {
+  return tokenIn(request, sessionCookie().name)
 }
 
 export function setSessionCookie(response: Response, token: string): void {

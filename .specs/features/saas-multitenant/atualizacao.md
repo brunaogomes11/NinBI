@@ -108,4 +108,6 @@ O que muda ao ligar:
 - `NINBI_PUBLIC_URL`, os links dos e-mails e os aplicativos MCP continuam no endereço principal.
 - Não publique outro sistema em um subdomínio do NinBI: ele receberia a sessão das pessoas.
 
-**Se algo falhar**, volte a variável para `false` e atualize: os endereços `/o/<organização>` voltam a valer.
+**Se algo falhar**, volte a variável para `false` e atualize: os endereços `/o/<organização>` voltam a valer, e todos entram de novo.
+
+Ligar ou desligar encerra a sessão anterior quando a pessoa abre o endereço principal. Quem só abriu subdomínios pode ainda ter uma sessão antiga nesse navegador, que vence após 7 dias sem uso.

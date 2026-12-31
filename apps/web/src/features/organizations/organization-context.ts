@@ -7,8 +7,10 @@ import {
 } from '@ninbi/contracts'
 import { createContext, useCallback, useContext } from 'react'
 import { useNavigate } from 'react-router'
-import { useSession } from '@/features/auth/useSession'
+import { SESSION_QUERY_KEY, useSession } from '@/features/auth/useSession'
 import { address } from '@/lib/address'
+import { useAppQueryClient } from '@/lib/query-client'
+import { shareStorageAcross } from '@/lib/shared-storage'
 
 /** A organização do endereço aberto; null fora de uma. */
 export const OrganizationContext = createContext<OrganizationDto | null>(null)
@@ -45,13 +47,20 @@ export function openSubdomain(site: Site | null): string | null {
 /** Abre um endereço de `organizationHome`, que pode ser em outro subdomínio. */
 export function useOpenHome(): (home: string, replace?: boolean) => void {
   const navigate = useNavigate()
+  const client = useAppQueryClient()
   return useCallback(
     (home, replace = false) => {
-      if (home.startsWith('/')) navigate(home, { replace })
-      else if (replace) address.replace(home)
+      if (home.startsWith('/')) {
+        navigate(home, { replace })
+        return
+      }
+      // O tema escolhido neste endereço segue para o outro. A sessão pode ter acabado de abrir.
+      const session = client.getQueryData<SessionUserDto>(SESSION_QUERY_KEY)
+      shareStorageAcross(session?.siteUrl)
+      if (replace) address.replace(home)
       else address.open(home)
     },
-    [navigate],
+    [client, navigate],
   )
 }
 

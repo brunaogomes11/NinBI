@@ -7,11 +7,11 @@ import {
   useMemo,
   useState,
 } from 'react'
-import { readShared, writeShared } from '@/lib/shared-storage'
+import { readShared, SHARED_KEYS, writeShared } from '@/lib/shared-storage'
 
 export type Theme = 'dark' | 'light'
 
-export const THEME_STORAGE_KEY = 'ninbi-theme'
+export const THEME_STORAGE_KEY = SHARED_KEYS.theme
 
 function readStoredTheme(): Theme {
   return readShared(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark'

@@ -112,6 +112,25 @@ describe('organização no subdomínio', () => {
     },
   )
 
+  it('SUB-03 o slug escapado na URL leva à mesma página', async () => {
+    openAt('bi.teste', '/o/%6coja-aurora/configuracoes/membros')
+    await waitFor(() =>
+      expect(opened).toEqual([
+        'https://loja-aurora.bi.teste/configuracoes/membros',
+      ]),
+    )
+  })
+
+  it('SUB-02 o tema escolhido no endereço principal segue para o subdomínio', async () => {
+    localStorage.setItem('ninbi-theme', 'light')
+    const cookie = vi.spyOn(document, 'cookie', 'set')
+    openAt('bi.teste', '/')
+    await waitFor(() => expect(opened).toHaveLength(1))
+    expect(cookie).toHaveBeenCalledWith(
+      expect.stringContaining('ninbi-theme=light; Domain=bi.teste;'),
+    )
+  })
+
   it('SUB-04 o subdomínio de que a pessoa não participa mostra que não existe', async () => {
     const { seen } = openAt('alheia.bi.teste', '/')
     expect(await screen.findByText(MESSAGES.organizationNotFound)).toBeVisible()

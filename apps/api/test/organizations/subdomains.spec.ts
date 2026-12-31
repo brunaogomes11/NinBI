@@ -92,4 +92,22 @@ describe('subdomínio de cada organização', () => {
       expect(body.slug).toMatch(new RegExp(`^${name.toLowerCase()}-\\d{4,6}$`))
     }
   })
+
+  it.each([
+    ['ligar', 'false', 'true'],
+    ['desligar', 'true', 'false'],
+  ])(
+    'SUB-05 %s encerra a sessão do modo anterior, que não volta depois',
+    async (_name, before, after) => {
+      const test = await setup(before)
+      await test.as('get', '/api/auth/me', SITE).expect(200)
+      vi.stubEnv('NINBI_TENANT_SUBDOMAINS', after)
+      const refused = await test.as('get', '/api/auth/me', SITE).expect(401)
+      const cleared = refused.get('Set-Cookie')?.join() ?? ''
+      expect(cleared).toContain(`${test.cookie.split('=')[0]}=;`)
+      expect(cleared.includes(`Domain=${SITE};`)).toBe(before === 'true')
+      vi.stubEnv('NINBI_TENANT_SUBDOMAINS', before)
+      await test.as('get', '/api/auth/me', SITE).expect(401)
+    },
+  )
 })
