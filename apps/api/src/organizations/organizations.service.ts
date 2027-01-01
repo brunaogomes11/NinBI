@@ -5,15 +5,22 @@ import {
   type OrganizationDto,
   RESERVED_SLUGS,
   type SessionUserDto,
+  slugOf,
 } from '@ninbi/contracts'
 import { and, count, eq } from 'drizzle-orm'
+import {
+  ACCOUNT_CONFIG,
+  type AccountConfig,
+  canCreateOrganizations,
+  isPlatformAdmin,
+} from '../accounts/account-config'
 import { oldestMembership } from '../auth/membership-order'
 import type { Account, SessionUser } from '../auth/session.service'
 import { AppError } from '../common/app-error'
 import { loadTenantSite } from '../config/env'
 import { type AppDatabase, SYSTEM_DB } from '../database/database.module'
 import { memberships, organizations, users } from '../database/schema'
-import { slugOf } from './slug'
+import { assertOpen, blockOf } from './organization-block'
 
 export const MAX_ORGANIZATIONS_PER_USER = Symbol('MAX_ORGANIZATIONS_PER_USER')
 
@@ -26,6 +33,7 @@ export class OrganizationsService {
   constructor(
     @Inject(SYSTEM_DB) private readonly db: AppDatabase,
     @Inject(MAX_ORGANIZATIONS_PER_USER) private readonly maxPerUser: number,
+    @Inject(ACCOUNT_CONFIG) private readonly config: AccountConfig,
   ) {}
 
   /** O que a tela sabe da sessão: a pessoa e as organizações em que ela está ativa. */
@@ -36,6 +44,8 @@ export class OrganizationsService {
         name: organizations.name,
         slug: organizations.slug,
         role: memberships.role,
+        suspendedAt: organizations.suspendedAt,
+        deleteAfter: organizations.deleteAfter,
       })
       .from(memberships)
       .innerJoin(
@@ -56,8 +66,15 @@ export class OrganizationsService {
       name,
       email,
       mustChangePassword,
-      organizations: rows,
+      organizations: rows.map(({ suspendedAt, deleteAfter, ...row }) => {
+        const blocked = blockOf({ suspendedAt, deleteAfter })
+        return blocked ? { ...row, blocked } : row
+      }),
       ...(site && { siteUrl: site.url }),
+      ...(isPlatformAdmin(this.config, account) && { platformAdmin: true }),
+      ...(canCreateOrganizations(this.config, account) && {
+        canCreateOrganizations: true,
+      }),
     }
   }
 
@@ -74,7 +91,12 @@ export class OrganizationsService {
     const [member] =
       organizationId && UUID_PATTERN.test(organizationId)
         ? await this.db
-            .select({ role: memberships.role, slug: organizations.slug })
+            .select({
+              role: memberships.role,
+              slug: organizations.slug,
+              suspendedAt: organizations.suspendedAt,
+              deleteAfter: organizations.deleteAfter,
+            })
             .from(memberships)
             .innerJoin(
               organizations,
@@ -99,11 +121,28 @@ export class OrganizationsService {
         MESSAGES.organizationNotFound,
       )
     }
+    assertOpen(member)
     return { ...account, organizationId, role: member.role }
   }
 
+  /** Recusa a organização suspensa ou em exclusão, para quem chega sem `memberIn`, como o MCP. */
+  async assertOpen(organizationId: string): Promise<void> {
+    const [row] = await this.db
+      .select({
+        suspendedAt: organizations.suspendedAt,
+        deleteAfter: organizations.deleteAfter,
+      })
+      .from(organizations)
+      .where(eq(organizations.id, organizationId))
+    if (row) assertOpen(row)
+  }
+
   /** Cria a organização com a pessoa como Admin (TROCA-05). */
-  async create(userId: string, name: string): Promise<OrganizationDto> {
+  async create(account: Account, name: string): Promise<OrganizationDto> {
+    if (!canCreateOrganizations(this.config, account)) {
+      throw new AppError(403, 'FORBIDDEN', MESSAGES.organizationCreationClosed)
+    }
+    const userId = account.id
     return this.db.transaction(async (tx) => {
       // Segura a conta: dois pedidos simultâneos não passam juntos pelo limite.
       await tx

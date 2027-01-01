@@ -10,4 +10,20 @@ export interface AccountConfig {
   platformAdmins: string[]
 }
 
+/** O operador é reconhecido pelo e-mail da conta, que só existe depois de confirmado. */
+export function isPlatformAdmin(
+  { platformAdmins }: AccountConfig,
+  { email }: { email: string },
+): boolean {
+  return platformAdmins.includes(email.toLowerCase())
+}
+
+/** Com o cadastro fechado, quem monta as organizações é o operador (PLAT-06). */
+export function canCreateOrganizations(
+  config: AccountConfig,
+  account: { email: string },
+): boolean {
+  return config.signupEnabled || isPlatformAdmin(config, account)
+}
+
 export const accountConfigFromEnv = (): AccountConfig => loadAccountConfig()

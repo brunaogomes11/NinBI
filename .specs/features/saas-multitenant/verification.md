@@ -125,3 +125,19 @@
   - desligar podia reabrir uma sessão antiga de que a pessoa já tinha saído;
   - ligar perdia o tema já escolhido;
   - `/o/<slug>` com o slug escapado na URL não saía do lugar.
+
+## Fase 5b: operação (PLAT-01 a PLAT-06, CONF-01 a CONF-03)
+
+**Data**: 2027-01-01
+
+| Critério | Prova |
+| -------- | ----- |
+| PLAT-01 a PLAT-06 | API: `test/platform/platform.spec.ts`; no PostgreSQL real, quatro pedidos simultâneos do mesmo endereço (`test-int/platform.int.spec.ts`). Web: `platform.test.tsx`, `organization-settings.test.tsx`, `organizations.test.tsx` |
+| CONF-01, CONF-02 | API: `platform.spec.ts`. Web: `organization-settings.test.tsx` |
+| CONF-03 | `platform.spec.ts` procura linhas da organização em toda tabela que tem `organization_id`; `test-int/platform.int.spec.ts` no PostgreSQL real |
+| SUB-06 (slugs que já existiam) | `test/database/platform-migration.spec.ts` |
+
+- **Defeito achado e corrigido**: apagar uma organização com dashboard compartilhado era recusado pelo banco.
+- **No navegador**, com a API compilada, PostgreSQL 16, SMTP local e hosts `*.bi.teste`: criar o tenant, aceitar o convite pelo e-mail, entrar no subdomínio, suspender, reativar, pedir e cancelar a exclusão, 390 px sem rolagem lateral da página.
+- **Não verificado**: a atualização no Coolify e a exclusão depois de 7 dias reais (testada com o relógio adiantado).
+- **Achados da revisão do PR #11, corrigidos com teste**: o operador com a própria organização suspensa não tinha caminho até o painel; e o convite de uma organização fechada ainda criava conta.

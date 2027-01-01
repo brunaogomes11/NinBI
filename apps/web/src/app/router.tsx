@@ -17,6 +17,7 @@ import { HomePage } from '@/features/home/HomePage'
 import { InvitationPage } from '@/features/invitations/InvitationPage'
 import { AuthorizePage } from '@/features/oauth/AuthorizePage'
 import { OrganizationScope } from '@/features/organizations/OrganizationScope'
+import { PlatformRoute } from '@/features/platform/PlatformRoute'
 import {
   SettingsIndexRedirect,
   SettingsPage,
@@ -62,6 +63,7 @@ export const appRoutes: RouteObject[] = [
         children: [
           // Consentimento OAuth do servidor MCP: fora do shell, como o login.
           { path: '/oauth/autorizar', element: <AuthorizePage /> },
+          { path: '/plataforma', element: <PlatformRoute /> },
           {
             path: '/o/:organizationSlug',
             element: <OrganizationScope />,

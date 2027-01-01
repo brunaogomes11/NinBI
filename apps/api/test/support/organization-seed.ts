@@ -177,6 +177,7 @@ export async function seedOrganization(
       admin,
       member,
       ids: {
+        organization: organization.id,
         user: member.id,
         connection: connection.id,
         mcpConnection: mcpConnection.id,

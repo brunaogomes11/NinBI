@@ -21,6 +21,7 @@ import {
   users,
 } from '../database/schema'
 import { OrganizationLimits } from '../limits/organization-limits'
+import { assertOpen } from '../organizations/organization-block'
 import { OrganizationsService } from '../organizations/organizations.service'
 import { insertAccount, linkInvalid, sameEmail } from './links'
 
@@ -47,6 +48,8 @@ export class InvitationLinksService {
         role: invitations.role,
         organizationName: organizations.name,
         invitedBy: inviter.name,
+        suspendedAt: organizations.suspendedAt,
+        deleteAfter: organizations.deleteAfter,
       })
       .from(invitations)
       .innerJoin(
@@ -56,8 +59,10 @@ export class InvitationLinksService {
       .leftJoin(inviter, eq(inviter.id, invitations.invitedBy))
       .where(this.validLink(token))
     if (!row) throw linkInvalid()
+    const { suspendedAt, deleteAfter, ...invitation } = row
+    assertOpen({ suspendedAt, deleteAfter })
     const account = await this.accountWith(row.email)
-    return { ...row, hasAccount: account !== undefined }
+    return { ...invitation, hasAccount: account !== undefined }
   }
 
   /** Quem já tem conta aceita dentro dela. */
@@ -108,10 +113,19 @@ export class InvitationLinksService {
     userId: string,
   ): Promise<string> {
     const [target] = await tx
-      .select({ organizationId: invitations.organizationId })
+      .select({
+        organizationId: invitations.organizationId,
+        suspendedAt: organizations.suspendedAt,
+        deleteAfter: organizations.deleteAfter,
+      })
       .from(invitations)
+      .innerJoin(
+        organizations,
+        eq(organizations.id, invitations.organizationId),
+      )
       .where(this.validLink(token))
     if (!target) throw linkInvalid()
+    assertOpen(target)
     const [member] = await tx
       .select({ userId: memberships.userId })
       .from(memberships)

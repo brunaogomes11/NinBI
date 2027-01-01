@@ -28,6 +28,7 @@ import {
   type McpAuthExtra,
   NinbiTokenVerifier,
 } from '../oauth/oauth-token-verifier'
+import { OrganizationsService } from '../organizations/organizations.service'
 import { NinbiMcpServerFactory } from './ninbi-mcp-server'
 
 export const MCP_CALLS_PER_MINUTE = 120
@@ -43,6 +44,8 @@ export class McpHttpController implements OnModuleDestroy {
     @Inject(OAUTH_CONFIG) private readonly config: OAuthConfig,
     @Inject(Clock) private readonly clock: Clock,
     @Inject(NinbiTokenVerifier) private readonly verifier: NinbiTokenVerifier,
+    @Inject(OrganizationsService)
+    private readonly organizations: OrganizationsService,
     @Inject(NinbiMcpServerFactory) factory: NinbiMcpServerFactory,
   ) {
     this.handler = createMcpHandler(factory.factory, { legacy: 'stateless' })
@@ -80,6 +83,7 @@ export class McpHttpController implements OnModuleDestroy {
       return
     }
     const { grantId, user } = auth.extra as McpAuthExtra
+    await this.organizations.assertOpen(user.organizationId)
     enterOrganization(user.organizationId)
     if (!this.limiter.take(grantId, this.clock.now().getTime())) {
       res

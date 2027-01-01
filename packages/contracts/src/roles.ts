@@ -11,6 +11,7 @@ export type Permission =
   | 'users.manage'
   | 'connections.manage'
   | 'llm.manage'
+  | 'organization.manage'
   | 'connections.read'
   | 'dashboards.create'
   | 'ai.use'
@@ -36,6 +37,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'users.manage',
     'connections.manage',
     'llm.manage',
+    'organization.manage',
     'dashboards.all',
   ],
   EDITOR: EDITOR_PERMISSIONS,

@@ -36,6 +36,12 @@ export const SETTINGS_TABS: SettingsTab[] = [
     permission: null,
     available: true,
   },
+  {
+    id: 'organizacao',
+    label: 'Organização',
+    permission: 'organization.manage',
+    available: true,
+  },
 ]
 
 /** Abas prontas que o papel pode abrir, na ordem do registro. */

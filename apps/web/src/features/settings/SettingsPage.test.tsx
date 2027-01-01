@@ -58,20 +58,28 @@ describe('SettingsPage', () => {
     )
   })
 
-  it('CFG-02 abas na ordem Conexões, Usuários, Dashboards, LLM, Aplicativos', async () => {
+  it('CFG-02 abas na ordem Conexões, Usuários, Dashboards, LLM, Aplicativos, Organização', async () => {
     expect(SETTINGS_TABS.map((tab) => tab.label)).toEqual([
       'Conexões',
       'Membros',
       'Dashboards',
       'LLM',
       'Aplicativos',
+      'Organização',
     ])
 
     // Com a aba "Aplicativos" ligada (AD-146): ela vale para todo papel.
     const admin = openSettings('/configuracoes/conexoes')
     expect(
       (await screen.findAllByRole('tab')).map((tab) => tab.textContent),
-    ).toEqual(['Conexões', 'Membros', 'Dashboards', 'LLM', 'Aplicativos'])
+    ).toEqual([
+      'Conexões',
+      'Membros',
+      'Dashboards',
+      'LLM',
+      'Aplicativos',
+      'Organização',
+    ])
     admin.unmount()
 
     const editor = openSettings('/configuracoes/conexoes', 'EDITOR')
@@ -95,6 +103,7 @@ describe('SettingsPage', () => {
       'Dashboards',
       'LLM',
       'Aplicativos',
+      'Organização',
     ])
   })
 

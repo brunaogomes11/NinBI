@@ -22,6 +22,12 @@ export class PermissionProbeController {
     return { ok: true }
   }
 
+  @Get('organization.manage')
+  @RequirePermission('organization.manage')
+  organizationManage() {
+    return { ok: true }
+  }
+
   @Get('connections.read')
   @RequirePermission('connections.read')
   connectionsRead() {

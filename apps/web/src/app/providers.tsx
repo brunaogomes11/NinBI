@@ -2,7 +2,7 @@ import { type QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { type ReactNode, useLayoutEffect } from 'react'
 import { Toaster } from '@/components/ui/sonner'
 import { SESSION_QUERY_KEY } from '@/features/auth/useSession'
-import { onOrganizationNotFound, onUnauthorized } from '@/lib/api'
+import { onOrganizationLost, onUnauthorized } from '@/lib/api'
 import { AppQueryClientContext } from '@/lib/query-client'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 
@@ -22,7 +22,7 @@ export function AppProviders({
   // Quem perdeu a organização aberta descobre ao reler a sessão (TROCA-04).
   useLayoutEffect(
     () =>
-      onOrganizationNotFound(() => {
+      onOrganizationLost(() => {
         void client.invalidateQueries({ queryKey: SESSION_QUERY_KEY })
       }),
     [client],

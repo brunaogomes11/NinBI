@@ -1,13 +1,15 @@
-import type { OrganizationDto } from '@ninbi/contracts'
+import { type OrganizationDto, PLATFORM_SLUG } from '@ninbi/contracts'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { useLayoutEffect, useState } from 'react'
 import { Outlet, useLocation, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { useSession } from '@/features/auth/useSession'
+import { PlatformRoute } from '@/features/platform/PlatformRoute'
 import { setRequestOrganization } from '@/lib/api'
 import { createQueryClient } from '@/lib/query-client'
 import { shareStorageAcross } from '@/lib/shared-storage'
 import { rememberOrganization } from './last-organization'
+import { OrganizationBlockedPage } from './OrganizationBlockedPage'
 import { OrganizationNotFoundPage } from './OrganizationNotFoundPage'
 import { OrganizationRedirect, RedirectHome } from './OrganizationRedirect'
 import {
@@ -26,6 +28,7 @@ export function OrganizationScope() {
   const { organizationSlug } = useParams()
   const subdomain = openSubdomain(user)
   const slug = organizationSlug ?? subdomain
+  if (slug === PLATFORM_SLUG) return <PlatformRoute />
   if (!slug) return <OrganizationRedirect />
   const organization = user?.organizations.find((item) => item.slug === slug)
   if (!organization) return <OrganizationNotFoundPage />
@@ -35,6 +38,14 @@ export function OrganizationScope() {
         home={organizationHome(user, slug)}
         // Sem os segmentos `/o/<slug>`; o slug pode vir escapado na URL.
         path={`/${pathname.split('/').slice(3).join('/')}`}
+      />
+    )
+  }
+  if (organization.blocked) {
+    return (
+      <OrganizationBlockedPage
+        organization={organization}
+        blocked={organization.blocked}
       />
     )
   }

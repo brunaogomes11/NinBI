@@ -90,6 +90,10 @@ export const organizations = pgTable('organizations', {
     onDelete: 'set null',
   }),
   createdAt: timestamptz('created_at').notNull().defaultNow(),
+  /** Fechada pelo operador (PLAT-02). */
+  suspendedAt: timestamptz('suspended_at'),
+  /** Fechada por um Admin, com o dia em que tudo será apagado (CONF-02). */
+  deleteAfter: timestamptz('delete_after'),
 })
 
 /** Identidade da pessoa. Papel e situação são de cada organização: ver `memberships`. */

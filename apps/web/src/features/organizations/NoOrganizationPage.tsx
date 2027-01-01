@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useLogout } from '@/features/auth/useLogout'
+import { useSession } from '@/features/auth/useSession'
 import { BrandMark } from '@/features/shell/BrandMark'
 import { NewOrganizationDialog } from './NewOrganizationDialog'
 
@@ -10,6 +11,7 @@ import { NewOrganizationDialog } from './NewOrganizationDialog'
 export function NoOrganizationPage() {
   const [creating, setCreating] = useState(false)
   const logout = useLogout()
+  const canCreate = useSession().user?.canCreateOrganizations === true
   return (
     <main className="ocean-auth">
       <Card className="w-full max-w-md">
@@ -21,15 +23,19 @@ export function NoOrganizationPage() {
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <p className="mb-2 text-center text-muted-foreground">
-            {MESSAGES.noOrganizationHint}
+            {canCreate
+              ? MESSAGES.noOrganizationHint
+              : MESSAGES.noOrganizationInviteHint}
           </p>
-          <Button
-            type="button"
-            onClick={() => setCreating(true)}
-            className="bg-[image:var(--gradient-brand)] text-primary-foreground"
-          >
-            Nova organização
-          </Button>
+          {canCreate && (
+            <Button
+              type="button"
+              onClick={() => setCreating(true)}
+              className="bg-[image:var(--gradient-brand)] text-primary-foreground"
+            >
+              Nova organização
+            </Button>
+          )}
           <Button
             type="button"
             variant="outline"

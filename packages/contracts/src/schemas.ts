@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { MESSAGES } from './messages'
+import type { OrganizationBlock } from './platform'
 import { ROLES, type Role } from './roles'
 
 /** Uma organização de que a pessoa é membro ativo, com o papel dela ali. */
@@ -9,6 +10,8 @@ export interface OrganizationDto {
   /** Parte do endereço: `/o/<slug>` ou, com subdomínios, `<slug>.<endereço do NinBI>`. */
   slug: string
   role: Role
+  /** Só quando ela está fechada para os membros. */
+  blocked?: OrganizationBlock
 }
 
 export interface SessionUserDto {
@@ -20,6 +23,10 @@ export interface SessionUserDto {
   organizations: OrganizationDto[]
   /** O endereço principal, só quando cada organização tem o próprio subdomínio. */
   siteUrl?: string
+  /** Só para o operador, que vê o painel da plataforma. */
+  platformAdmin?: true
+  /** Com o cadastro fechado, só o operador cria organizações (PLAT-06). */
+  canCreateOrganizations?: true
 }
 
 export interface UserDto {
@@ -81,7 +88,7 @@ const name = z
   .min(1, MESSAGES.nameRequired)
   .max(MAX_TEXT, MESSAGES.nameTooLong)
 
-const email = z
+export const email = z
   .string()
   .trim()
   .min(1, MESSAGES.emailRequired)
@@ -97,7 +104,7 @@ export const loginSchema = z.object({
   password: z.string().min(1, MESSAGES.passwordRequired),
 })
 
-const organizationName = z
+export const organizationName = z
   .string()
   .trim()
   .min(1, MESSAGES.organizationNameInvalid)
@@ -158,6 +165,10 @@ export const changeRoleSchema = z.object({ role })
 
 export const newOrganizationSchema = z.object({ name: organizationName })
 
+/** O nome novo, ou o digitado para confirmar a exclusão. */
+export const organizationNameSchema = newOrganizationSchema
+
+export type OrganizationNameInput = z.infer<typeof organizationNameSchema>
 export type NewOrganizationInput = z.infer<typeof newOrganizationSchema>
 export type LoginInput = z.infer<typeof loginSchema>
 export type LinkInput = z.infer<typeof linkSchema>

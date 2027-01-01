@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { ExpiredLinksCleaner } from '../../src/accounts/expired-links.cleaner'
+import { ExpiredDataCleaner } from '../../src/accounts/expired-data.cleaner'
 import {
   memberships,
   organizations,
@@ -152,7 +152,7 @@ describe('criar conta', () => {
     test.clock.advance(6 * DAY)
     await test.requestLink({ ...REQUEST, email: 'recente@x.com' })
     test.clock.advance(DAY + 1)
-    await test.app.get(ExpiredLinksCleaner).clean()
+    await test.app.get(ExpiredDataCleaner).cleanLinks()
     const left = await test.db.select().from(signupRequests)
     expect(left.map((row) => row.email)).toEqual(['recente@x.com'])
     expect(await test.db.select().from(passwordResets)).toEqual([])

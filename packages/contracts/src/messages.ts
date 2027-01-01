@@ -36,6 +36,28 @@ export const MESSAGES = {
   organizationNotFound: 'Organização não encontrada',
   organizationNotFoundHint:
     'Ela não existe ou você não participa dela. Confira o endereço.',
+  organizationSuspended: 'Organização suspensa',
+  organizationSuspendedHint:
+    'Fale com quem administra o NinBI. Nada foi apagado.',
+  organizationDeleting: 'Organização em exclusão',
+  organizationDeletingHint: (date: string) =>
+    `Tudo o que há nela será apagado em ${date}. Até lá, um Admin pode cancelar.`,
+  organizationDeletionCanceled: 'Exclusão cancelada',
+  organizationRenamed: 'Nome salvo',
+  organizationNameMismatch: 'O nome digitado não é o da organização',
+  organizationHasMembers:
+    'Alguém já entrou nesta organização. Agora quem convida é o Admin dela.',
+  slugInvalid:
+    'Use de 1 a 50 letras minúsculas, números e hífens, sem hífen no começo ou no fim',
+  slugReserved: 'Este endereço é reservado. Escolha outro.',
+  slugTaken: 'Este endereço já está em uso',
+  platformNotFound: 'Página não encontrada',
+  platformLoadFailed: 'Não foi possível carregar as organizações',
+  platformTenantCreated: 'Organização criada e convite enviado',
+  platformTenantEmailFailed:
+    'A organização foi criada, mas o e-mail não saiu. Use Reenviar convite.',
+  platformInvitationSent: 'Convite enviado',
+  platformInvitationFailed: 'O e-mail não saiu. Tente de novo.',
   organizationNameInvalid: 'Informe um nome de 1 a 80 caracteres',
   organizationLimitReached: (max: number) =>
     `Cada pessoa pode criar até ${max} ${max === 1 ? 'organização' : 'organizações'}`,
@@ -73,6 +95,9 @@ export const MESSAGES = {
     'O convite foi criado, mas o e-mail não saiu. Use Reenviar.',
   noOrganizationTitle: 'Você não está em nenhuma organização',
   noOrganizationHint: 'Crie uma ou peça um convite a quem administra a sua.',
+  noOrganizationInviteHint: 'Peça um convite a quem administra a sua.',
+  organizationCreationClosed:
+    'Só quem administra o NinBI pode criar organizações',
   addressNotAllowed: 'Este endereço não é permitido',
   connectionNotFound: 'Conexão não encontrada',
   connectionVerifyTimeout: 'Não foi possível conectar em 10 s',
