@@ -11,6 +11,7 @@ import { and, count, eq } from 'drizzle-orm'
 import {
   ACCOUNT_CONFIG,
   type AccountConfig,
+  canCreateOrganizations,
   isPlatformAdmin,
 } from '../accounts/account-config'
 import { oldestMembership } from '../auth/membership-order'
@@ -71,6 +72,9 @@ export class OrganizationsService {
       }),
       ...(site && { siteUrl: site.url }),
       ...(isPlatformAdmin(this.config, account) && { platformAdmin: true }),
+      ...(canCreateOrganizations(this.config, account) && {
+        canCreateOrganizations: true,
+      }),
     }
   }
 
@@ -134,7 +138,11 @@ export class OrganizationsService {
   }
 
   /** Cria a organização com a pessoa como Admin (TROCA-05). */
-  async create(userId: string, name: string): Promise<OrganizationDto> {
+  async create(account: Account, name: string): Promise<OrganizationDto> {
+    if (!canCreateOrganizations(this.config, account)) {
+      throw new AppError(403, 'FORBIDDEN', MESSAGES.organizationCreationClosed)
+    }
+    const userId = account.id
     return this.db.transaction(async (tx) => {
       // Segura a conta: dois pedidos simultâneos não passam juntos pelo limite.
       await tx

@@ -162,6 +162,7 @@ Valem com `NINBI_TENANT_SUBDOMAINS=true`:
 45. WHEN o operador suspende uma organização THEN os membros SHALL ver "Organização suspensa", e as consultas, a IA e o MCP dela SHALL parar na próxima requisição; reativar SHALL devolver tudo como estava [PLAT-02]
 46. The system SHALL NOT dar ao operador acesso a dashboards, consultas ou conexões de uma organização da qual não é membro [PLAT-03]
 - WHEN o operador cria uma organização com nome, endereço e e-mail do primeiro Admin THEN o sistema SHALL criá-la vazia e enviar o convite de Admin, e o operador SHALL NOT virar membro; endereço repetido, reservado ou inválido SHALL ser recusado no campo [PLAT-04]
+- WHILE `NINBI_SIGNUP_ENABLED=false` o sistema SHALL deixar só o operador criar organizações: para os demais, "Nova organização" SHALL NOT aparecer, e a API SHALL recusar [PLAT-06]
 - WHILE a organização está suspensa ou em exclusão o convite dela SHALL NOT criar conta nem participação; reaberta, o link SHALL voltar a valer até vencer [PLAT-02]
 - WHILE ninguém entrou na organização o operador SHALL poder reenviar o convite, para o mesmo e-mail ou outro, e o link anterior SHALL deixar de valer; depois que alguém entra, SHALL NOT [PLAT-05]
 

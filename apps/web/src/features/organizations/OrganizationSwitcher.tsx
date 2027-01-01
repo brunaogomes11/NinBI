@@ -94,11 +94,15 @@ export function OrganizationSwitcher({ rail }: { rail: boolean }) {
               </DropdownMenuItem>
             )
           })}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setCreating(true)}>
-            <Plus aria-hidden="true" />
-            Nova organização
-          </DropdownMenuItem>
+          {user.canCreateOrganizations && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => setCreating(true)}>
+                <Plus aria-hidden="true" />
+                Nova organização
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
       {creating && <NewOrganizationDialog onClose={() => setCreating(false)} />}

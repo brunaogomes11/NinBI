@@ -18,4 +18,12 @@ export function isPlatformAdmin(
   return platformAdmins.includes(email.toLowerCase())
 }
 
+/** Com o cadastro fechado, quem monta as organizações é o operador (PLAT-06). */
+export function canCreateOrganizations(
+  config: AccountConfig,
+  account: { email: string },
+): boolean {
+  return config.signupEnabled || isPlatformAdmin(config, account)
+}
+
 export const accountConfigFromEnv = (): AccountConfig => loadAccountConfig()

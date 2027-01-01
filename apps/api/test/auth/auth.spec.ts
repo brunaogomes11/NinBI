@@ -116,6 +116,7 @@ describe('login, logout e sessão atual', () => {
       name: 'Ana',
       email: 'ana@x.com',
       mustChangePassword: false,
+      canCreateOrganizations: true,
       organizations: [{ ...TEST_ORGANIZATION, role: 'EDITOR' }],
     })
     const me = await test.http.get('/api/auth/me')

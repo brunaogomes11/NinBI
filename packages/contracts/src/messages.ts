@@ -95,6 +95,9 @@ export const MESSAGES = {
     'O convite foi criado, mas o e-mail não saiu. Use Reenviar.',
   noOrganizationTitle: 'Você não está em nenhuma organização',
   noOrganizationHint: 'Crie uma ou peça um convite a quem administra a sua.',
+  noOrganizationInviteHint: 'Peça um convite a quem administra a sua.',
+  organizationCreationClosed:
+    'Só quem administra o NinBI pode criar organizações',
   addressNotAllowed: 'Este endereço não é permitido',
   connectionNotFound: 'Conexão não encontrada',
   connectionVerifyTimeout: 'Não foi possível conectar em 10 s',

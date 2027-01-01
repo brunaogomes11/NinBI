@@ -335,3 +335,35 @@ describe('endereços antigos', () => {
     expect(pathOf(view)).toBe('/o/loja-aurora')
   })
 })
+
+describe('cadastro fechado', () => {
+  const closed = (organizations: SessionUserDto['organizations']) =>
+    http.get('/api/auth/me', () =>
+      HttpResponse.json(
+        makeUser({ organizations, canCreateOrganizations: undefined }),
+      ),
+    )
+
+  it('PLAT-06 o seletor mostra as organizações, sem "Nova organização"', async () => {
+    const { user } = openApp('/o/loja-aurora', {
+      handlers: [closed([AURORA, BOREAL])],
+    })
+    await user.click(
+      await screen.findByRole('button', { name: /^Organização Loja Aurora/ }),
+    )
+    expect(screen.getByRole('menuitem', { name: 'Boreal' })).toBeVisible()
+    expect(
+      screen.queryByRole('menuitem', { name: 'Nova organização' }),
+    ).toBeNull()
+  })
+
+  it('PLAT-06 quem não está em nenhuma é orientado a pedir convite', async () => {
+    openApp('/', { handlers: [closed([])] })
+    expect(
+      await screen.findByText(MESSAGES.noOrganizationInviteHint),
+    ).toBeVisible()
+    expect(
+      screen.queryByRole('button', { name: 'Nova organização' }),
+    ).toBeNull()
+  })
+})

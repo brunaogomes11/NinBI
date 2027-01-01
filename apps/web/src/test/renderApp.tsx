@@ -48,6 +48,7 @@ export function makeUser({
     email: 'ana@x.com',
     mustChangePassword: false,
     organizations: [makeOrganization({ role })],
+    canCreateOrganizations: true,
     ...overrides,
   }
 }

@@ -200,6 +200,23 @@ describe('organização criada pelo operador', () => {
     expect(test.mailer.sent).toHaveLength(1)
   })
 
+  it('PLAT-06 com o cadastro fechado, o cliente não cria organizações; o operador cria', async () => {
+    const test = await setup()
+    const tenant = await test.tenantWithAdmin()
+    const create = (agent: typeof tenant.admin) =>
+      agent.post('/api/organizations').send({ name: 'Minha' })
+    const refused = await create(tenant.admin).expect(403)
+    expect(refused.body.message).toBe(
+      'Só quem administra o NinBI pode criar organizações',
+    )
+    const session = (agent: typeof tenant.admin) => agent.get('/api/auth/me')
+    expect((await session(tenant.admin)).body).not.toHaveProperty(
+      'canCreateOrganizations',
+    )
+    expect((await session(test.agent)).body.canCreateOrganizations).toBe(true)
+    await create(test.agent).expect(201)
+  })
+
   it('PLAT-05 reenviar troca o link e o e-mail; depois que alguém entra, não dá mais', async () => {
     const test = await setup()
     await test.agent.post(PATH).send(TENANT).expect(201)

@@ -126,13 +126,13 @@
   - ligar perdia o tema já escolhido;
   - `/o/<slug>` com o slug escapado na URL não saía do lugar.
 
-## Fase 5b: operação (PLAT-01 a PLAT-05, CONF-01 a CONF-03)
+## Fase 5b: operação (PLAT-01 a PLAT-06, CONF-01 a CONF-03)
 
 **Data**: 2027-01-01
 
 | Critério | Prova |
 | -------- | ----- |
-| PLAT-01 a PLAT-05 | API: `test/platform/platform.spec.ts`; no PostgreSQL real, quatro pedidos simultâneos do mesmo endereço (`test-int/platform.int.spec.ts`). Web: `platform.test.tsx`, `organization-settings.test.tsx` |
+| PLAT-01 a PLAT-06 | API: `test/platform/platform.spec.ts`; no PostgreSQL real, quatro pedidos simultâneos do mesmo endereço (`test-int/platform.int.spec.ts`). Web: `platform.test.tsx`, `organization-settings.test.tsx`, `organizations.test.tsx` |
 | CONF-01, CONF-02 | API: `platform.spec.ts`. Web: `organization-settings.test.tsx` |
 | CONF-03 | `platform.spec.ts` procura linhas da organização em toda tabela que tem `organization_id`; `test-int/platform.int.spec.ts` no PostgreSQL real |
 | SUB-06 (slugs que já existiam) | `test/database/platform-migration.spec.ts` |

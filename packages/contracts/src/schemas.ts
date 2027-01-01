@@ -25,6 +25,8 @@ export interface SessionUserDto {
   siteUrl?: string
   /** Só para o operador, que vê o painel da plataforma. */
   platformAdmin?: true
+  /** Com o cadastro fechado, só o operador cria organizações (PLAT-06). */
+  canCreateOrganizations?: true
 }
 
 export interface UserDto {

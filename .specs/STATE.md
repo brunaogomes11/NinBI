@@ -937,7 +937,7 @@
 - **Status**: active
 
 ### AD-164 (active)
-- **Decision**: O operador (`NINBI_PLATFORM_ADMINS`) cria as organizações em um painel, com o endereço e o convite do primeiro Admin, e as suspende. Ele vê só contagens, não vira membro e só convida enquanto ninguém entrou. Suspensão e exclusão são colunas da organização, conferidas em `memberIn` e no MCP; a exclusão espera 7 dias.
+- **Decision**: O operador (`NINBI_PLATFORM_ADMINS`) cria as organizações em um painel, com o endereço e o convite do primeiro Admin, e as suspende. Ele vê só contagens, não vira membro e só convida enquanto ninguém entrou. Suspensão e exclusão são colunas da organização, conferidas em `memberIn` e no MCP; a exclusão espera 7 dias. Com o cadastro fechado, só o operador cria organizações (PLAT-06).
 - **Reason**: Pedido do usuário para montar os tenants (PLAT-01 a PLAT-05, CONF-01 a CONF-03).
 - **Trade-off**: Sem acesso de suporte aos dados do cliente; o operador precisa ser convidado pelo Admin.
 - **Scope**: API, web e banco.

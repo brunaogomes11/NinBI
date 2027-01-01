@@ -35,7 +35,7 @@ export class OrganizationsController {
     @Body(new ZodValidationPipe(newOrganizationSchema))
     body: NewOrganizationInput,
   ): Promise<OrganizationDto> {
-    return this.organizations.create(user.id, body.name)
+    return this.organizations.create(user, body.name)
   }
 
   /** Fora da organização: ela está fechada enquanto a exclusão não é cancelada (CONF-02). */
