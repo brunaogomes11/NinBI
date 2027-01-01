@@ -1,8 +1,18 @@
-import type { OrganizationDto, Role, SessionUserDto } from '@ninbi/contracts'
+import {
+  type OrganizationDto,
+  organizationUrl,
+  type Role,
+  type SessionUserDto,
+  slugOfHost,
+} from '@ninbi/contracts'
 import { createContext, useCallback, useContext } from 'react'
-import { useSession } from '@/features/auth/useSession'
+import { useNavigate } from 'react-router'
+import { SESSION_QUERY_KEY, useSession } from '@/features/auth/useSession'
+import { address } from '@/lib/address'
+import { useAppQueryClient } from '@/lib/query-client'
+import { shareStorageAcross } from '@/lib/shared-storage'
 
-/** A organização da URL aberta; null fora de `/o/<organização>`. */
+/** A organização do endereço aberto; null fora de uma. */
 export const OrganizationContext = createContext<OrganizationDto | null>(null)
 
 export function useOrganization(): OrganizationDto | null {
@@ -20,16 +30,47 @@ export function useMember(): { user: Member | null } {
   }
 }
 
-export function organizationHome(slug: string): string {
-  return `/o/${slug}`
+type Site = Pick<SessionUserDto, 'siteUrl'>
+
+/** A página inicial da organização: `/o/acme` ou, com subdomínios, `https://acme.bi.empresa.com`. */
+export function organizationHome(site: Site | null, slug: string): string {
+  return site?.siteUrl ? organizationUrl(site.siteUrl, slug) : `/o/${slug}`
 }
 
-/** Completa um caminho do app com a organização aberta: `/configuracoes` vira `/o/acme/configuracoes`. */
-export function useOrganizationPath(): (path: string) => string {
-  const slug = useOrganization()?.slug
+/** O slug do subdomínio aberto; nulo no endereço principal e sem subdomínios. */
+export function openSubdomain(site: Site | null): string | null {
+  return site?.siteUrl
+    ? slugOfHost(address.host(), new URL(site.siteUrl).host)
+    : null
+}
+
+/** Abre um endereço de `organizationHome`, que pode ser em outro subdomínio. */
+export function useOpenHome(): (home: string, replace?: boolean) => void {
+  const navigate = useNavigate()
+  const client = useAppQueryClient()
   return useCallback(
-    (path) =>
-      slug ? `${organizationHome(slug)}${path === '/' ? '' : path}` : path,
-    [slug],
+    (home, replace = false) => {
+      if (home.startsWith('/')) {
+        navigate(home, { replace })
+        return
+      }
+      // O tema escolhido neste endereço segue para o outro. A sessão pode ter acabado de abrir.
+      const session = client.getQueryData<SessionUserDto>(SESSION_QUERY_KEY)
+      shareStorageAcross(session?.siteUrl)
+      if (replace) address.replace(home)
+      else address.open(home)
+    },
+    [client, navigate],
+  )
+}
+
+/** Completa um caminho do app com a organização aberta; no subdomínio dela, o caminho já basta. */
+export function useOrganizationPath(): (path: string) => string {
+  const { user } = useSession()
+  const slug = useOrganization()?.slug
+  const prefix = slug && !user?.siteUrl ? organizationHome(null, slug) : ''
+  return useCallback(
+    (path) => (prefix ? `${prefix}${path === '/' ? '' : path}` : path),
+    [prefix],
   )
 }

@@ -137,3 +137,11 @@ Exceção: `NINBI_ALLOWED_PRIVATE_HOSTS` (nomes e redes CIDR, definida pelo oper
 - **Consultas simultâneas**: `QuerySlots` conta as consultas de widgets, editor, filtros, IA e ferramentas MCP, por organização, em memória. A espera é por ordem de chegada, e o prazo da consulta só começa quando ela ganha a vaga. Leitura do schema e teste de conexão não contam: já têm limite próprio.
 - **Sem vaga** responde 429, com a mensagem também para quem só vê o dashboard, e a IA para em vez de tentar corrigir a consulta.
 - **Log**: consulta, compartilhamento, equipe, schema, IA, assistente e ferramenta MCP trazem `org=<id>`.
+
+## Subdomínios (fase 5a)
+
+- **Sessão**: cookie `ninbi_shared_session`, com `Domain` do endereço principal. O nome é outro porque o cookie antigo, sem `Domain`, chegaria junto com o novo no endereço principal. Todos os subdomínios precisam ser servidos só pelo NinBI: qualquer outro sistema em um deles receberia a sessão.
+- **Organização**: o web tira o slug do host e continua mandando o id no cabeçalho; a API confere se o id é o da organização do host (SUB-04).
+- **O que o web sabe**: `siteUrl` vem na sessão, só com subdomínios ligados. Sem sessão, o login abre no próprio host.
+- **Preferências**: tema e última organização vão também em cookies do endereço principal, porque o `localStorage` é de cada subdomínio.
+- **Endereço principal**: links dos e-mails, OAuth e MCP não mudam.

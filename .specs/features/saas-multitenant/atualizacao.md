@@ -91,3 +91,23 @@ Não precisa de preparo, e não há migração. Os limites iniciais são 25 memb
 - O limite de consultas vale por processo da API.
 
 **Antes de abrir o cadastro ao público** com `NINBI_SIGNUP_ENABLED=true`, revise `NINBI_ALLOWED_PRIVATE_HOSTS`: qualquer organização pode criar conexões para os hosts dessa lista, se souber o usuário e a senha do banco.
+
+## Fase 5a: subdomínio de cada organização
+
+Atualizar não muda nada: os subdomínios nascem desligados. Para ligar, nesta ordem:
+
+1. **DNS**: crie um registro A `*.ninbi` com o IP do servidor.
+2. **Certificado**: o `docker-compose.coolify.yml` usa o emissor `bebrave-dns`, que precisa existir no proxy do servidor (Coolify, Servers, Proxy) com desafio DNS e acesso à zona do domínio. Se o seu tem outro nome ou o domínio é outro, mude os labels do arquivo.
+3. Atualize com o `docker-compose.coolify.yml` desta versão e abra `https://teste.ninbi.gomesdev.tech`. O navegador precisa mostrar o NinBI sem aviso de certificado.
+4. Só então crie `NINBI_TENANT_SUBDOMAINS=true` e atualize de novo.
+
+O que muda ao ligar:
+
+- Todos entram de novo uma vez.
+- `/o/<organização>/...` e os links mais antigos levam ao subdomínio.
+- `NINBI_PUBLIC_URL`, os links dos e-mails e os aplicativos MCP continuam no endereço principal.
+- Não publique outro sistema em um subdomínio do NinBI: ele receberia a sessão das pessoas.
+
+**Se algo falhar**, volte a variável para `false` e atualize: os endereços `/o/<organização>` voltam a valer, e todos entram de novo.
+
+Ligar ou desligar encerra a sessão anterior quando a pessoa abre o endereço principal. Quem só abriu subdomínios pode ainda ter uma sessão antiga nesse navegador, que vence após 7 dias sem uso.

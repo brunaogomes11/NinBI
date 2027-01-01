@@ -44,7 +44,7 @@ As decisões novas só entram em `STATE.md` com a aprovação.
 | Feature | Reason |
 | ------- | ------ |
 | Cobrança, planos pagos, cartão, nota fiscal | O usuário decidiu deixar fora; merece spec própria depois que o isolamento estiver provado |
-| Subdomínio ou domínio próprio por cliente, marca do cliente | Não foi pedido; a URL com a organização resolve |
+| Domínio próprio por cliente, marca do cliente | Não foi pedido. O subdomínio entrou na fase 5a, a pedido |
 | Login com Google, Microsoft ou SAML; segundo fator | Não foi pedido |
 | Banco ou servidor dedicado por cliente | Um banco só, com isolamento por linha |
 | Mover ou copiar dashboards entre organizações | Não foi pedido |
@@ -60,7 +60,7 @@ As decisões novas só entram em `STATE.md` com a aprovação.
 | Cobrança | Fora desta entrega; limites iguais para todos | Provar o isolamento antes de cobrar | y |
 | Quem cria conta | Qualquer pessoa, confirmando o e-mail | É o "clientes criam conta" de `REQUISITOS.md` | y |
 | Isolamento | Mesmo banco, coluna de organização e RLS do PostgreSQL como segunda barreira | Um filtro esquecido no código não vaza dados | y - aprovado com a spec |
-| Organização na URL | `/o/<slug>/...`; o slug sai do nome, é único e não muda | Duas abas do navegador em organizações diferentes não se confundem | y - aprovado com a spec |
+| Organização na URL | Com `NINBI_TENANT_SUBDOMAINS=true`, `<slug>.<endereço do NinBI>`; sem ela, `/o/<slug>/...`. O slug sai do nome, é único e não muda | Duas abas do navegador em organizações diferentes não se confundem. O subdomínio pede DNS e certificado curinga, que nem toda instalação tem | y - subdomínio pedido em 2026-12-31 |
 | Remetente | `norep-ninbi@gmail.com`, provisório, só como exemplo de configuração | Resposta do usuário: a conta ainda será criada | y - provisório |
 | Organizações por pessoa | Pode criar até 3; ser convidada não tem limite | Freia abuso no cadastro aberto; ajustável por variável | y - aprovado com a spec |
 | E-mail | SMTP por variável de ambiente, obrigatório a partir da fase 3 | Confirmação, convite e senha esquecida dependem dele; hoje o NinBI não envia e-mail | y - aprovado com a spec |
@@ -92,6 +92,17 @@ As decisões novas só entram em `STATE.md` com a aprovação.
 10. The system SHALL ter um teste automatizado que chama toda rota e toda ferramenta MCP com recursos de outra organização e que falha quando uma rota nova não está coberta [ORG-10]
 
 **Independent Test**: Criar A e B com um recurso de cada tipo e, como Admin de A, chamar todas as rotas com os ids de B: todas respondem 404 e B fica intacta.
+
+### P1: Subdomínio de cada organização
+
+Valem com `NINBI_TENANT_SUBDOMAINS=true`:
+
+- WHEN alguém abre `<slug>.<endereço do NinBI>` THEN o sistema SHALL abrir a organização desse slug, com caminhos sem `/o/<slug>` [SUB-01]
+- WHEN a pessoa entra em um endereço THEN a sessão, o tema e a última organização SHALL valer no principal e em todos os subdomínios; o seletor SHALL levar ao subdomínio da outra organização, e sair SHALL encerrar a sessão em todos [SUB-02]
+- WHEN alguém abre `/o/<slug>/...`, em qualquer endereço, ou uma página no endereço principal THEN o sistema SHALL levar à mesma página no subdomínio da organização, a última usada no segundo caso [SUB-03]
+- IF a organização da requisição não é a do subdomínio aberto THEN a API SHALL responder "Organização não encontrada" [SUB-04]
+- WHILE a variável não é `true` o sistema SHALL funcionar como antes, com `/o/<slug>`; com ela e um IP ou `localhost` em `NINBI_PUBLIC_URL`, a API SHALL NOT iniciar [SUB-05]
+- WHEN o nome da organização dá um endereço reservado, como `admin`, `www` ou `api`, THEN o slug SHALL ganhar um número [SUB-06]
 
 ### P1: Atualizar a instalação atual ⭐ MVP
 
@@ -168,7 +179,8 @@ Cada fase vai para produção sozinha, na ordem:
 | 2. Organização na URL e seletor | TROCA, MIG-03 | URL nova; seletor |
 | 3. Conta, e-mail e convites | CONTA, MEMB, MIG-04, SEG-06 | Cadastro e convites; saem primeiro acesso e senha provisória |
 | 4. Limites | SEG-03 a SEG-05 | Limites por organização |
-| 5. Operação | PLAT, CONF | Página do operador e exclusão |
+| 5a. Subdomínios | SUB | Cada organização no próprio endereço |
+| 5b. Operação | PLAT, CONF | Painel do operador, que cria as organizações, e exclusão |
 
 **A fase 1b vem antes da 2** porque, com "Nova organização", qualquer usuário vira Admin da sua e pode cadastrar conexões.
 

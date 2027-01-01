@@ -5,7 +5,8 @@ import {
   Injectable,
 } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
-import { ORGANIZATION_HEADER } from '@ninbi/contracts'
+import { ORGANIZATION_HEADER, slugOfHost } from '@ninbi/contracts'
+import { loadTenantSite } from '../config/env'
 import { enterOrganization } from '../database/tenant-context'
 import { OrganizationsService } from '../organizations/organizations.service'
 import {
@@ -33,9 +34,12 @@ export class OrganizationGuard implements CanActivate {
     }
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>()
     if (!request.user) return false
+    const site = loadTenantSite()
     const member = await this.organizations.memberIn(
       request.user,
       request.get(ORGANIZATION_HEADER),
+      // Com subdomínios, a página de uma organização não alcança outra (SUB-04).
+      site ? { slug: slugOfHost(request.hostname, site.hostname) } : undefined,
     )
     request.user = member
     enterOrganization(member.organizationId)

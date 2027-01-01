@@ -22,7 +22,7 @@ export const ADMIN_URL =
   process.env.NINBI_INT_DATABASE_URL ??
   'postgres://ninbi:ninbi@localhost:55432/postgres'
 
-function ignoreTerminated(error: Error & { code?: string }) {
+export function ignoreTerminated(error: Error & { code?: string }) {
   if (error.code !== '57P01') throw error
 }
 

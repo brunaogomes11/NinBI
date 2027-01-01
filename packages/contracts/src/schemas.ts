@@ -6,7 +6,7 @@ import { ROLES, type Role } from './roles'
 export interface OrganizationDto {
   id: string
   name: string
-  /** Parte da URL: `/o/<slug>`. */
+  /** Parte do endereço: `/o/<slug>` ou, com subdomínios, `<slug>.<endereço do NinBI>`. */
   slug: string
   role: Role
 }
@@ -18,6 +18,8 @@ export interface SessionUserDto {
   mustChangePassword: boolean
   /** Da participação mais antiga para a mais nova. */
   organizations: OrganizationDto[]
+  /** O endereço principal, só quando cada organização tem o próprio subdomínio. */
+  siteUrl?: string
 }
 
 export interface UserDto {

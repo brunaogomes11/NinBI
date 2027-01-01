@@ -6,11 +6,16 @@ import {
 } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 import { MESSAGES } from '@ninbi/contracts'
-import type { Response } from 'express'
+import type { Request, Response } from 'express'
 import { AppError } from '../common/app-error'
 import { type AuthenticatedRequest, IS_PUBLIC_KEY } from './decorators'
 import { SessionService } from './session.service'
-import { readSessionToken, setSessionCookie } from './session-cookie'
+import {
+  clearStaleSessionCookie,
+  readSessionToken,
+  readStaleSessionToken,
+  setSessionCookie,
+} from './session-cookie'
 
 /** Rotas que uma sessão com senha provisória ainda pode usar. */
 const ALLOWED_WITH_TEMPORARY_PASSWORD = new Set([
@@ -27,6 +32,7 @@ export class SessionGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    await this.dropStaleSession(context)
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),
       context.getClass(),
@@ -55,5 +61,14 @@ export class SessionGuard implements CanActivate {
       }
     }
     return true
+  }
+
+  /** Sem isto, voltar ao outro modo reabriria uma sessão de que a pessoa já saiu (SUB-05). */
+  private async dropStaleSession(context: ExecutionContext): Promise<void> {
+    const http = context.switchToHttp()
+    const token = readStaleSessionToken(http.getRequest<Request>())
+    if (!token) return
+    await this.sessions.revoke(token)
+    clearStaleSessionCookie(http.getResponse<Response>())
   }
 }

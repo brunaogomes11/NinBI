@@ -9,7 +9,7 @@ import { runMigrations } from '../src/database/migrate'
 import { teams } from '../src/database/schema'
 import { inOrganization, TEST_ORGANIZATION_ID } from '../test/db'
 import { seedOrganization } from '../test/support/organization-seed'
-import { ADMIN_URL, createIntApp } from './harness'
+import { ADMIN_URL, createIntApp, ignoreTerminated } from './harness'
 
 const crypto = { encrypt: (value: string) => value }
 
@@ -157,6 +157,8 @@ describe('papel do banco', () => {
     url.password = 'x'
     url.pathname = `/${database}`
     const pool = new Pool({ connectionString: url.toString(), max: 2 })
+    // O DROP ... WITH (FORCE) do fim pode chegar antes de a conexão fechar.
+    pool.on('error', ignoreTerminated)
     try {
       const db = drizzle(pool)
       // O papel já existe no servidor, mas este usuário não pode assumi-lo.

@@ -104,3 +104,24 @@
   - sair da página ou trocar o filtro deixava a consulta na fila e ocupando vaga (`organization-limits.spec.ts`, por HTTP; `test/mcp/table.spec.ts`);
   - reativar a mesma pessoa duas vezes ao mesmo tempo, na última vaga, recusava a segunda (`accounts.int.spec.ts`);
   - reenviar um convite decidia se ele venceu antes de travar a contagem. Agora trava primeiro; a corrida é rara e não tem teste próprio.
+
+## Fase 5a: subdomínios (SUB-01 a SUB-06)
+
+**Data**: 2026-12-31
+
+| Critério | Prova |
+| -------- | ----- |
+| SUB-01 | `packages/contracts/src/tenant-url.spec.ts`. Web: `subdomains.test.tsx` |
+| SUB-02 | API: `test/organizations/subdomains.spec.ts`. Web: `subdomains.test.tsx`, `shared-storage.test.ts` |
+| SUB-03 | Web: `subdomains.test.tsx` |
+| SUB-04, 06 | API: `subdomains.spec.ts` |
+| SUB-05 | `test/config/env.spec.ts`, `subdomains.spec.ts` (desligado); os testes anteriores do web seguem em `/o/<slug>` |
+
+- **No navegador**, com a API compilada, PostgreSQL 16 e hosts `*.bi.teste`: login no endereço principal, organização nova chamada "Admin", tema mantido entre subdomínios, link antigo, recarregar, subdomínio alheio e sair valendo em todos.
+- **Não verificado**: o proxy do Coolify, o certificado curinga e o DNS.
+- **Falha do CI na `main` após o PR #9**: o teste MIG-05 derrubava o banco temporário antes de a conexão fechar, e o erro sem dono reprovava a execução. Era do teste, não do produto.
+- **Achados da revisão do PR #10, corrigidos com teste**:
+  - desligar os subdomínios deixava o tema e a última organização presos no cookie;
+  - desligar podia reabrir uma sessão antiga de que a pessoa já tinha saído;
+  - ligar perdia o tema já escolhido;
+  - `/o/<slug>` com o slug escapado na URL não saía do lugar.

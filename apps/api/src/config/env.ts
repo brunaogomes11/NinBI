@@ -43,6 +43,25 @@ const publicUrlSchema = z.object({
     }, 'NINBI_PUBLIC_URL deve ser só a origem http(s), sem caminho nem barra no fim (ex.: https://bi.empresa.com)'),
 })
 
+/** Cada organização no próprio subdomínio (SUB-01). Pede DNS e certificado curinga. */
+const tenantSubdomainsSchema = z.object({
+  NINBI_TENANT_SUBDOMAINS: z
+    .enum(
+      ['true', 'false', ''],
+      'NINBI_TENANT_SUBDOMAINS deve ser true ou false',
+    )
+    .default('false')
+    .transform((value) => value === 'true'),
+})
+
+/** `bi.empresa.com` aceita subdomínios; um IP e `localhost`, não. */
+function acceptsSubdomains(publicUrl: string): boolean {
+  const { hostname } = new URL(publicUrl)
+  return (
+    hostname.includes('.') && !hostname.includes(':') && isIP(hostname) === 0
+  )
+}
+
 const NAMED_PROXIES = new Set(['loopback', 'linklocal', 'uniquelocal'])
 
 function isProxyEntry(entry: string): boolean {
@@ -208,6 +227,7 @@ const envSchema = z
     ...queryLimitsSchema.shape,
     ...mapConfigSchema.shape,
     ...publicUrlSchema.shape,
+    ...tenantSubdomainsSchema.shape,
     ...trustProxySchema.shape,
     ...allowedPrivateHostsSchema.shape,
     ...maxOrganizationsSchema.shape,
@@ -226,6 +246,17 @@ const envSchema = z
         code: 'custom',
         message:
           'NINBI_COOKIE_SECURE deve ser true quando NINBI_PUBLIC_URL é https',
+      })
+    }
+    if (
+      env.NINBI_TENANT_SUBDOMAINS &&
+      env.NINBI_PUBLIC_URL !== null &&
+      !acceptsSubdomains(env.NINBI_PUBLIC_URL)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        message:
+          'NINBI_TENANT_SUBDOMAINS precisa de um domínio em NINBI_PUBLIC_URL, não de um IP ou localhost',
       })
     }
   })
@@ -291,6 +322,15 @@ export function loadPublicUrl(
   source: NodeJS.ProcessEnv = process.env,
 ): string | null {
   return publicUrlSchema.parse(source).NINBI_PUBLIC_URL
+}
+
+/** O endereço principal, quando cada organização tem o próprio subdomínio; senão, nulo. */
+export function loadTenantSite(
+  source: NodeJS.ProcessEnv = process.env,
+): { url: string; hostname: string } | null {
+  if (source.NINBI_TENANT_SUBDOMAINS !== 'true') return null
+  const url = loadPublicUrl(source)
+  return url ? { url, hostname: new URL(url).hostname } : null
 }
 
 /** Valor para `trust proxy` do Express; `false` quando a variável não foi definida. */

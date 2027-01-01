@@ -3,6 +3,7 @@ import {
   loadAccountConfig,
   loadEnv,
   loadMailConfig,
+  loadTenantSite,
 } from '../../src/config/env'
 
 const ENV = {
@@ -42,6 +43,25 @@ describe('configuração obrigatória da conta', () => {
         NINBI_PUBLIC_URL: 'http://localhost:8080',
       }),
     ).not.toThrow()
+  })
+
+  it('SUB-05 subdomínios nascem desligados e pedem um domínio de verdade', () => {
+    expect(loadTenantSite(ENV)).toBeNull()
+    const on = { ...ENV, NINBI_TENANT_SUBDOMAINS: 'true' }
+    expect(() => loadEnv(on)).not.toThrow()
+    expect(loadTenantSite(on)).toEqual({
+      url: 'https://bi.exemplo.com',
+      hostname: 'bi.exemplo.com',
+    })
+    for (const url of [
+      'https://10.0.0.1',
+      'https://localhost',
+      'https://[::1]',
+    ]) {
+      expect(() => loadEnv({ ...on, NINBI_PUBLIC_URL: url })).toThrow(
+        /NINBI_TENANT_SUBDOMAINS/,
+      )
+    }
   })
 
   it('SEG-06 valor inválido é recusado sem mostrar a senha do SMTP', () => {

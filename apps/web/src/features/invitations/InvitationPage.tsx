@@ -10,7 +10,7 @@ import {
 } from '@ninbi/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { AuthLayout } from '@/features/auth/AuthLayout'
 import {
@@ -31,7 +31,10 @@ import { returnTo } from '@/features/auth/redirect'
 import { useEnterAccount } from '@/features/auth/useEnterAccount'
 import { useLogout } from '@/features/auth/useLogout'
 import { SESSION_QUERY_KEY, useSession } from '@/features/auth/useSession'
-import { organizationHome } from '@/features/organizations/organization-context'
+import {
+  organizationHome,
+  useOpenHome,
+} from '@/features/organizations/organization-context'
 import { apiFetch } from '@/lib/api'
 import { useAppQueryClient } from '@/lib/query-client'
 
@@ -110,7 +113,7 @@ function AcceptInvitation({
   user: SessionUserDto
 }) {
   const client = useAppQueryClient()
-  const navigate = useNavigate()
+  const openHome = useOpenHome()
   // Sair volta a este convite, agora sem a conta errada.
   const logout = useLogout(() => {})
   const accept = useMutation({
@@ -121,7 +124,7 @@ function AcceptInvitation({
       }),
     onSuccess: async (organization) => {
       await client.refetchQueries({ queryKey: SESSION_QUERY_KEY })
-      navigate(organizationHome(organization.slug), { replace: true })
+      openHome(organizationHome(user, organization.slug), true)
     },
   })
 
