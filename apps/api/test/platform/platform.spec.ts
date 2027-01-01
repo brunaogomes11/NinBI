@@ -248,6 +248,32 @@ describe('suspensão', () => {
     await test.agent.post(`${PATH}/${randomUUID()}/suspension`).expect(404)
   })
 
+  it('PLAT-02 MEMB-02 o convite de uma organização fechada espera, sem criar conta', async () => {
+    const test = await setup()
+    await test.agent.post(PATH).send(TENANT).expect(201)
+    const [{ id }] = await test.list()
+    const token = test.lastToken()
+    const signup = () =>
+      test.newAgent().post('/api/invitations/signup').send({
+        token,
+        name: 'João',
+        password: PASSWORD,
+        confirmPassword: PASSWORD,
+      })
+    await test.agent.post(`${PATH}/${id}/suspension`).expect(204)
+    const link = await test.agent.post('/api/invitations/link').send({ token })
+    expect(link.status).toBe(403)
+    expect(link.body.message).toBe('Organização suspensa')
+    await signup().expect(403)
+    const accounts = await test.db
+      .select()
+      .from(users)
+      .where(eq(users.email, TENANT.adminEmail))
+    expect(accounts).toEqual([])
+    await test.agent.delete(`${PATH}/${id}/suspension`).expect(204)
+    await signup().expect(201)
+  })
+
   it('PLAT-02 o aplicativo MCP para e volta com a mesma autorização', async () => {
     const ctx = await createOAuthApp({
       accounts: { platformAdmins: [OPERATOR] },

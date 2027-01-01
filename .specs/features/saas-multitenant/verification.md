@@ -140,3 +140,4 @@
 - **Defeito achado e corrigido**: apagar uma organização com dashboard compartilhado era recusado pelo banco.
 - **No navegador**, com a API compilada, PostgreSQL 16, SMTP local e hosts `*.bi.teste`: criar o tenant, aceitar o convite pelo e-mail, entrar no subdomínio, suspender, reativar, pedir e cancelar a exclusão, 390 px sem rolagem lateral da página.
 - **Não verificado**: a atualização no Coolify e a exclusão depois de 7 dias reais (testada com o relógio adiantado).
+- **Achados da revisão do PR #11, corrigidos com teste**: o operador com a própria organização suspensa não tinha caminho até o painel; e o convite de uma organização fechada ainda criava conta.

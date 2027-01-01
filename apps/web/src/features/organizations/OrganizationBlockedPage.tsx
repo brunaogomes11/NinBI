@@ -11,7 +11,7 @@ import { AuthLayout } from '@/features/auth/AuthLayout'
 import { useLogout } from '@/features/auth/useLogout'
 import { useSession } from '@/features/auth/useSession'
 import { apiFetch } from '@/lib/api'
-import { organizationHome } from './organization-context'
+import { organizationHome, platformHome } from './organization-context'
 
 /** No lugar da organização suspensa (PLAT-02) ou com exclusão marcada (CONF-02). */
 export function OrganizationBlockedPage({
@@ -65,6 +65,11 @@ export function OrganizationBlockedPage({
           className="bg-[image:var(--gradient-brand)] text-primary-foreground"
         >
           Cancelar exclusão
+        </Button>
+      )}
+      {user?.platformAdmin && (
+        <Button asChild variant="outline">
+          <Link to={platformHome(user)}>Abrir a plataforma</Link>
         </Button>
       )}
       {others.map((item) => (

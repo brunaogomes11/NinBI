@@ -14,8 +14,12 @@ const DELETING: OrganizationDto['blocked'] = {
 }
 
 /** A sessão é relida do que o "servidor" tem; `change` simula o que ele gravou. */
-function openApp(path: string, organizations: OrganizationDto[]) {
-  let session: SessionUserDto = makeUser({ organizations })
+function openApp(
+  path: string,
+  organizations: OrganizationDto[],
+  person: Partial<SessionUserDto> = {},
+) {
+  let session: SessionUserDto = makeUser({ organizations, ...person })
   const change = (overrides: Partial<OrganizationDto>) => {
     const [first, ...others] = session.organizations
     session = {
@@ -122,6 +126,20 @@ describe('organização fechada', () => {
     expect(
       screen.queryByRole('button', { name: 'Cancelar exclusão' }),
     ).toBeNull()
+  })
+
+  it('PLAT-02 o operador com a própria organização suspensa chega ao painel', async () => {
+    const closed = makeOrganization({ blocked: { reason: 'SUSPENDED' } })
+    const first = openApp(HOME, [closed])
+    await screen.findByRole('heading', { name: 'Organização suspensa' })
+    const link = { name: 'Abrir a plataforma' }
+    expect(screen.queryByRole('link', link)).toBeNull()
+    first.unmount()
+    openApp(HOME, [closed], { platformAdmin: true })
+    expect(await screen.findByRole('link', link)).toHaveAttribute(
+      'href',
+      '/plataforma',
+    )
   })
 
   it('CONF-02 quem não é Admin não cancela a exclusão', async () => {
