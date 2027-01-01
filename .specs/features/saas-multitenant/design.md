@@ -145,3 +145,12 @@ Exceção: `NINBI_ALLOWED_PRIVATE_HOSTS` (nomes e redes CIDR, definida pelo oper
 - **O que o web sabe**: `siteUrl` vem na sessão, só com subdomínios ligados. Sem sessão, o login abre no próprio host.
 - **Preferências**: tema e última organização vão também em cookies do endereço principal, porque o `localStorage` é de cada subdomínio.
 - **Endereço principal**: links dos e-mails, OAuth e MCP não mudam.
+
+## Operação (fase 5b)
+
+- **Colunas**: `organizations.suspended_at` e `delete_after`. Com uma delas, `memberIn` responde 403 `ORGANIZATION_BLOCKED`, e o MCP confere o mesmo antes de cada chamada. Autorizações e sessões ficam, para a reativação devolver tudo como estava.
+- **A sessão traz o motivo** (`organizations[].blocked`): a tela mostra a página de suspensa ou em exclusão, e um 403 desses faz o web reler a sessão.
+- **Painel**: `PlatformAdminGuard` responde 404 a quem não está em `NINBI_PLATFORM_ADMINS` e, com subdomínios, fora de `admin.`. `PlatformService` lê todas as organizações, mas só devolve contagens.
+- **Primeiro Admin**: convite comum, com papel de Admin. O operador só convida enquanto a organização não tem ninguém; sem essa regra, ele poderia se convidar para dentro de um cliente.
+- **Exclusão**: a limpeza de hora em hora apaga as que passaram de 7 dias, uma transação por organização. Os dashboards saem antes, porque os compartilhamentos e os donos deles seguram os membros.
+- **Endereços reservados**: a migração põe um número nos slugs que já existiam.

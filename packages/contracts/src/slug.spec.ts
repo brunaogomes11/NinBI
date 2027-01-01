@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { slugOf } from '../../src/organizations/slug'
+import { slugOf } from './slug'
 
 it.each([
   ['Café & Cia.', 'cafe-cia'],

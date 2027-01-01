@@ -13,6 +13,7 @@ const MATRIX: Record<Permission, [boolean, boolean, boolean]> = {
   'users.manage': [true, false, false],
   'connections.manage': [true, false, false],
   'llm.manage': [true, false, false],
+  'organization.manage': [true, false, false],
   'connections.read': [true, true, false],
   'dashboards.create': [true, true, false],
   'ai.use': [true, true, false],
@@ -36,7 +37,7 @@ describe('PermissionGuard', () => {
     })
     close = test.close
     const permissions = Object.keys(MATRIX) as Permission[]
-    expect(permissions).toHaveLength(9)
+    expect(permissions).toHaveLength(10)
 
     for (const [column, role] of ROLE_COLUMNS.entries()) {
       const email = `${role.toLowerCase()}@x.com`

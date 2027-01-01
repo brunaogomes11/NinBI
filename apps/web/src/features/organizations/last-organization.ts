@@ -12,5 +12,9 @@ export function preferredOrganization(
   organizations: OrganizationDto[],
 ): OrganizationDto | undefined {
   const last = readShared(LAST_ORGANIZATION_KEY)
-  return organizations.find((item) => item.id === last) ?? organizations[0]
+  return (
+    organizations.find((item) => item.id === last) ??
+    organizations.find((item) => !item.blocked) ??
+    organizations[0]
+  )
 }

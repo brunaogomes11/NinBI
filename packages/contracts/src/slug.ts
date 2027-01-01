@@ -1,5 +1,5 @@
 /** Folga para o sufixo que desfaz a repetição, dentro dos 60 da coluna. */
-const MAX_LENGTH = 50
+export const SLUG_MAX = 50
 const FALLBACK = 'organizacao'
 
 /** `Café & Cia.` vira `cafe-cia`; um nome sem letra latina nem número vira `organizacao`. */
@@ -10,7 +10,7 @@ export function slugOf(name: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-/, '')
-    .slice(0, MAX_LENGTH)
+    .slice(0, SLUG_MAX)
     .replace(/-$/, '')
   return slug || FALLBACK
 }

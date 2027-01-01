@@ -10,4 +10,12 @@ export interface AccountConfig {
   platformAdmins: string[]
 }
 
+/** O operador é reconhecido pelo e-mail da conta, que só existe depois de confirmado. */
+export function isPlatformAdmin(
+  { platformAdmins }: AccountConfig,
+  { email }: { email: string },
+): boolean {
+  return platformAdmins.includes(email.toLowerCase())
+}
+
 export const accountConfigFromEnv = (): AccountConfig => loadAccountConfig()

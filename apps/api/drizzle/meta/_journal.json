@@ -113,6 +113,13 @@
       "when": 1798729434255,
       "tag": "0015_conta_convites",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798763083186,
+      "tag": "0016_plataforma",
+      "breakpoints": true
     }
   ]
 }

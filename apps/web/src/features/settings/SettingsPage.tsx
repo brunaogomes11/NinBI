@@ -6,6 +6,7 @@ import { ConnectionsTab } from '@/features/connections/ConnectionsTab'
 import { DashboardsTab } from '@/features/dashboards/DashboardsTab'
 import { LlmSettingsTab } from '@/features/llm/LlmSettingsTab'
 import { AuthorizedAppsTab } from '@/features/oauth/AuthorizedAppsTab'
+import { OrganizationTab } from '@/features/organizations/OrganizationTab'
 import {
   useMember,
   useOrganizationPath,
@@ -20,6 +21,7 @@ const TAB_CONTENT: Record<string, ComponentType> = {
   dashboards: DashboardsTab,
   llm: LlmSettingsTab,
   aplicativos: AuthorizedAppsTab,
+  organizacao: OrganizationTab,
 }
 
 /** `/configuracoes` abre a primeira aba que o papel vê. */

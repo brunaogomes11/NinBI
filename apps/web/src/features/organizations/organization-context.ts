@@ -1,6 +1,7 @@
 import {
   type OrganizationDto,
   organizationUrl,
+  PLATFORM_SLUG,
   type Role,
   type SessionUserDto,
   slugOfHost,
@@ -35,6 +36,17 @@ type Site = Pick<SessionUserDto, 'siteUrl'>
 /** A página inicial da organização: `/o/acme` ou, com subdomínios, `https://acme.bi.empresa.com`. */
 export function organizationHome(site: Site | null, slug: string): string {
   return site?.siteUrl ? organizationUrl(site.siteUrl, slug) : `/o/${slug}`
+}
+
+/** O painel do operador: `/plataforma` ou, com subdomínios, o endereço `admin.`. */
+export function platformHome(site: Site | null): string {
+  return site?.siteUrl
+    ? organizationUrl(site.siteUrl, PLATFORM_SLUG)
+    : '/plataforma'
+}
+
+export function isPlatformHost(site: Site | null): boolean {
+  return openSubdomain(site) === PLATFORM_SLUG
 }
 
 /** O slug do subdomínio aberto; nulo no endereço principal e sem subdomínios. */

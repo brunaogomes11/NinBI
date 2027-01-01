@@ -461,7 +461,32 @@ const ROUTES: Record<string, Coverage> = {
     none: 'metadados públicos',
   },
   'ALL /mcp': { none: 'coberta ferramenta a ferramenta, abaixo' },
+  'PATCH /api/organization': { none: 'só a organização atual' },
+  'POST /api/organization/deletion': { none: 'só a organização atual' },
   'POST /api/organizations': { none: 'só cria uma organização nova' },
+  'DELETE /api/organizations/:id/deletion': {
+    foreign: (ids) => [
+      {
+        path: `/api/organizations/${ids.organization}/deletion`,
+        status: 404,
+      },
+    ],
+  },
+  'GET /api/platform/organizations': {
+    none: 'só o operador; coberta em test/platform',
+  },
+  'POST /api/platform/organizations': {
+    none: 'só o operador; coberta em test/platform',
+  },
+  'POST /api/platform/organizations/:id/first-admin': {
+    none: 'só o operador; coberta em test/platform',
+  },
+  'POST /api/platform/organizations/:id/suspension': {
+    none: 'só o operador; coberta em test/platform',
+  },
+  'DELETE /api/platform/organizations/:id/suspension': {
+    none: 'só o operador; coberta em test/platform',
+  },
   'GET /api/sidebar': { list: true },
   'PUT /api/sidebar': { none: 'coberta à parte: ignora ids que não alcança' },
   'GET /api/teams': { list: true },

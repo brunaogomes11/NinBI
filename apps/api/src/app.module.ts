@@ -18,6 +18,7 @@ import { McpModule } from './mcp/mcp.module'
 import { McpServerModule } from './mcp-server/mcp-server.module'
 import { NetworkModule } from './network/network.module'
 import { OAuthModule } from './oauth/oauth.module'
+import { PlatformModule } from './platform/platform.module'
 import { QueriesModule } from './queries/queries.module'
 import { SchemaModule } from './schema/schema.module'
 import { SharingModule } from './sharing/sharing.module'
@@ -30,6 +31,7 @@ import { WebModule } from './web/web.module'
 @Module({
   imports: [
     AccountsModule,
+    PlatformModule,
     AiModule,
     AssistantModule,
     AuthModule,

@@ -24,6 +24,10 @@ const ALLOWED: Record<string, string> = {
   'oauth/oauth-tokens.service.ts': 'descobre a organização a partir do token',
   'organizations/organizations.service.ts':
     'lista e cria as organizações da pessoa e confere se ela é membro',
+  'organizations/organization-lifecycle.service.ts':
+    'muda e apaga a própria organização, que o papel restrito só lê',
+  'platform/platform.service.ts':
+    'o operador vê contagens de todas as organizações',
 }
 
 it('ORG-03 só a lista fechada usa o banco sem filtro de organização', () => {

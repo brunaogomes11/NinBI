@@ -1,6 +1,7 @@
 import { ROLE_LABELS } from '@ninbi/contracts'
-import { ChevronDown, KeyRound, LogOut } from 'lucide-react'
+import { Building2, ChevronDown, KeyRound, LogOut } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
   DropdownMenu,
@@ -10,7 +11,10 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { ChangePasswordDialog } from '@/features/auth/ChangePasswordDialog'
 import { useLogout } from '@/features/auth/useLogout'
-import { useMember } from '@/features/organizations/organization-context'
+import {
+  platformHome,
+  useMember,
+} from '@/features/organizations/organization-context'
 import { initialsOf } from '@/lib/initials'
 
 export function UserMenu() {
@@ -52,6 +56,14 @@ export function UserMenu() {
             <KeyRound aria-hidden="true" />
             Alterar senha
           </DropdownMenuItem>
+          {user.platformAdmin && (
+            <DropdownMenuItem asChild>
+              <Link to={platformHome(user)}>
+                <Building2 aria-hidden="true" />
+                Plataforma
+              </Link>
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onSelect={() => logout.mutate()}>
             <LogOut aria-hidden="true" />
             Sair

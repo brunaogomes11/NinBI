@@ -78,12 +78,15 @@ export function TextField({
   type = 'text',
   autoComplete,
   placeholder,
+  onInput,
 }: {
   name: string
   label: string
   type?: 'text' | 'email' | 'password'
   autoComplete: HTMLInputAutoCompleteAttribute
   placeholder?: string
+  /** A pessoa digitou no campo; `setValue` não conta. */
+  onInput?: () => void
 }) {
   const { control } = useFormContext()
   return (
@@ -99,6 +102,7 @@ export function TextField({
               type={type}
               autoComplete={autoComplete}
               placeholder={placeholder}
+              onInput={onInput}
             />
           </FormControl>
           <FormMessage />

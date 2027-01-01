@@ -111,3 +111,15 @@ O que muda ao ligar:
 **Se algo falhar**, volte a variável para `false` e atualize: os endereços `/o/<organização>` voltam a valer, e todos entram de novo.
 
 Ligar ou desligar encerra a sessão anterior quando a pessoa abre o endereço principal. Quem só abriu subdomínios pode ainda ter uma sessão antiga nesse navegador, que vence após 7 dias sem uso.
+
+## Fase 5b: painel do operador
+
+Não precisa de preparo. A migração acrescenta duas colunas.
+
+1. Confira se `NINBI_PLATFORM_ADMINS` tem o seu e-mail e se você tem conta com ele.
+2. Atualize, entre e abra o menu do seu nome, opção Plataforma. O endereço é `/plataforma` ou, com subdomínios, `https://admin.ninbi.gomesdev.tech`.
+3. Em Nova organização, informe o nome, o endereço e o e-mail do primeiro Admin. Ele recebe o convite, e você não entra na organização.
+
+- Suspender fecha a organização para os membros, a IA e os aplicativos. Nada é apagado.
+- O Admin de cada organização muda o nome e pede a exclusão em Configurações, aba Organização. Ela fecha na hora e é apagada após 7 dias. **Depois disso, só um backup do banco a traz de volta.**
+- Uma organização com endereço reservado, como `admin`, ganha um número no endereço.

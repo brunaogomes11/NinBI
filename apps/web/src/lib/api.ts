@@ -26,8 +26,14 @@ export class ApiError extends Error {
 
 type FailureHandler = () => void
 
+/** A pessoa saiu da organização aberta, ou ela foi suspensa ou excluída. */
+const ORGANIZATION_LOST: ErrorCode[] = [
+  'ORGANIZATION_NOT_FOUND',
+  'ORGANIZATION_BLOCKED',
+]
+
 let unauthorizedHandler: FailureHandler | null = null
-let organizationNotFoundHandler: FailureHandler | null = null
+let organizationLostHandler: FailureHandler | null = null
 let requestOrganization: string | null = null
 
 /** A organização da URL aberta nesta aba do navegador; toda requisição daqui em diante age nela. */
@@ -43,11 +49,10 @@ export function organizationHeaders(): Record<string, string> {
 }
 
 /** Registra quem reage à perda da organização aberta; devolve a função que remove o registro. */
-export function onOrganizationNotFound(handler: FailureHandler): () => void {
-  organizationNotFoundHandler = handler
+export function onOrganizationLost(handler: FailureHandler): () => void {
+  organizationLostHandler = handler
   return () => {
-    if (organizationNotFoundHandler === handler)
-      organizationNotFoundHandler = null
+    if (organizationLostHandler === handler) organizationLostHandler = null
   }
 }
 
@@ -102,7 +107,7 @@ export async function apiFetch<T = void>(
   throw await apiErrorOf(response)
 }
 
-/** O erro da API como `ApiError`; avisa quando a organização aberta deixou de existir para a pessoa. */
+/** O erro da API como `ApiError`; avisa quando a organização aberta deixou de valer para a pessoa. */
 export async function apiErrorOf(response: Response): Promise<ApiError> {
   let error: Partial<ApiErrorBody> = {}
   try {
@@ -110,7 +115,9 @@ export async function apiErrorOf(response: Response): Promise<ApiError> {
   } catch {
     // corpo ausente ou que não é JSON: vale a mensagem genérica
   }
-  if (error.code === 'ORGANIZATION_NOT_FOUND') organizationNotFoundHandler?.()
+  if (error.code && ORGANIZATION_LOST.includes(error.code)) {
+    organizationLostHandler?.()
+  }
   return new ApiError(
     response.status,
     error.code ?? 'INTERNAL_ERROR',
